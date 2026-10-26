@@ -57,8 +57,16 @@ export class BinaryLoader {
 			node.numPoints = numPoints;
 		}
 
-		const workerPath = runtime.scriptPath + '/workers/BinaryDecoderWorker.js';
+		const workerPath = 'BinaryDecoderWorker';
 		const worker = workerPool.getWorker(workerPath);
+
+		worker.onerror = function (err: any) {
+			console.error('BinaryDecoderWorker error:', err);
+			workerPool.returnWorker(workerPath, worker);
+			node.loading = false;
+			runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+			markVisibilityDirty();
+		};
 
 		worker.onmessage = function (e: any) {
 			const data = e.data;
@@ -78,8 +86,10 @@ export class BinaryLoader {
 
 				if (property === 'POSITION_CARTESIAN') {
 					geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf), 3));
-				} else if (property === 'rgba') {
-					geometry.setAttribute('rgba', new THREE.BufferAttribute(new Uint8Array(buf), 4, true));
+				} else if (property === 'rgba' || property === 'COLOR_PACKED') {
+					const colorAttr = new THREE.BufferAttribute(new Uint8Array(buf), 4, true);
+					geometry.setAttribute('rgba', colorAttr);
+					geometry.setAttribute('color', colorAttr);
 				} else if (property === 'NORMAL_SPHEREMAPPED' || property === 'NORMAL_OCT16' || property === 'NORMAL') {
 					geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(buf), 3));
 				} else if (property === 'INDICES') {

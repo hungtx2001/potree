@@ -94,6 +94,7 @@ onmessage = function (event) {
 				colors[4 * j + 0] = r > 255 ? r / 256 : r;
 				colors[4 * j + 1] = g > 255 ? g / 256 : g;
 				colors[4 * j + 2] = b > 255 ? b / 256 : b;
+				colors[4 * j + 3] = 255;
 			}
 
 			attributeBuffers[pointAttribute.name] = { buffer: buff, attribute: pointAttribute };

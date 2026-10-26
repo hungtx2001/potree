@@ -1,4 +1,4 @@
-import { createBlobDecoderWorker } from '../../workers/embeddedWorkers.js';
+import { createBlobDecoderWorker, createBlobBinaryDecoderWorker } from '../../workers/embeddedWorkers.js';
 
 export type WorkerFactory = () => Worker;
 
@@ -50,6 +50,8 @@ export class WorkerPool {
 			// Embedded in-memory worker fallback (zero-config, zero-404, offline)
 			if (!worker && (baseName === 'DecoderWorker' || key === 'DecoderWorker')) {
 				worker = createBlobDecoderWorker() || undefined;
+			} else if (!worker && (baseName === 'BinaryDecoderWorker' || key === 'BinaryDecoderWorker')) {
+				worker = createBlobBinaryDecoderWorker() || undefined;
 			}
 
 			if (!worker) {

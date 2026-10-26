@@ -76,7 +76,7 @@ onmessage = function (event) {
 			}
 
 			attributeBuffers[pointAttribute.name] = { buffer: buff, attribute: pointAttribute };
-		} else if (pointAttribute.name === "rgba") {
+		} else if (pointAttribute.name === "rgba" || pointAttribute.name === "COLOR_PACKED") {
 			let buff = new ArrayBuffer(numPoints * 4);
 			let colors = new Uint8Array(buff);
 
@@ -84,9 +84,14 @@ onmessage = function (event) {
 				colors[4 * j + 0] = view.getUint8(inOffset + j * pointAttributes.byteSize + 0);
 				colors[4 * j + 1] = view.getUint8(inOffset + j * pointAttributes.byteSize + 1);
 				colors[4 * j + 2] = view.getUint8(inOffset + j * pointAttributes.byteSize + 2);
+				let a = pointAttribute.byteSize >= 4 ? view.getUint8(inOffset + j * pointAttributes.byteSize + 3) : 255;
+				colors[4 * j + 3] = a === 0 ? 255 : a;
 			}
 
 			attributeBuffers[pointAttribute.name] = { buffer: buff, attribute: pointAttribute };
+			if (pointAttribute.name !== 'rgba') {
+				attributeBuffers['rgba'] = { buffer: buff, attribute: pointAttribute };
+			}
 		} else if (pointAttribute.name === "NORMAL_SPHEREMAPPED") {
 			let buff = new ArrayBuffer(numPoints * 4 * 3);
 			let normals = new Float32Array(buff);

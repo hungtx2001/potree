@@ -58,6 +58,15 @@ export class NodeLoader {
 
 			const worker = workerPool.getWorker(workerPath);
 
+			worker.onerror = function (err: any) {
+				console.error('DecoderWorker error:', err);
+				workerPool.returnWorker(workerPath, worker);
+				node.loaded = false;
+				node.loading = false;
+				runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+				markVisibilityDirty();
+			};
+
 			worker.onmessage = function (e: any) {
 				const data = e.data;
 				const buffers = data.attributeBuffers;
@@ -71,8 +80,10 @@ export class NodeLoader {
 
 					if (property === 'position') {
 						geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buffer), 3));
-					} else if (property === 'rgba') {
-						geometry.setAttribute('rgba', new THREE.BufferAttribute(new Uint8Array(buffer), 4, true));
+					} else if (property === 'rgba' || property === 'COLOR_PACKED') {
+						const colorAttr = new THREE.BufferAttribute(new Uint8Array(buffer), 4, true);
+						geometry.setAttribute('rgba', colorAttr);
+						geometry.setAttribute('color', colorAttr);
 					} else if (property === 'NORMAL') {
 						geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(buffer), 3));
 					} else if (property === 'INDICES') {

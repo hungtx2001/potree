@@ -647,7 +647,7 @@ export class Renderer {
 
 			let node = stack.pop();
 
-			if (node instanceof PointCloudTree) {
+			if (node instanceof PointCloudTree || (node as any)?.isPointCloudTree || ((node as any)?.pcoGeometry && (node as any)?.visibleNodes)) {
 				octrees.push(node);
 				continue;
 			}

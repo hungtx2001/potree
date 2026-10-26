@@ -44,9 +44,11 @@ export class PointCloudTreeNode extends EventDispatcher {
 
 export class PointCloudTree extends THREE.Object3D {
 	public root: any = null;
+	public isPointCloudTree: boolean = true;
 
 	constructor() {
 		super();
+		this.isPointCloudTree = true;
 	}
 
 	public initialized(): boolean {

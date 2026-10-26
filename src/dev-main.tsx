@@ -38,6 +38,7 @@ export const DevApp: React.FC = () => {
 					if (material) {
 						material.size = 1;
 						material.pointSizeType = PointSizeType.ADAPTIVE;
+						material.opacity = 1.0;
 					}
 
 					// Clear previous annotations if any
@@ -95,6 +96,9 @@ export const DevApp: React.FC = () => {
 	// Initial load
 	useEffect(() => {
 		if (!viewer) return;
+		viewer.setEDLEnabled?.(true);
+		viewer.setFOV?.(60);
+		viewer.setPointBudget?.(1_000_000);
 		loadDataset();
 	}, [viewer]);
 
