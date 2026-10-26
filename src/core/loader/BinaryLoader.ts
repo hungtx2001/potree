@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Version } from '../utils/Version.js';
 import { XHRFactory } from '../utils/XHRFactory.js';
 import { workerPool, runtime } from '../runtime/runtime.js';
+import { markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
 
 export class BinaryLoader {
 	public version: Version;
@@ -30,26 +31,22 @@ export class BinaryLoader {
 			url += '.bin';
 		}
 
-		const xhr = XHRFactory.createXMLHttpRequest();
-		xhr.open('GET', url, true);
-		xhr.responseType = 'arraybuffer';
-		(xhr as any).overrideMimeType?.('text/plain; charset=x-user-defined');
-		xhr.onreadystatechange = () => {
-			if (xhr.readyState === 4) {
-				if ((xhr.status === 200 || xhr.status === 0) && xhr.response !== null) {
-					const buffer = xhr.response;
-					this.parse(node, buffer);
-				} else {
-					throw new Error(`Failed to load file! HTTP status: ${xhr.status}, file: ${url}`);
+		fetch(url)
+			.then(response => {
+				if (!response.ok) {
+					throw new Error(`Failed to load file! HTTP status: ${response.status}, file: ${url}`);
 				}
-			}
-		};
-
-		try {
-			xhr.send(null);
-		} catch (e) {
-			console.warn('Error loading point cloud node: ' + e);
-		}
+				return response.arrayBuffer();
+			})
+			.then(buffer => {
+				this.parse(node, buffer);
+			})
+			.catch(e => {
+				console.warn('Error loading point cloud node: ' + e);
+				node.loading = false;
+				runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+				markVisibilityDirty();
+			});
 	}
 
 	parse(node: any, buffer: ArrayBuffer): void {
@@ -128,6 +125,7 @@ export class BinaryLoader {
 			node.loading = false;
 			node.estimatedSpacing = data.estimatedSpacing;
 			runtime.numNodesLoading--;
+			markVisibilityDirty();
 		};
 
 		const message = {

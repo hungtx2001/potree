@@ -127,9 +127,10 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 	const cameraChanged = !_cachedCameraMatrix.equals(camera.matrixWorldInverse)
 		|| !_cachedProjectionMatrix.equals(camera.projectionMatrix);
 	const configChanged = _cachedPointBudget !== runtime.pointBudget
-		|| _cachedPointcloudCount !== pointclouds.length;
+	const hasPendingLoads = runtime.numNodesLoading > 0 
+		|| pointclouds.some(pc => !pc.visibleNodes || pc.visibleNodes.length === 0 || (pc.root && pc.root.isGeometryNode && pc.root.isGeometryNode()));
 
-	if (!cameraChanged && !configChanged && !visibilityDirty && _cachedResult) {
+	if (!cameraChanged && !configChanged && !visibilityDirty && !hasPendingLoads && _cachedResult && _cachedResult.visibleNodes.length > 0) {
 		for (const node of _cachedResult.visibleNodes) {
 			if (node.isTreeNode && node.isTreeNode()) {
 				lru.touch(node.geometryNode);
@@ -381,7 +382,7 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 	_cachedProjectionMatrix.copy(camera.projectionMatrix);
 	_cachedPointBudget = runtime.pointBudget;
 	_cachedPointcloudCount = pointclouds.length;
-	visibilityDirty = false;
+	visibilityDirty = (unloadedGeometry.length > 0 || runtime.numNodesLoading > 0);
 
 	_cachedResult = {
 		visibleNodes,

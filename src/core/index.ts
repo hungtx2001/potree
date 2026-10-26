@@ -146,10 +146,7 @@ export function loadPointCloud(
 			}
 			const pointcloud = new PointCloudOctree(geometry);
 			pointcloud.name = name || 'pointcloud';
-
-			if (geometry.offset) {
-				pointcloud.position.copy(geometry.offset).multiplyScalar(-1);
-			}
+			// PointCloudOctree constructor already copies geometry.offset to pointcloud.position
 
 			const aPosition = pointcloud.getAttribute?.('position');
 			if (aPosition && aPosition.range && pointcloud.material) {

@@ -227,26 +227,20 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 		if ((node.level % node.pcoGeometry.hierarchyStepSize) === 0) {
 			const hurl = `${node.pcoGeometry.octreeDir}/${node.getHierarchyPath()}/${node.name}.hrc`;
 
-			const xhr = XHRFactory.createXMLHttpRequest();
-			xhr.open('GET', hurl, true);
-			xhr.responseType = 'arraybuffer';
-			xhr.overrideMimeType('text/plain; charset=x-user-defined');
-			xhr.onreadystatechange = () => {
-				if (xhr.readyState === 4) {
-					if (xhr.status === 200 || xhr.status === 0) {
-						const hbuffer = xhr.response;
-						callback(node, hbuffer);
-					} else {
-						console.log(`Failed to load file! HTTP status: ${xhr.status}, file: ${hurl}`);
-						runtime.numNodesLoading--;
+			fetch(hurl)
+				.then(response => {
+					if (!response.ok) {
+						throw new Error(`Failed to load file! HTTP status: ${response.status}, file: ${hurl}`);
 					}
-				}
-			};
-			try {
-				xhr.send(null);
-			} catch (e) {
-				console.log('Error loading point cloud hierarchy: ' + e);
-			}
+					return response.arrayBuffer();
+				})
+				.then(hbuffer => {
+					callback(node, hbuffer);
+				})
+				.catch(e => {
+					console.log('Error loading point cloud hierarchy: ' + e);
+					runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+				});
 		}
 	}
 

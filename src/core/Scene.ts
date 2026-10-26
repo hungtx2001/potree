@@ -9,6 +9,7 @@ import type { Measure } from './tools/Measure.js';
 import type { Profile } from './tools/Profile.js';
 import type { Volume } from './tools/Volume.js';
 import type { PolygonClipVolume } from './tools/PolygonClipVolume.js';
+import { markVisibilityDirty } from './rendering/Potree_update_visibility.js';
 
 export class Scene extends EventDispatcher {
 	annotations: Annotation;
@@ -166,6 +167,7 @@ export class Scene extends EventDispatcher {
 	addPointCloud(pointcloud: PointCloudOctree): void {
 		this.pointclouds.push(pointcloud);
 		this.scenePointCloud.add(pointcloud);
+		markVisibilityDirty();
 
 		this.dispatchEvent({
 			type: 'pointcloud_added',
@@ -178,6 +180,7 @@ export class Scene extends EventDispatcher {
 		if (index > -1) {
 			this.pointclouds.splice(index, 1);
 			this.scenePointCloud.remove(pointcloud);
+			markVisibilityDirty();
 
 			this.dispatchEvent({
 				type: 'pointcloud_removed',

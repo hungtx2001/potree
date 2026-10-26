@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PointAttribute, PointAttributes, PointAttributeTypes, PointAttributeType } from './PointAttributes.js';
 import { OctreeGeometry, OctreeGeometryNode } from './OctreeGeometry.js';
 import { workerPool, runtime } from '../runtime/runtime.js';
+import { markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
 
 export class NodeLoader {
 	public url: string;
@@ -96,6 +97,7 @@ export class NodeLoader {
 				node.loaded = true;
 				node.loading = false;
 				runtime.numNodesLoading--;
+				markVisibilityDirty();
 			};
 
 			const pointAttributes = node.octreeGeometry.pointAttributes;
