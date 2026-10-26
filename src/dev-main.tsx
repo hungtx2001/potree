@@ -36,7 +36,7 @@ export const DevApp: React.FC = () => {
 
 					const material = res.pointcloud.material;
 					if (material) {
-						material.size = 1;
+						material.size = 2;
 						material.pointSizeType = PointSizeType.ADAPTIVE;
 						material.opacity = 1.0;
 					}

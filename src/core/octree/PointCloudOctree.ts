@@ -284,6 +284,9 @@ export class PointCloudOctree extends PointCloudTree {
 			parent.children[childIndex] = node;
 		}
 
+		sceneNode.updateMatrix();
+		sceneNode.updateMatrixWorld(true);
+
 		const disposeListener = () => {
 			const childIndex = parseInt(geometryNode.name[geometryNode.name.length - 1], 10);
 			if (parent.sceneNode) {

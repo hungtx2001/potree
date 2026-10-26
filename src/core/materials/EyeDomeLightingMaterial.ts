@@ -56,6 +56,7 @@ export class EyeDomeLightingMaterial extends THREE.RawShaderMaterial {
 			...parameters,
 		});
 
+		this._neighbourCount = 0;
 		this.neighbourCount = 8;
 	}
 

@@ -50,6 +50,7 @@ export function updatePointClouds(pointclouds: any[], camera: any, renderer: any
 	const result = updateVisibility(pointclouds, camera, renderer);
 
 	for (const pointcloud of pointclouds) {
+		pointcloud.updateMatrixWorld(true);
 		pointcloud.updateMaterial(pointcloud.material, pointcloud.visibleNodes, camera, renderer);
 		pointcloud.updateVisibleBounds();
 	}

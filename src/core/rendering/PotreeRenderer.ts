@@ -525,6 +525,10 @@ export class Renderer {
 		this.glTypeMapping.set(Float32Array, this.gl.FLOAT);
 		this.glTypeMapping.set(Uint8Array, this.gl.UNSIGNED_BYTE);
 		this.glTypeMapping.set(Uint16Array, this.gl.UNSIGNED_SHORT);
+		this.glTypeMapping.set(Uint32Array, (this.gl as any).UNSIGNED_INT || 0x1405);
+		this.glTypeMapping.set(Int8Array, (this.gl as any).BYTE || 0x1400);
+		this.glTypeMapping.set(Int16Array, (this.gl as any).SHORT || 0x1402);
+		this.glTypeMapping.set(Int32Array, (this.gl as any).INT || 0x1404);
 
 		this.toggle = 0;
 	}
@@ -535,7 +539,10 @@ export class Renderer {
 		let webglBuffer = this.buffers.get(geometry);
 		if (webglBuffer != null) {
 			for (let attributeName in geometry.attributes) {
-				gl.deleteBuffer(webglBuffer.vbos.get(attributeName).handle);
+				const vbo = webglBuffer.vbos.get(attributeName);
+				if (vbo && vbo.handle) {
+					gl.deleteBuffer(vbo.handle);
+				}
 			}
 			this.buffers.delete(geometry);
 		}
@@ -695,7 +702,11 @@ export class Renderer {
 				}
 			}
 
-			let world = node.sceneNode.matrixWorld;
+			if (node.sceneNode) {
+				node.sceneNode.updateMatrixWorld(true);
+			}
+
+			let world = node.sceneNode ? node.sceneNode.matrixWorld : new THREE.Matrix4();
 			worldView.multiplyMatrices(view, world);
 
 			if (visibilityTextureData) {
@@ -909,9 +920,11 @@ export class Renderer {
 				webglBuffer = this.buffers.get(geometry);
 				for(let attributeName in geometry.attributes){
 					let attribute = geometry.attributes[attributeName];
+					let vbo = webglBuffer.vbos.get(attributeName);
 
-					if(attribute.version > webglBuffer.vbos.get(attributeName).version){
+					if(!vbo || attribute.version > vbo.version){
 						this.updateBuffer(geometry);
+						break;
 					}
 				}
 			}
@@ -929,6 +942,7 @@ export class Renderer {
 				for(const attributeName in geometry.attributes){
 					const bufferAttribute = geometry.attributes[attributeName];
 					const vbo = webglBuffer.vbos.get(attributeName);
+					if (!vbo || !vbo.handle) continue;
 					
 					gl.bindBuffer(gl.ARRAY_BUFFER, vbo.handle);
 					gl.disableVertexAttribArray(attributeLocation);
@@ -984,7 +998,7 @@ export class Renderer {
 				for(const attributeName in geometry.attributes){
 					const bufferAttribute = geometry.attributes[attributeName];
 					const vbo = webglBuffer.vbos.get(attributeName);
-
+					if (!vbo || !vbo.handle) continue;
 
 					if(attributeLocations[attributeName] !== undefined){
 						const attributeLocation = attributeLocations[attributeName].location;
@@ -1428,6 +1442,10 @@ export class Renderer {
 
 		const gl = this.gl;
 
+		if (scene && typeof scene.updateMatrixWorld === 'function') {
+			scene.updateMatrixWorld(true);
+		}
+
 		// PREPARE 
 		if (target != null) {
 			this.threeRenderer.setRenderTarget(target);
@@ -1441,6 +1459,7 @@ export class Renderer {
 
 		// RENDER
 		for (const octree of traversalResult.octrees) {
+			octree.updateMatrixWorld?.(true);
 			let nodes = (octree as any).visibleNodes;
 			this.renderOctree(octree, nodes, camera, target, params);
 		}
