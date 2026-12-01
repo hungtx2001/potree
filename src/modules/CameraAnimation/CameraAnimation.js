@@ -44,6 +44,8 @@ export class CameraAnimation extends EventDispatcher {
     // "centripetal", "chordal", "catmullrom"
     this.curveType = "centripetal"
     this.visible = true;
+    this.onPlay = null;
+    this.wasVisible = true;
 
     this.createUpdateHook();
     this.createPath();
@@ -489,14 +491,15 @@ export class CameraAnimation extends EventDispatcher {
   }
 
   play() {
+    this.stop();
 
     const tStart = performance.now();
     const duration = this.duration;
 
-    const originalyVisible = this.visible;
+    this.wasVisible = this.visible;
     this.setVisible(false);
 
-    const onUpdate = (delta) => {
+    this.onPlay = () => {
 
       let tNow = performance.now();
       let elapsed = (tNow - tStart) / 1000;
@@ -506,20 +509,28 @@ export class CameraAnimation extends EventDispatcher {
 
       const frame = this.at(t);
 
-      viewer.scene.view.position.copy(frame.position);
-      viewer.scene.view.lookAt(frame.target);
+      this.viewer.scene.view.position.copy(frame.position);
+      this.viewer.scene.view.lookAt(frame.target);
 
 
       if ( t > 1 ) {
-        this.setVisible(originalyVisible);
-
-        this.viewer.removeEventListener("update", onUpdate);
+        this.stop();
       }
 
     };
 
-    this.viewer.addEventListener("update", onUpdate);
+    this.viewer.addEventListener("update", this.onPlay);
 
+  }
+
+  stop() {
+    if ( !this.onPlay ) {
+      return;
+    }
+
+    this.viewer.removeEventListener("update", this.onPlay);
+    this.onPlay = null;
+    this.setVisible(this.wasVisible);
   }
 
 }

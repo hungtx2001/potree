@@ -227,7 +227,7 @@ export class SphereVolume extends Volume {
     this.boundingBox = this.sphere.geometry.boundingBox;
     this.add(this.sphere);
 
-    this.label.visible = false;
+    this.label.visible = true;
 
 
     let frameGeometry = new THREE.Geometry();

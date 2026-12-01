@@ -101,9 +101,25 @@ function loadMeasurement(viewer, data) {
   measure.showCircle = data.showCircle;
   measure.showAzimuth = data.showAzimuth;
   measure.showEdges = data.showEdges;
+  if ( data.kind ) {
+    measure.kind = data.kind;
+  }
+  if ( data.display ) {
+    measure.display = data.display;
+  }
+  if ( data.latlon ) {
+    measure.latlon = data.latlon;
+  }
   // color
 
-  for ( const point of data.points ) {
+  let points = data.points;
+  if ( data.kind === 'perpendicular' && points.length === 3 ) {
+    measure.normalAt = new THREE.Vector3(...points[0]);
+    measure.normal = new THREE.Vector3(...points[2]).sub(measure.normalAt).normalize();
+    points = points.slice(0, 2);
+  }
+
+  for ( const point of points ) {
     const pos = new THREE.Vector3(...point);
     measure.addMarker(pos);
   }
@@ -224,6 +240,7 @@ function loadAnnotationItem(item) {
   const annotation = new Annotation({
     position: item.position,
     title: item.title,
+    link: item.link,
     cameraPosition: item.cameraPosition,
     cameraTarget: item.cameraTarget,
   });

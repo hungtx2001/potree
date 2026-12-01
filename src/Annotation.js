@@ -8,8 +8,9 @@ export class Annotation extends EventDispatcher {
     super();
 
     this.scene = null;
-    this._title = args.title || 'No Title';
+    this._title = args.title != null ? args.title : 'No Title';
     this._description = args.description || '';
+    this._link = args.link || '';
     this.offset = new THREE.Vector3();
     this.uuid = THREE.Math.generateUUID();
 
@@ -53,7 +54,8 @@ export class Annotation extends EventDispatcher {
 					<span class="annotation-description-close">
 						<img src="${iconClose}" width="16px">
 					</span>
-					<span class="annotation-description-content">${this._description}</span>
+					<span class="annotation-description-content"></span>
+					<a class="annotation-link" href="javascript:void(0)"></a>
 				</div>
 			</div>
 		`);
@@ -63,16 +65,85 @@ export class Annotation extends EventDispatcher {
     this.elTitle.append(this._title);
     this.elDescription = this.domElement.find('.annotation-description');
     this.elDescriptionClose = this.elDescription.find('.annotation-description-close');
-    // this.elDescriptionContent = this.elDescription.find(".annotation-description-content");
+    this.elDescriptionContent = this.elDescription.find('.annotation-description-content');
+    this.elDescriptionContent.text(this._description);
+    this.elLink = this.domElement.find('.annotation-link');
+    this.elLink.text(this._link);
+
+    this.edit = el => {
+      el.attr('contenteditable', 'plaintext-only');
+      el.focus();
+      const sel = document.getSelection();
+      if ( sel ) sel.selectAllChildren(el[0]);
+    };
+
+    for ( const [el, key] of [[this.elTitle, 'title'], [this.elDescriptionContent, 'description']] ) {
+      el.on('dblclick', () => {
+        if ( !el.attr('contenteditable') ) this.edit(el);
+      });
+      el.on('input', () => {
+        this[key] = el.text();
+      });
+      el.on('blur', () => {
+        el.removeAttr('contenteditable');
+        if ( key === 'title' && !String(this._title).trim() ) {
+          this.title = 'Annotation';
+        }
+      });
+      el.on('keyup', e => e.stopPropagation());
+      el.on('keydown', e => {
+        e.stopPropagation();
+        if ( e.keyCode === 27 || (e.keyCode === 13 && key === 'title') ) {
+          e.preventDefault();
+          el.blur();
+        }
+      });
+    }
 
     this.clickTitle = () => {
       if ( this.hasView() ) {
         this.moveHere(this.scene.getActiveCamera());
       }
       this.dispatchEvent({type: 'click', target: this});
+
+      if ( !this.descriptionVisible && (this._description || this._link) ) {
+        this.descriptionVisible = true;
+        this.elDescription.css('display', 'block');
+        this.domElement.css('opacity', '1');
+
+        const close = e => {
+          if ( this.domElement[0].contains(e.target) ) return;
+          document.removeEventListener('mousedown', close, true);
+          this.descriptionVisible = false;
+          this.elDescription.css('display', 'none');
+          this.setHighlighted(false);
+        };
+        document.addEventListener('mousedown', close, true);
+      }
     };
 
     this.elTitle.click(this.clickTitle);
+
+    this.elLink.click(e => {
+      e.preventDefault();
+      if ( this._link ) {
+        try {
+          const url = new URL(this._link);
+          if ( url.protocol === 'http:' || url.protocol === 'https:' ) {
+            const isExternal = url.hostname !== window.location.hostname;
+            let proceed = true;
+            if ( isExternal ) {
+              proceed = window.confirm(`You are leaving this site to go to ${url.hostname}. Do you want to continue?`);
+            }
+            if ( proceed ) {
+              window.open(url.toString(), '_blank', 'noopener,noreferrer');
+            }
+          }
+        } catch {
+          // ignore invalid link
+        }
+      }
+    });
 
     this.actions = this.actions.map(a => {
       if ( a instanceof Action ) {
@@ -209,6 +280,26 @@ export class Annotation extends EventDispatcher {
     const elDescriptionContent = this.elDescription.find(".annotation-description-content");
     elDescriptionContent.empty();
     elDescriptionContent.append(this._description);
+
+    this.dispatchEvent({
+      type: "annotation_changed",
+      annotation: this,
+    });
+  }
+
+  get link() {
+    return this._link;
+  }
+
+  set link(link) {
+    if ( this._link === link ) {
+      return;
+    }
+
+    this._link = link || '';
+    if ( this.elLink ) {
+      this.elLink.text(this._link);
+    }
 
     this.dispatchEvent({
       type: "annotation_changed",

@@ -620,17 +620,37 @@ export class Measure extends THREE.Object3D {
   };
 
   getArea() {
-    let area = 0;
-    let j = this.points.length - 1;
-
-    for ( let i = 0; i < this.points.length; i++ ) {
-      let p1 = this.points[i].position;
-      let p2 = this.points[j].position;
-      area += (p2.x + p1.x) * (p1.y - p2.y);
-      j = i;
+    if ( this.points.length < 3 ) {
+      return 0;
     }
 
-    return Math.abs(area / 2);
+    let areaVectorX = 0;
+    let areaVectorY = 0;
+    let areaVectorZ = 0;
+
+    const P0 = this.points[0].position;
+    const n = this.points.length;
+
+    // Sum signed cross products around P0 so both convex and concave 3D polygons compute exact area
+    for ( let i = 1; i < n; i++ ) {
+      const Pi = this.points[i].position;
+      const PiNext = this.points[(i + 1) % n].position;
+
+      const v0iX = Pi.x - P0.x;
+      const v0iY = Pi.y - P0.y;
+      const v0iZ = Pi.z - P0.z;
+
+      const v0iNextX = PiNext.x - P0.x;
+      const v0iNextY = PiNext.y - P0.y;
+      const v0iNextZ = PiNext.z - P0.z;
+
+      areaVectorX += (v0iY * v0iNextZ) - (v0iZ * v0iNextY);
+      areaVectorY += (v0iZ * v0iNextX) - (v0iX * v0iNextZ);
+      areaVectorZ += (v0iX * v0iNextY) - (v0iY * v0iNextX);
+    }
+
+    const magnitude = Math.sqrt(areaVectorX * areaVectorX + areaVectorY * areaVectorY + areaVectorZ * areaVectorZ);
+    return magnitude / 2;
   };
 
   getTotalDistance() {
@@ -695,7 +715,11 @@ export class Measure extends THREE.Object3D {
       { // coordinate labels
         let coordinateLabel = this.coordinateLabels[0];
 
-        let msg = position.toArray().map(p => Utils.addCommas(p.toFixed(2))).join(" / ");
+        let positions = position.toArray();
+        const unitScale = this.lengthUnit != null && this.lengthUnitDisplay != null
+          ? (this.lengthUnitDisplay.unitspermeter / this.lengthUnit.unitspermeter)
+          : 1;
+        let msg = `${Utils.addCommas(positions[0].toFixed(3))} / ${Utils.addCommas(positions[1].toFixed(3))} / ${Utils.addCommas((positions[2] * unitScale).toFixed(3))}`;
         coordinateLabel.setText(msg);
 
         coordinateLabel.visible = this.showCoordinates;
@@ -864,7 +888,8 @@ export class Measure extends THREE.Object3D {
         const N = AC.clone().cross(AB).normalize();
 
         const center = Potree.Utils.computeCircleCenter(A, B, C);
-        const radius = center.distanceTo(A);
+        let radius = center.distanceTo(A);
+        if ( isNaN(radius) ) radius = 0;
 
 
         const scale = radius / 20;
@@ -889,9 +914,15 @@ export class Measure extends THREE.Object3D {
         circleLine.scale.set(radius, radius, radius);
         circleLine.lookAt(target);
 
+        let suffix = "";
+        if ( this.lengthUnit != null && this.lengthUnitDisplay != null ) {
+          radius = radius / this.lengthUnit.unitspermeter * this.lengthUnitDisplay.unitspermeter;
+          suffix = this.lengthUnitDisplay.code;
+        }
+
         circleRadiusLabel.visible = true;
         circleRadiusLabel.position.copy(center.clone().add(B).multiplyScalar(0.5));
-        circleRadiusLabel.setText(`${radius.toFixed(3)}`);
+        circleRadiusLabel.setText(`${radius.toFixed(3)} ${suffix}`.trim());
 
       }
     }
@@ -909,7 +940,118 @@ export class Measure extends THREE.Object3D {
 
       let txtArea = Utils.addCommas(area.toFixed(1));
       let msg = `${txtArea} ${suffix}\u00B2`;
-      this.areaLabel.setText(msg);
+      this.areaLabel.setText(this.kind === 'roof' && this.roof ? `${msg} \u00B7 ${this.roof.label}` : msg);
+
+      const viewer = typeof window !== 'undefined' ? window.viewer : null;
+      if ( this.kind === 'perpendicular' && this.points.length === 2 && viewer ) {
+        const p1 = this.points[0].position;
+        const p2 = this.points[1].position;
+        const camera = viewer.scene.getActiveCamera();
+
+        if ( !this.normal || !this.normalAt || !this.normalAt.equals(p1) ) {
+          const toCamera = new THREE.Vector3().subVectors(camera.position, p1);
+          const radius = toCamera.length() * 0.02;
+          const radius2 = radius * radius;
+          let n = 0, sx = 0, sy = 0, sz = 0, xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+
+          for ( const pointcloud of viewer.scene.pointclouds ) {
+            for ( const node of pointcloud.visibleNodes ) {
+              const attribute = node.geometryNode && node.geometryNode.geometry && node.geometryNode.geometry.attributes.position;
+              if ( !attribute || !node.sceneNode ) continue;
+
+              const positions = attribute.array;
+              const m = node.sceneNode.matrixWorld.elements;
+              const local = p1.clone().applyMatrix4(new THREE.Matrix4().copy(node.sceneNode.matrixWorld).invert());
+
+              for ( let i = 0; i < positions.length; i += 3 ) {
+                const dx = positions[i] - local.x;
+                const dy = positions[i + 1] - local.y;
+                const dz = positions[i + 2] - local.z;
+                if ( dx * dx + dy * dy + dz * dz > radius2 ) continue;
+
+                const x = m[0] * dx + m[4] * dy + m[8] * dz;
+                const y = m[1] * dx + m[5] * dy + m[9] * dz;
+                const z = m[2] * dx + m[6] * dy + m[10] * dz;
+                n++;
+                sx += x; sy += y; sz += z;
+                xx += x * x; xy += x * y; xz += x * z;
+                yy += y * y; yz += y * z; zz += z * z;
+              }
+            }
+          }
+
+          const normal = toCamera.clone().normalize();
+          if ( n >= 5 ) {
+            sx /= n; sy /= n; sz /= n;
+            xx = xx / n - sx * sx; xy = xy / n - sx * sy; xz = xz / n - sx * sz;
+            yy = yy / n - sy * sy; yz = yz / n - sy * sz; zz = zz / n - sz * sz;
+            const trace = xx + yy + zz;
+
+            for ( let i = 0; i < 50 && trace > 0; i++ ) {
+              normal.set(
+                (trace - xx) * normal.x - xy * normal.y - xz * normal.z,
+                -xy * normal.x + (trace - yy) * normal.y - yz * normal.z,
+                -xz * normal.x - yz * normal.y + (trace - zz) * normal.z
+              ).normalize();
+            }
+            if ( normal.dot(toCamera) < 0 ) normal.negate();
+          }
+
+          this.normal = normal;
+          this.normalAt = p1.clone();
+        }
+
+        if ( !this.perpendicularEdge ) {
+          const lineGeometry = new LineGeometry();
+          lineGeometry.setPositions([0, 0, 0, 0, 0, 0]);
+          const lineMaterial = new LineMaterial({
+            color: 0xffffff,
+            dashed: true,
+            dashSize: 1,
+            gapSize: 1,
+            linewidth: 2,
+            resolution: new THREE.Vector2(1000, 1000),
+          });
+          lineMaterial.depthTest = false;
+          lineMaterial.defines.USE_DASH = "";
+          this.perpendicularEdge = new Line2(lineGeometry, lineMaterial);
+          this.add(this.perpendicularEdge);
+        }
+
+        const offset = this.normal.clone().multiplyScalar(new THREE.Vector3().subVectors(p2, p1).dot(this.normal));
+        const foot = p1.clone().add(offset);
+        const size = viewer.renderer.getSize(new THREE.Vector2());
+
+        const edge = this.edges[0];
+        edge.geometry.setPositions([0, 0, 0, ...offset.toArray()]);
+        edge.geometry.computeBoundingSphere();
+        edge.computeLineDistances();
+
+        const guide = this.edges[1];
+        const reach = this.normal.clone().multiplyScalar(camera.position.distanceTo(p1) * 10);
+        guide.position.copy(p1);
+        guide.geometry.setPositions([...reach.clone().negate().toArray(), ...reach.toArray()]);
+        guide.geometry.computeBoundingSphere();
+        guide.computeLineDistances();
+        guide.material.linewidth = 1;
+        guide.visible = !!viewer.inputHandler.drag && viewer.inputHandler.drag.object === this.spheres[1];
+
+        const dashed = this.perpendicularEdge;
+        dashed.position.copy(foot);
+        dashed.geometry.setPositions([0, 0, 0, ...new THREE.Vector3().subVectors(p2, foot).toArray()]);
+        dashed.geometry.computeBoundingSphere();
+        dashed.computeLineDistances();
+        dashed.material.resolution.set(size.width, size.height);
+        dashed.material.dashScale = Utils.projectedRadius(1, camera, camera.position.distanceTo(foot), size.width, size.height) / 8;
+
+        let distance = offset.length();
+        if ( this.lengthUnit != null && this.lengthUnitDisplay != null ) {
+          distance = distance / this.lengthUnit.unitspermeter * this.lengthUnitDisplay.unitspermeter;
+        }
+        this.areaLabel.visible = true;
+        this.areaLabel.position.copy(p1).add(offset.multiplyScalar(0.5));
+        this.areaLabel.setText(`${Utils.addCommas(distance.toFixed(2))} ${suffix}`);
+      }
     }
 
     // this.updateAzimuth();

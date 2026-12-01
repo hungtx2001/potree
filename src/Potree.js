@@ -108,7 +108,7 @@ export const debug = {};
 let scriptPath = "";
 
 if ( document.currentScript && document.currentScript.src ) {
-  scriptPath = new URL(document.currentScript.src + '/..').href;
+  scriptPath = new URL(document.currentScript.src.split('?')[0] + '/..').href;
   if ( scriptPath.slice(-1) === '/' ) {
     scriptPath = scriptPath.slice(0, -1);
   }

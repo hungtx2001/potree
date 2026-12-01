@@ -84,15 +84,16 @@ export class InputHandler extends EventDispatcher {
 
     e.preventDefault();
 
-    if ( e.touches.length === 1 ) {
-      let rect = this.domElement.getBoundingClientRect();
-      let x = e.touches[0].pageX - rect.left;
-      let y = e.touches[0].pageY - rect.top;
-      this.mouse.set(x, y);
+    this.touchMouse = e.touches.length === 1;
 
-      this.startDragging(null);
+    if ( this.touchMouse ) {
+      const {clientX, clientY} = e.touches[0];
+      this.touchStart = {clientX, clientY, time: e.timeStamp, moved: false};
+      this.domElement.dispatchEvent(new MouseEvent('mousemove', {clientX, clientY, bubbles: true}));
+      this.domElement.dispatchEvent(new MouseEvent('mousedown', {clientX, clientY, button: 0, buttons: 1, bubbles: true}));
+    } else if ( this.drag && !this.drag.object ) {
+      this.drag = null;
     }
-
 
     for ( let inputListener of this.getSortedListeners() ) {
       inputListener.dispatchEvent({
@@ -107,15 +108,21 @@ export class InputHandler extends EventDispatcher {
 
     e.preventDefault();
 
-    for ( let inputListener of this.getSortedListeners() ) {
-      inputListener.dispatchEvent({
-        type: 'drop',
-        drag: this.drag,
-        viewer: this.viewer
-      });
+    if ( this.touchMouse && e.touches.length === 0 && this.touchStart ) {
+      const {clientX, clientY} = this.touchStart.moved ? e.changedTouches[0] : this.touchStart;
+      const hold = !this.touchStart.moved && e.timeStamp - this.touchStart.time >= 600;
+      this.domElement.dispatchEvent(new MouseEvent('mouseup', {clientX, clientY, button: hold ? 2 : 0, bubbles: true}));
+    } else {
+      for ( let inputListener of this.getSortedListeners() ) {
+        inputListener.dispatchEvent({
+          type: 'drop',
+          drag: this.drag,
+          viewer: this.viewer
+        });
+      }
+      this.drag = null;
     }
-
-    this.drag = null;
+    this.touchMouse = false;
 
     // Cesium mode: re-enable Cesium navigation after touch drag ends
     if ( this.cesiumControls ) {
@@ -135,7 +142,15 @@ export class InputHandler extends EventDispatcher {
 
     e.preventDefault();
 
-    if ( e.touches.length === 1 ) {
+    if ( this.touchMouse && this.touchStart && e.touches.length > 0 ) {
+      const {clientX, clientY} = e.touches[0];
+      if ( Math.hypot(clientX - this.touchStart.clientX, clientY - this.touchStart.clientY) > 10 ) {
+        this.touchStart.moved = true;
+      }
+      if ( this.touchStart.moved ) {
+        this.domElement.dispatchEvent(new MouseEvent('mousemove', {clientX, clientY, buttons: 1, bubbles: true}));
+      }
+    } else if ( e.touches.length === 1 ) {
       let rect = this.domElement.getBoundingClientRect();
       let x = e.touches[0].pageX - rect.left;
       let y = e.touches[0].pageY - rect.top;

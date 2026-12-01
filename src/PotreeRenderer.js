@@ -801,13 +801,14 @@ export class Renderer {
 
           let flattenedMatrices = [].concat(...worldViewProjMatrices.map(m => m.elements));
 
-          let flattenedVertices = new Array(8 * 3 * material.clipPolygons.length);
+          let stride = 3 * Math.max(8, ...material.clipPolygons.map(p => p.markers.length));
+          let flattenedVertices = new Array(stride * material.clipPolygons.length).fill(0);
           for ( let i = 0; i < material.clipPolygons.length; i++ ) {
             let clipPolygon = material.clipPolygons[i];
             for ( let j = 0; j < clipPolygon.markers.length; j++ ) {
-              flattenedVertices[i * 24 + (j * 3 + 0)] = clipPolygon.markers[j].position.x;
-              flattenedVertices[i * 24 + (j * 3 + 1)] = clipPolygon.markers[j].position.y;
-              flattenedVertices[i * 24 + (j * 3 + 2)] = clipPolygon.markers[j].position.z;
+              flattenedVertices[i * stride + (j * 3 + 0)] = clipPolygon.markers[j].position.x;
+              flattenedVertices[i * stride + (j * 3 + 1)] = clipPolygon.markers[j].position.y;
+              flattenedVertices[i * stride + (j * 3 + 2)] = clipPolygon.markers[j].position.z;
             }
           }
 
@@ -823,10 +824,26 @@ export class Renderer {
         }
       }
 
+      if ( material.cropVertices && material.cropVertices.length > 0 ) {
+        let flattenedVertices = new Array(2 * material.cropVertices.length);
+        for ( let i = 0; i < material.cropVertices.length; i++ ) {
+          flattenedVertices[i * 2 + 0] = material.cropVertices[i].x - world.elements[12];
+          flattenedVertices[i * 2 + 1] = material.cropVertices[i].y - world.elements[13];
+        }
+        const lCropVertices = shader.uniformLocations["uCropVertices[0]"];
+        if ( lCropVertices ) {
+          gl.uniform2fv(lCropVertices, flattenedVertices);
+        }
+      }
+
 
       //shader.setUniformMatrix4("modelMatrix", world);
       //shader.setUniformMatrix4("modelViewMatrix", worldView);
       shader.setUniform1f("uLevel", level);
+
+      if ( node.fadeStart === undefined ) node.fadeStart = performance.now();
+      shader.setUniform1f("uFade", Math.min((performance.now() - node.fadeStart) / 200, 1));
+
       shader.setUniform1f("uNodeSpacing", node.geometryNode.estimatedSpacing);
 
       shader.setUniform1f("uPCIndex", i);
@@ -1110,6 +1127,7 @@ export class Renderer {
         let numClipBoxes = (material.clipBoxes && material.clipBoxes.length) ? material.clipBoxes.length : 0;
         let numClipSpheres = (params.clipSpheres && params.clipSpheres.length) ? params.clipSpheres.length : 0;
         let numClipPolygons = (material.clipPolygons && material.clipPolygons.length) ? material.clipPolygons.length : 0;
+        let numCropVertices = (material.cropVertices && material.cropVertices.length) ? material.cropVertices.length : 0;
 
         let defines = [
           `#define num_shadowmaps ${shadowMaps.length}`,
@@ -1117,6 +1135,8 @@ export class Renderer {
           `#define num_clipboxes ${numClipBoxes}`,
           `#define num_clipspheres ${numClipSpheres}`,
           `#define num_clippolygons ${numClipPolygons}`,
+          `#define max_clippolygon_vertices ${Math.max(8, ...(material.clipPolygons || []).map(p => p.markers.length))}`,
+          `#define num_cropvertices ${numCropVertices}`,
         ];
 
 
@@ -1271,6 +1291,13 @@ export class Renderer {
 
         const lClipBoxes = shader.uniformLocations["clipBoxes[0]"];
         gl.uniformMatrix4fv(lClipBoxes, false, material.uniforms.clipBoxes.value);
+
+        const selectedItem = typeof window !== 'undefined' && window.viewer ? window.viewer.selectedItem : null;
+        const chosen = material.clipBoxes.map((c, idx) => c.box && c.box.parent === selectedItem ? idx : -1).filter(idx => idx !== -1);
+        shader.setUniform2f("clipSelected", chosen.length ? [chosen[0], chosen[chosen.length - 1]] : [-1, -2]);
+
+        const firstHighlight = material.clipBoxes.findIndex(c => c.highlight);
+        shader.setUniform2f("clipHighlight", [firstHighlight === -1 ? material.clipBoxes.length : firstHighlight, material.highlightProfiles ? 1 : 0]);
       }
 
       // TODO CLIPSPHERES

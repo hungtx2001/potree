@@ -116,6 +116,9 @@ export class OrbitControls extends EventDispatcher {
         let newRadius = resolvedRadius / delta;
         this.radiusDelta = newRadius - resolvedRadius;
 
+        this.panDelta.x += (curr.touches[0].pageX + curr.touches[1].pageX - prev.touches[0].pageX - prev.touches[1].pageX) / 2 / this.renderer.domElement.clientWidth / 2;
+        this.panDelta.y += (curr.touches[0].pageY + curr.touches[1].pageY - prev.touches[0].pageY - prev.touches[1].pageY) / 2 / this.renderer.domElement.clientHeight / 2;
+
         this.stopTweens();
       } else if ( e.touches.length === 3 && previousTouch.touches.length === 3 ) {
         let prev = previousTouch;

@@ -152,6 +152,7 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
     };
 
     this.classification = ClassificationScheme.DEFAULT;
+    this.cropVertices = [];
 
     this.defaultAttributeValues.normal = [0, 0, 0];
     this.defaultAttributeValues.classification = [0, 0, 0];

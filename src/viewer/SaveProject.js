@@ -116,6 +116,19 @@ function createMeasurementData(measurement) {
     color: measurement.color.toArray(),
   };
 
+  if ( measurement.kind ) {
+    data.kind = measurement.kind;
+  }
+  if ( measurement.display === 'latlon' ) {
+    data.display = measurement.display;
+  }
+  if ( measurement.latlon ) {
+    data.latlon = measurement.latlon;
+  }
+  if ( measurement.kind === 'perpendicular' && measurement.normal && measurement.points.length === 2 ) {
+    data.points.push(measurement.points[0].position.clone().add(measurement.normal).toArray());
+  }
+
   return data;
 }
 
@@ -142,6 +155,7 @@ function createAnnotationData(annotation) {
     uuid: annotation.uuid,
     title: annotation.title.toString(),
     description: annotation.description,
+    link: annotation.link,
     position: annotation.position.toArray(),
     offset: annotation.offset.toArray(),
     children: [],
@@ -251,7 +265,7 @@ export function saveProject(viewer) {
 
   const data = {
     type: "Potree",
-    version: 1.7,
+    version: 2.0,
     settings: createSettingsData(viewer),
     view: createViewData(viewer),
     classification: createClassificationData(viewer),

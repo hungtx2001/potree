@@ -1,4 +1,7 @@
 import * as THREE from "../../libs/three.js/build/three.module.js";
+import {Line2} from "../../libs/three.js/lines/Line2.js";
+import {LineGeometry} from "../../libs/three.js/lines/LineGeometry.js";
+import {LineMaterial} from "../../libs/three.js/lines/LineMaterial.js";
 import {CameraMode, ClipMethod, ClipTask, ElevationGradientRepeat, LengthUnits} from "../defines.js";
 import {Renderer} from "../PotreeRenderer.js";
 import {PotreeRenderer} from "./PotreeRenderer.js";
@@ -841,6 +844,10 @@ export class Viewer extends EventDispatcher {
         this.lengthUnit = LengthUnits.FEET;
         this.lengthUnitDisplay = LengthUnits.FEET;
         break;
+      case 'ft (US)':
+        this.lengthUnit = LengthUnits.FEET_US;
+        this.lengthUnitDisplay = LengthUnits.FEET_US;
+        break;
       case 'in':
         this.lengthUnit = LengthUnits.INCH;
         this.lengthUnitDisplay = LengthUnits.INCH;
@@ -858,6 +865,9 @@ export class Viewer extends EventDispatcher {
       case 'ft':
         this.lengthUnit = LengthUnits.FEET;
         break;
+      case 'ft (US)':
+        this.lengthUnit = LengthUnits.FEET_US;
+        break;
       case 'in':
         this.lengthUnit = LengthUnits.INCH;
         break;
@@ -869,6 +879,9 @@ export class Viewer extends EventDispatcher {
         break;
       case 'ft':
         this.lengthUnitDisplay = LengthUnits.FEET;
+        break;
+      case 'ft (US)':
+        this.lengthUnitDisplay = LengthUnits.FEET_US;
         break;
       case 'in':
         this.lengthUnitDisplay = LengthUnits.INCH;
@@ -1580,6 +1593,59 @@ export class Viewer extends EventDispatcher {
 
       if ( annotation === this.scene.annotations ) {
         return true;
+      }
+
+      if ( annotation.hasView() && annotation.cameraPosition && annotation.cameraTarget ) {
+        if ( !annotation.marker ) {
+          const w = 0.6;
+          const h = 0.4;
+          const geometry = new LineGeometry();
+          geometry.setPositions([
+             0,  0,  0,
+             w, -h, +1,
+
+             0,  0,  0,
+             w,  h, +1,
+
+             0,  0,  0,
+            -w,  h, +1,
+
+             0,  0,  0,
+            -w, -h, +1,
+
+            -w,  h, +1,
+             w,  h, +1,
+             w, -h, +1,
+          ]);
+          annotation.marker = new Line2(geometry, new LineMaterial({
+            color: 0xffffff,
+            linewidth: 2,
+            resolution: new THREE.Vector2(1000, 1000),
+          }));
+          annotation.marker.up.set(0, 0, 1);
+
+          if ( !this.markerScene ) {
+            this.markerScene = new THREE.Scene();
+            this.addEventListener('render.pass.perspective_overlay', () => {
+              this.renderer.clearDepth();
+              this.renderer.render(this.markerScene, this.scene.getActiveCamera());
+            });
+          }
+          this.markerScene.add(annotation.marker);
+        }
+
+        const camera = this.scene.getActiveCamera();
+        const distance = camera.position.distanceTo(annotation.cameraPosition);
+        const perPixel = camera.isPerspectiveCamera
+          ? 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / renderAreaSize.y
+          : (camera.top - camera.bottom) / camera.zoom / renderAreaSize.y;
+
+        annotation.marker.visible = annotation.visible && !this.recording;
+        annotation.marker.material.color.set(annotation === this.selectedItem ? 0xffff00 : 0xffffff);
+        annotation.marker.position.copy(annotation.cameraPosition);
+        annotation.marker.lookAt(annotation.cameraTarget);
+        annotation.marker.scale.setScalar(perPixel * 32);
+        annotation.marker.material.resolution.set(renderAreaSize.x, renderAreaSize.y);
       }
 
       if ( !annotation.visible ) {

@@ -383,19 +383,22 @@ export class ProfileWindow extends EventDispatcher {
 
 
             if ( attributeName === 'position' ) {
-              let values = [...position].map(v => Utils.addCommas(v.toFixed(3)));
+              let values = [...position];
+              const zScale = this.viewer.lengthUnit && this.viewer.lengthUnitDisplay
+                ? (this.viewer.lengthUnitDisplay.unitspermeter / this.viewer.lengthUnit.unitspermeter)
+                : 1;
               html += `
 								<tr>
 									<td>x</td>
-									<td>${values[0]}</td>
+									<td>${Utils.addCommas(values[0].toFixed(3))}</td>
 								</tr>
 								<tr>
 									<td>y</td>
-									<td>${values[1]}</td>
+									<td>${Utils.addCommas(values[1].toFixed(3))}</td>
 								</tr>
 								<tr>
 									<td>z</td>
-									<td>${values[2]}</td>
+									<td>${Utils.addCommas((values[2] * zScale).toFixed(3))}</td>
 								</tr>`;
             } else if ( attributeName === 'rgba' ) {
               html += `
@@ -406,15 +409,18 @@ export class ProfileWindow extends EventDispatcher {
             } else if ( attributeName === 'normal' ) {
 
             } else if ( attributeName === 'mileage' ) {
+              const mScale = this.viewer.lengthUnit && this.viewer.lengthUnitDisplay
+                ? (this.viewer.lengthUnitDisplay.unitspermeter / this.viewer.lengthUnit.unitspermeter)
+                : 1;
               html += `
 								<tr>
 									<td>${attributeName}</td>
-									<td>${value.toFixed(3)}</td>
+									<td>${(value * mScale).toFixed(3)}</td>
 								</tr>`;
-            } else {
+            } else if ( attributeName === 'classification' ) {
               html += `
 								<tr>
-									<td>${attributeName}</td>
+									<td style="padding-right: 4px">${attributeName}</td>
 									<td>${transform(value)}</td>
 								</tr>`;
             }
@@ -497,6 +503,9 @@ export class ProfileWindow extends EventDispatcher {
             }
 
             truePointPosition[3 * i + 2] += pointcloud.position.z;
+            if ( this.viewer.lengthUnit && this.viewer.lengthUnitDisplay ) {
+              truePointPosition[3 * i + 2] = truePointPosition[3 * i + 2] / this.viewer.lengthUnit.unitspermeter * this.viewer.lengthUnitDisplay.unitspermeter;
+            }
           }
 
           pointSet.data.position = truePointPosition;
@@ -709,6 +718,9 @@ export class ProfileWindow extends EventDispatcher {
       .orient('bottom')
       .innerTickSize(-height)
       .outerTickSize(1)
+      .tickFormat(v => this.viewer.lengthUnit && this.viewer.lengthUnitDisplay
+        ? (v / this.viewer.lengthUnit.unitspermeter * this.viewer.lengthUnitDisplay.unitspermeter).toFixed(0)
+        : v.toFixed(0))
       .tickPadding(10)
       .ticks(width / 50);
 
@@ -717,6 +729,9 @@ export class ProfileWindow extends EventDispatcher {
       .orient('left')
       .innerTickSize(-width)
       .outerTickSize(1)
+      .tickFormat(v => this.viewer.lengthUnit && this.viewer.lengthUnitDisplay
+        ? (v / this.viewer.lengthUnit.unitspermeter * this.viewer.lengthUnitDisplay.unitspermeter).toFixed(0)
+        : v.toFixed(0))
       .tickPadding(10)
       .ticks(height / 20);
 
