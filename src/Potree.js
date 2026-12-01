@@ -22,6 +22,9 @@ export * from "./WorkerPool.js";
 export * from "./XHRFactory.js";
 export * from "./viewer/SaveProject.js";
 export * from "./viewer/LoadProject.js";
+export * from "./exporter/CSVExporter.js";
+export * from "./exporter/DXFExporter.js";
+export * from "./exporter/GeoJSONExporter.js";
 
 export * from "./materials/ClassificationScheme.js";
 export * from "./materials/EyeDomeLightingMaterial.js";
@@ -61,6 +64,7 @@ export * from "./utils/Compass.js";
 export * from "./viewer/viewer.js";
 export * from "./viewer/Scene.js";
 export * from "./viewer/HierarchicalSlider.js";
+export * from "./viewer/profile.js";
 
 export * from "./modules/OrientedImages/OrientedImages.js";
 export * from "./modules/Images360/Images360.js";
