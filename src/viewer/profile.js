@@ -283,7 +283,9 @@ export class ProfileWindow extends EventDispatcher {
 
     this.pRenderer = new Renderer(this.renderer);
 
-    this.elRoot.i18n();
+    if ( typeof this.elRoot.i18n === 'function' ) {
+      this.elRoot.i18n();
+    }
   }
 
   initListeners() {
