@@ -593,8 +593,10 @@ export class Annotation extends EventDispatcher {
   }
 
   hasView() {
-    let hasPosTargetView = this.cameraTarget.x != null;
-    hasPosTargetView = hasPosTargetView && this.cameraPosition.x != null;
+    let hasPosTargetView = Boolean(
+      this.cameraTarget && this.cameraTarget.x != null &&
+      this.cameraPosition && this.cameraPosition.x != null
+    );
 
     let hasRadiusView = this.radius !== undefined;
 
