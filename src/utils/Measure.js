@@ -653,6 +653,14 @@ export class Measure extends THREE.Object3D {
     return magnitude / 2;
   };
 
+  getPerpendicularDistance() {
+    if ( this.points.length < 2 || !this.normal ) {
+      return 0;
+    }
+
+    return Math.abs(new THREE.Vector3().subVectors(this.points[1].position, this.points[0].position).dot(this.normal));
+  }
+
   getTotalDistance() {
     if ( this.points.length === 0 ) {
       return 0;
