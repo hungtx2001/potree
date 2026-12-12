@@ -40,7 +40,7 @@ export function openPanel(viewer: any, panel: 'layers' | 'settings' | null, tab?
 	});
 }
 
-type PendingInsertionType = 'point' | 'annotation' | 'volume';
+type PendingInsertionType = 'measure' | 'point' | 'profile' | 'annotation' | 'volume';
 
 interface PendingInsertion {
 	type: PendingInsertionType;
@@ -50,8 +50,9 @@ interface PendingInsertion {
 
 interface CompletionSource {
 	target: any;
-	event: 'drop' | 'mouseup';
+	event: 'drop' | 'mouseup' | 'marker_dropped' | 'marker_removed';
 	capture?: boolean;
+	isComplete?: () => boolean;
 }
 
 const pendingInsertions = new WeakMap<any, PendingInsertion>();
@@ -70,6 +71,8 @@ function trackPendingInsertion(
 	if (!viewer || !object || !source?.target?.addEventListener) return;
 	let detach = () => {};
 	const finish = () => {
+		// A multi-marker insertion is still pending until it has enough markers.
+		if (source.isComplete && !source.isComplete()) return;
 		detach();
 		const pending = pendingInsertions.get(viewer);
 		if (pending?.object === object) pendingInsertions.delete(viewer);
@@ -96,21 +99,24 @@ export function cleanupInsertions(viewer: any): void {
 	const scene = viewer?.scene;
 	if (!scene) return;
 
+	// Only the object created by the active insertion may be removed. Pre-existing
+	// short measurements/profiles in the scene are never touched by Escape.
 	const pending = pendingInsertions.get(viewer);
-	if (pending) {
-		pending.detach();
-		if (pending.type === 'point') scene.removeMeasurement?.(pending.object);
-		else if (pending.type === 'annotation') scene.removeAnnotation?.(pending.object);
-		else scene.removeVolume?.(pending.object);
-		pendingInsertions.delete(viewer);
+	if (!pending) return;
+	pending.detach();
+	if (pending.type === 'point') {
+		// Point insertion owns a marker from the start but is only final on click.
+		scene.removeMeasurement?.(pending.object);
+	} else if (pending.type === 'measure') {
+		if (isMeasureIncomplete(pending.object)) scene.removeMeasurement?.(pending.object);
+	} else if (pending.type === 'profile') {
+		if ((pending.object?.points?.length ?? 0) < 2) scene.removeProfile?.(pending.object);
+	} else if (pending.type === 'annotation') {
+		scene.removeAnnotation?.(pending.object);
+	} else if (pending.type === 'volume') {
+		scene.removeVolume?.(pending.object);
 	}
-
-	for (const measure of (scene.measurements ?? []).filter(isMeasureIncomplete)) {
-		scene.removeMeasurement?.(measure);
-	}
-	for (const profile of (scene.profiles ?? []).filter((entry: any) => (entry?.points?.length ?? 0) < 2)) {
-		scene.removeProfile?.(profile);
-	}
+	pendingInsertions.delete(viewer);
 }
 
 export function cancelInsertions(viewer: any): void {
@@ -149,6 +155,11 @@ export function startTool(viewer: any, type: string): void {
 		case 'profile': {
 			const profile = viewer.profileTool?.startInsertion?.({ name: 'Height Profile' });
 			store?.setState({ profileOpen: true, profileTarget: profile ?? null });
+			trackPendingInsertion(viewer, 'profile', profile, {
+				target: profile,
+				event: 'marker_dropped',
+				isComplete: () => (profile?.points?.length ?? 0) >= 2,
+			});
 			break;
 		}
 		case 'clear':
@@ -196,6 +207,12 @@ export function startTool(viewer: any, type: string): void {
 					target: viewer.renderer?.domElement,
 					event: 'mouseup',
 					capture: true,
+				});
+			} else {
+				trackPendingInsertion(viewer, 'measure', measure, {
+					target: measure,
+					event: 'marker_dropped',
+					isComplete: () => !isMeasureIncomplete(measure),
 				});
 			}
 		}
