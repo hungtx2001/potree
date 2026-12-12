@@ -208,7 +208,14 @@ export class Viewer extends EventDispatcher {
 		this.useEDL = false;
 		this.description = "";
 
-		this.classifications = ClassificationScheme.DEFAULT;
+		// Per-viewer copy so classification visibility is UI state, not a process-global
+		// mutation shared by every viewer instance.
+		this.classifications = Object.fromEntries(
+			Object.entries(ClassificationScheme.DEFAULT).map(([key, entry]) => [
+				key,
+				{ ...entry, color: entry.color.clone() },
+			])
+		);
 
 		this.moveSpeed = 10;
 
@@ -1214,17 +1221,14 @@ export class Viewer extends EventDispatcher {
 	};
 
 	toggleSidebar () {
-		let renderArea = this.renderArea;
-		if (!renderArea) return;
-		let isVisible = renderArea.style.left && renderArea.style.left !== '0px';
-
-		if (isVisible) {
-			renderArea.style.left = '0px';
-			this.store.setState({ sidebarOpen: false });
-		} else {
-			renderArea.style.left = '300px';
-			this.store.setState({ sidebarOpen: true });
-		}
+		// Legacy API compatibility: toggle the floating layers drawer instead of
+		// reserving canvas width. The render area is never resized.
+		const open = this.store.getState().activePanel !== 'layers';
+		this.store.setState({
+			activePanel: open ? 'layers' : null,
+			sidebarOpen: open,
+			layersTab: this.store.getState().layersTab || 'scene',
+		});
 	};
 
 	toggleMap () {
@@ -1453,7 +1457,7 @@ export class Viewer extends EventDispatcher {
 
 		const initGuiDom = () => {
 			if (sidebarContainer) {
-				sidebarContainer.style.width = '300px';
+				// Legacy containers receive the overlay stylesheet; never reserve canvas width.
 				sidebarContainer.style.height = '100%';
 			}
 

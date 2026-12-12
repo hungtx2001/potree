@@ -1,5 +1,7 @@
 export { PotreeViewer } from './PotreeViewer.js';
 export { PotreeSidebar } from './PotreeSidebar.js';
+export { LayersPanel, type LayersPanelProps, type LayersTab } from './panels/LayersPanel.js';
+export { SettingsPanel, type SettingsPanelProps } from './panels/SettingsPanel.js';
 export { ProfileViewer } from './ProfileViewer.js';
 export { CesiumPotreeOverlay } from './CesiumPotreeOverlay.js';
 export { ClassificationFilterPanel } from './ClassificationFilterPanel.js';

@@ -44,6 +44,8 @@ export interface SceneTreeNode {
 	icon?: ReactNode;
 	data?: any;
 	visible?: boolean;
+	/** Optional trailing actions rendered before the label. */
+	actions?: ReactNode;
 	children?: SceneTreeNode[];
 }
 
@@ -65,12 +67,44 @@ export interface ToolbarAction {
 	active?: boolean;
 	disabled?: boolean;
 	visible?: boolean;
-	onClick?: (viewer: any, event: React.MouseEvent) => void;
+	onClick?: (viewer: any, event?: React.MouseEvent) => void;
+}
+
+export interface ToolbarItem {
+	id: string;
+	title?: string;
+	icon?: ReactNode;
+	label?: string;
+	active?: boolean;
+	disabled?: boolean;
+	visible?: boolean;
+	onClick?: (viewer: any, event?: React.MouseEvent) => void;
+}
+
+/** A toolbar group: either opens a second sub-bar of items or runs directly. */
+export interface ToolbarGroup {
+	id: string;
+	title?: string;
+	icon?: ReactNode;
+	label?: string;
+	active?: boolean;
+	disabled?: boolean;
+	visible?: boolean;
+	/** Render a divider instead of a button. */
+	separator?: boolean;
+	/** Items rendered in the secondary bar; a group with no items executes directly. */
+	items?: ToolbarItem[];
+	onClick?: (viewer: any, event?: React.MouseEvent) => void;
 }
 
 export interface FloatingToolbarProps {
 	viewer?: any;
+	/** Flat custom action bar (legacy mode). When present it takes precedence over groups. */
 	actions?: ToolbarAction[];
+	/** Grouped toolbar mode. Omit groups and actions for the default viewer toolbar. */
+	groups?: ToolbarGroup[];
+	openGroup?: string | null;
+	onOpenGroupChange?: (id: string | null) => void;
 	position?: 'top-center' | 'top-left' | 'top-right' | 'bottom-center' | 'bottom-left' | 'bottom-right';
 	className?: string;
 }

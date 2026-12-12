@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import type { Viewer } from '../viewer/viewer.js';
+import { ProfileWindow, ProfileWindowController } from '../viewer/profile.js';
 import {
 	IconClose,
 	IconFit,
@@ -28,6 +29,8 @@ export interface SelectedPointInfo {
 export interface ProfileViewerProps {
 	viewer?: Viewer | null;
 	isOpen?: boolean;
+	/** Profile to sample; bind it to the window controller so the renderer has data. */
+	profile?: unknown;
 	onClose?: () => void;
 	className?: string;
 	style?: React.CSSProperties;
@@ -50,6 +53,7 @@ const CLASSIFICATION_LABELS: Record<number, { label: string; color: string }> = 
 export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 	viewer,
 	isOpen = true,
+	profile: boundProfile,
 	onClose,
 	className = '',
 	style,
@@ -62,24 +66,54 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 	const [copied, setCopied] = useState<boolean>(false);
 	const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
 
-	// Connect with Potree ProfileWindow
+	// Connect with Potree ProfileWindow, creating it on demand when loadGUI is not used.
 	useEffect(() => {
 		if (!viewer || !isOpen) return;
 
-		const profileWindow = (viewer as any).profileWindow;
+		const viewerLike = viewer as unknown as {
+			profileWindow?: {
+				renderer?: { domElement?: HTMLCanvasElement };
+				svg?: unknown;
+				pointclouds?: Map<unknown, { points?: Array<{ numPoints?: number }> }>;
+				addEventListener?: (type: string, listener: (event: unknown) => void) => void;
+				removeEventListener?: (type: string, listener: (event: unknown) => void) => void;
+				render?: () => void;
+				destroy?: () => void;
+			};
+			profileWindowController?: {
+				profileWindow?: unknown;
+				setProfile?: (profile: unknown) => void;
+				destroy?: () => void;
+			};
+		};
+		let owned = false;
+		if (!viewerLike.profileWindow) {
+			viewerLike.profileWindow = new ProfileWindow(viewer);
+			viewerLike.profileWindowController = new ProfileWindowController(viewer);
+			owned = true;
+		}
+		const profileWindow = viewerLike.profileWindow;
 		if (!profileWindow) return;
+
+		let originalParent: Node | null = null;
+		let originalNextSibling: Node | null = null;
+		let previousSvg: unknown;
+		let rendererDom: HTMLCanvasElement | null = null;
 
 		// Attach renderer to our canvasContainer if needed
 		if (canvasContainerRef.current && profileWindow.renderer) {
-			const dom = profileWindow.renderer.domElement;
-			if (dom && dom.parentElement !== canvasContainerRef.current) {
-				canvasContainerRef.current.replaceChildren(dom);
-				dom.style.width = '100%';
-				dom.style.height = '100%';
+			rendererDom = profileWindow.renderer.domElement ?? null;
+			if (rendererDom && rendererDom.parentElement !== canvasContainerRef.current) {
+				originalParent = rendererDom.parentElement;
+				originalNextSibling = rendererDom.nextSibling;
+				canvasContainerRef.current.replaceChildren(rendererDom);
+				rendererDom.style.width = '100%';
+				rendererDom.style.height = '100%';
 			}
 		}
 
 		if (svgRef.current) {
+			previousSvg = profileWindow.svg;
 			profileWindow.svg = svgRef.current;
 		}
 
@@ -96,9 +130,9 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 			setNumPoints(total);
 		};
 
-		const handlePointSelected = (e: any) => {
-			if (e.point) {
-				setSelectedPoint(e.point);
+		const handlePointSelected = (event: unknown) => {
+			if (event && typeof event === 'object' && 'point' in event) {
+				setSelectedPoint(event.point as SelectedPointInfo | null);
 			}
 		};
 
@@ -106,17 +140,44 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 			setSelectedPoint(null);
 		};
 
-		profileWindow.addEventListener('points_changed', updateHandler);
-		profileWindow.addEventListener('point_selected', handlePointSelected);
-		profileWindow.addEventListener('point_unselected', handlePointUnselected);
-		profileWindow.render();
+		profileWindow.addEventListener?.('points_changed', updateHandler);
+		profileWindow.addEventListener?.('point_selected', handlePointSelected);
+		profileWindow.addEventListener?.('point_unselected', handlePointUnselected);
+		profileWindow.render?.();
 
 		return () => {
-			profileWindow.removeEventListener('points_changed', updateHandler);
-			profileWindow.removeEventListener('point_selected', handlePointSelected);
-			profileWindow.removeEventListener('point_unselected', handlePointUnselected);
+			profileWindow.removeEventListener?.('points_changed', updateHandler);
+			profileWindow.removeEventListener?.('point_selected', handlePointSelected);
+			profileWindow.removeEventListener?.('point_unselected', handlePointUnselected);
+
+			if (previousSvg !== undefined) profileWindow.svg = previousSvg;
+
+			// A profile window created here belongs to this panel; one created by
+			// loadGUI is only borrowed, so restore its canvas instead of destroying it.
+			if (owned) {
+				const controller = viewerLike.profileWindowController;
+				if (controller?.profileWindow === profileWindow) controller.destroy?.();
+				profileWindow.destroy?.();
+				if (viewerLike.profileWindow === profileWindow) {
+					viewerLike.profileWindow = undefined;
+					viewerLike.profileWindowController = undefined;
+				}
+			} else if (originalParent && rendererDom) {
+				originalParent.insertBefore(rendererDom, originalNextSibling);
+			}
 		};
 	}, [viewer, isOpen]);
+
+	// Bind the inserted/selected profile so the window controller requests samples.
+	useEffect(() => {
+		if (!viewer || !isOpen || !boundProfile) return;
+		const viewerLike = viewer as unknown as {
+			profileWindow?: { render?: () => void };
+			profileWindowController?: { setProfile?: (profile: unknown) => void };
+		};
+		viewerLike.profileWindowController?.setProfile?.(boundProfile);
+		viewerLike.profileWindow?.render?.();
+	}, [viewer, isOpen, boundProfile]);
 
 	const handleRotate = useCallback((direction: 'cw' | 'ccw') => {
 		if (!viewer || !(viewer as any).profileWindowController) return;
@@ -187,9 +248,10 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 			style={{
 				position: 'absolute',
 				left: '20px',
-				right: '20px',
-				bottom: '20px',
-				height: '350px',
+				top: '92px',
+				width: '420px',
+				height: '310px',
+				maxWidth: 'calc(100% - 40px)',
 				borderRadius: '16px',
 				backdropFilter: 'blur(24px)',
 				background: 'rgba(15, 23, 42, 0.90)',
@@ -198,7 +260,7 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 				display: 'flex',
 				flexDirection: 'column',
 				overflow: 'hidden',
-				zIndex: 1000,
+				zIndex: 1002,
 				fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
 				color: '#f8fafc',
 				...style,
@@ -496,6 +558,7 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 							type="button"
 							onClick={onClose}
 							title="Đóng cửa sổ mặt cắt"
+							aria-label="Close profile panel"
 							style={{
 								background: 'none',
 								border: 'none',

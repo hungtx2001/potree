@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -90,7 +91,7 @@ function datasetServer() {
 
 export default defineConfig({
 	root: here,
-	plugins: [datasetServer()],
+	plugins: [react(), datasetServer()],
 	resolve: {
 		alias: [
 			{ find: /^potree2\/core$/, replacement: join(dist, 'core.js') },

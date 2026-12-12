@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { SceneTreeNode, SceneTreeProps } from './types.js';
 
 interface TreeNodeItemProps {
@@ -16,6 +16,11 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
 }) => {
 	const [isCollapsed, setIsCollapsed] = useState(false);
 	const [isVisible, setIsVisible] = useState(node.visible !== false);
+
+	// Keep the eye state in sync with scene changes made outside this tree.
+	useEffect(() => {
+		setIsVisible(node.visible !== false);
+	}, [node.visible]);
 
 	const hasChildren = Boolean(node.children && node.children.length > 0);
 	const isSelected = selectedId === node.id;
@@ -84,6 +89,9 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
 						</svg>
 					)}
 				</span>
+
+				{/* Optional row actions */}
+				{node.actions && <span className="potree-tree-actions">{node.actions}</span>}
 
 				{/* Label */}
 				<span className="potree-tree-label">{node.text}</span>

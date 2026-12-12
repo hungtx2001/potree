@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Viewer } from '../viewer/viewer.js';
 
 export interface ClassificationClass {
@@ -8,25 +8,48 @@ export interface ClassificationClass {
 	visible: boolean;
 }
 
-const DEFAULT_ASPRS_CLASSES: ClassificationClass[] = [
-	{ code: 0, name: 'Chưa phân loại (Never Classified)', color: '#808080', visible: true },
-	{ code: 1, name: 'Chưa gán (Unassigned)', color: '#a0a0a0', visible: true },
-	{ code: 2, name: 'Mặt đất (Ground)', color: '#d2b48c', visible: true },
-	{ code: 3, name: 'Cây thấp (Low Veg)', color: '#90ee90', visible: true },
-	{ code: 4, name: 'Cây trung bình (Med Veg)', color: '#228b22', visible: true },
-	{ code: 5, name: 'Cây cao (High Veg)', color: '#006400', visible: true },
-	{ code: 6, name: 'Nhà cửa / Công trình (Building)', color: '#ff8c00', visible: true },
-	{ code: 7, name: 'Điểm nhiễu (Noise)', color: '#ff0000', visible: false },
-	{ code: 14, name: 'Dây dẫn điện (Wire Conductor - EVN)', color: '#00ffff', visible: true },
-	{ code: 15, name: 'Cột điện cao thế (Tower - EVN)', color: '#ff00ff', visible: true },
-	{ code: 16, name: 'Cấu trúc phụ trợ (Wire Structure)', color: '#ffff00', visible: true },
-];
-
 export interface ClassificationFilterPanelProps {
 	viewer?: Viewer | null;
 	className?: string;
 	style?: React.CSSProperties;
 	onVisibilityChange?: (code: number, visible: boolean) => void;
+}
+
+interface ClassificationEntryLike {
+	visible?: boolean;
+	name?: string;
+	color?: { x: number; y: number; z: number; w?: number };
+}
+
+function entryColor(entry: ClassificationEntryLike | undefined, fallback = '#9ca3af'): string {
+	const color = entry?.color;
+	if (!color || typeof color !== 'object') return fallback;
+	const channel = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 255);
+	return `rgb(${channel(color.x)}, ${channel(color.y)}, ${channel(color.z)})`;
+}
+
+function readClasses(viewer: Viewer | null | undefined): ClassificationClass[] {
+	const classifications = viewer?.classifications;
+	if (!classifications) return [];
+	return Object.keys(classifications)
+		.map((key) => Number(key))
+		.filter((code) => Number.isFinite(code))
+		.sort((a, b) => a - b)
+		.map((code) => {
+			const entry = classifications[code] as ClassificationEntryLike | undefined;
+			return {
+				code,
+				name: entry?.name || `Class ${code}`,
+				color: entryColor(entry),
+				visible: entry?.visible !== false,
+			};
+		});
+}
+
+function readRange(viewer: Viewer | null | undefined, key: 'filterReturnNumberRange' | 'filterNumberOfReturnsRange'): [number, number] {
+	const range = viewer?.[key];
+	if (Array.isArray(range) && range.length === 2) return [Number(range[0]), Number(range[1])];
+	return [0, 7];
 }
 
 export const ClassificationFilterPanel: React.FC<ClassificationFilterPanelProps> = ({
@@ -35,141 +58,170 @@ export const ClassificationFilterPanel: React.FC<ClassificationFilterPanelProps>
 	style,
 	onVisibilityChange,
 }) => {
-	const [classes, setClasses] = useState<ClassificationClass[]>(DEFAULT_ASPRS_CLASSES);
+	const [classes, setClasses] = useState<ClassificationClass[]>(() => readClasses(viewer));
+	const [returnRange, setReturnRange] = useState<[number, number]>(() => readRange(viewer, 'filterReturnNumberRange'));
+	const [numberOfReturnsRange, setNumberOfReturnsRange] = useState<[number, number]>(() =>
+		readRange(viewer, 'filterNumberOfReturnsRange')
+	);
+	// Viewer visibility events fire synchronously for every class; suppress re-reading
+	// partially applied state while a batch (All/None/Invert) is in flight.
+	const applyingBatch = useRef(false);
 
-	const applyToViewer = useCallback((updatedClasses: ClassificationClass[]) => {
-		if (!viewer || !viewer.scene || !viewer.scene.pointclouds) return;
-
-		for (const pointcloud of viewer.scene.pointclouds) {
-			const mat = (pointcloud as any).material;
-			if (!mat || !mat.classification) continue;
-
-			for (const item of updatedClasses) {
-				if (mat.classification[item.code]) {
-					mat.classification[item.code].visible = item.visible;
-				}
-			}
-			if (typeof mat.updateShaderSource === 'function') {
-				mat.updateShaderSource();
-			}
-		}
+	useEffect(() => {
+		if (!viewer) return;
+		const sync = () => {
+			if (applyingBatch.current) return;
+			setClasses(readClasses(viewer));
+			setReturnRange(readRange(viewer, 'filterReturnNumberRange'));
+			setNumberOfReturnsRange(readRange(viewer, 'filterNumberOfReturnsRange'));
+		};
+		sync();
+		const events = [
+			'classifications_changed',
+			'classification_visibility_changed',
+			'filter_return_number_range_changed',
+			'filter_number_of_returns_range_changed',
+		];
+		for (const event of events) viewer.addEventListener?.(event, sync);
+		viewer.scene?.addEventListener?.('pointcloud_added', sync);
+		return () => {
+			for (const event of events) viewer.removeEventListener?.(event, sync);
+			viewer.scene?.removeEventListener?.('pointcloud_added', sync);
+		};
 	}, [viewer]);
 
-	const toggleClass = (code: number) => {
-		setClasses(prev => {
-			const updated = prev.map(c => (c.code === code ? { ...c, visible: !c.visible } : c));
-			applyToViewer(updated);
-			if (onVisibilityChange) {
-				const item = updated.find(c => c.code === code);
-				if (item) onVisibilityChange(code, item.visible);
-			}
-			return updated;
-		});
+	const setVisibility = useCallback(
+		(code: number, visible: boolean) => {
+			viewer?.setClassificationVisibility?.(code, visible);
+			setClasses((current) => current.map((entry) => (entry.code === code ? { ...entry, visible } : entry)));
+			onVisibilityChange?.(code, visible);
+		},
+		[viewer, onVisibilityChange]
+	);
+
+	const applyAll = (next: ClassificationClass[]) => {
+		applyingBatch.current = true;
+		try {
+			for (const entry of next) viewer?.setClassificationVisibility?.(entry.code, entry.visible);
+		} finally {
+			applyingBatch.current = false;
+		}
+		setClasses(next);
 	};
 
 	const setAll = (visible: boolean) => {
-		setClasses(prev => {
-			const updated = prev.map(c => ({ ...c, visible }));
-			applyToViewer(updated);
-			return updated;
-		});
+		applyAll(classes.map((entry) => ({ ...entry, visible })));
 	};
 
+	const invert = () => {
+		applyAll(classes.map((entry) => ({ ...entry, visible: !entry.visible })));
+	};
+
+	const updateRange = (
+		key: 'filterReturnNumberRange' | 'filterNumberOfReturnsRange',
+		index: 0 | 1,
+		value: number
+	) => {
+		if (key === 'filterReturnNumberRange') {
+			const next: [number, number] = index === 0 ? [value, returnRange[1]] : [returnRange[0], value];
+			if (next[0] > next[1]) return;
+			setReturnRange(next);
+			viewer?.setFilterReturnNumberRange?.(next[0], next[1]);
+		} else {
+			const next: [number, number] = index === 0 ? [value, numberOfReturnsRange[1]] : [numberOfReturnsRange[0], value];
+			if (next[0] > next[1]) return;
+			setNumberOfReturnsRange(next);
+			viewer?.setFilterNumberOfReturnsRange?.(next[0], next[1]);
+		}
+	};
+
+	const visibleCount = classes.filter((entry) => entry.visible).length;
+
 	return (
-		<div
-			className={`potree-glass potree-classification-panel ${className}`}
-			style={{
-				padding: '14px',
-				borderRadius: '12px',
-				color: '#fff',
-				fontSize: '13px',
-				fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-				maxWidth: '340px',
-				backdropFilter: 'blur(16px)',
-				background: 'rgba(20, 24, 33, 0.82)',
-				border: '1px solid rgba(255, 255, 255, 0.12)',
-				boxShadow: '0 8px 32px rgba(0, 0, 0, 0.45)',
-				...style,
-			}}
-		>
-			<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-				<span style={{ fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase', fontSize: '11px', color: '#8ea9db' }}>
-					Phân loại đám mây điểm (ASPRS)
+		<div className={`potree-classification-panel ${className}`} style={style}>
+			<div className="potree-drawer-section-head">
+				<span className="potree-drawer-section-title">ASPRS classification</span>
+				<span className="potree-drawer-status">
+					{visibleCount}/{classes.length} visible
 				</span>
-				<div style={{ display: 'flex', gap: '6px' }}>
-					<button
-						type="button"
-						onClick={() => setAll(true)}
-						style={{
-							background: 'rgba(255,255,255,0.08)',
-							border: '1px solid rgba(255,255,255,0.15)',
-							color: '#fff',
-							borderRadius: '4px',
-							padding: '2px 6px',
-							fontSize: '11px',
-							cursor: 'pointer',
-						}}
-					>
-						Tất cả
-					</button>
-					<button
-						type="button"
-						onClick={() => setAll(false)}
-						style={{
-							background: 'rgba(255,255,255,0.08)',
-							border: '1px solid rgba(255,255,255,0.15)',
-							color: '#fff',
-							borderRadius: '4px',
-							padding: '2px 6px',
-							fontSize: '11px',
-							cursor: 'pointer',
-						}}
-					>
-						Bỏ chọn
-					</button>
+			</div>
+
+			<div className="potree-drawer-segmented">
+				<button type="button" onClick={() => setAll(true)}>
+					All
+				</button>
+				<button type="button" onClick={() => setAll(false)}>
+					None
+				</button>
+				<button type="button" onClick={invert}>
+					Invert
+				</button>
+			</div>
+
+			<div className="potree-classification-list" role="group" aria-label="Classification visibility">
+				{classes.map((entry) => (
+					<label key={entry.code} className={`potree-classification-row ${entry.visible ? '' : 'muted'}`}>
+						<input
+							type="checkbox"
+							checked={entry.visible}
+							onChange={() => setVisibility(entry.code, !entry.visible)}
+						/>
+						<span className="potree-classification-swatch" style={{ backgroundColor: entry.color }} />
+						<span className="potree-classification-name">{entry.name}</span>
+						<span className="potree-classification-code">#{entry.code}</span>
+					</label>
+				))}
+				{classes.length === 0 && <div className="potree-drawer-status">No active point cloud.</div>}
+			</div>
+
+			<div className="potree-drawer-section-head">
+				<span className="potree-drawer-section-title">Return filters</span>
+			</div>
+
+			<div className="potree-settings-row potree-range-row">
+				<span>Return number</span>
+				<div className="potree-range-inputs">
+					<input
+						type="number"
+						min={0}
+						max={7}
+						value={returnRange[0]}
+						aria-label="Minimum return number"
+						onChange={(event) => updateRange('filterReturnNumberRange', 0, Number(event.target.value))}
+					/>
+					<span>–</span>
+					<input
+						type="number"
+						min={0}
+						max={7}
+						value={returnRange[1]}
+						aria-label="Maximum return number"
+						onChange={(event) => updateRange('filterReturnNumberRange', 1, Number(event.target.value))}
+					/>
 				</div>
 			</div>
 
-			<div style={{ maxHeight: '280px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-				{classes.map(item => (
-					<label
-						key={item.code}
-						style={{
-							display: 'flex',
-							alignItems: 'center',
-							gap: '8px',
-							padding: '4px 6px',
-							borderRadius: '6px',
-							background: item.visible ? 'rgba(255, 255, 255, 0.05)' : 'transparent',
-							cursor: 'pointer',
-							transition: 'background 0.15s ease',
-						}}
-					>
-						<input
-							type="checkbox"
-							checked={item.visible}
-							onChange={() => toggleClass(item.code)}
-							style={{ accentColor: '#4f8cfc', cursor: 'pointer' }}
-						/>
-						<span
-							style={{
-								width: '12px',
-								height: '12px',
-								borderRadius: '3px',
-								backgroundColor: item.color,
-								display: 'inline-block',
-								flexShrink: 0,
-								border: '1px solid rgba(255,255,255,0.3)',
-							}}
-						/>
-						<span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-							{item.name}
-						</span>
-						<span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', fontFamily: 'monospace' }}>
-							#{item.code}
-						</span>
-					</label>
-				))}
+			<div className="potree-settings-row potree-range-row">
+				<span>Number of returns</span>
+				<div className="potree-range-inputs">
+					<input
+						type="number"
+						min={0}
+						max={7}
+						value={numberOfReturnsRange[0]}
+						aria-label="Minimum number of returns"
+						onChange={(event) => updateRange('filterNumberOfReturnsRange', 0, Number(event.target.value))}
+					/>
+					<span>–</span>
+					<input
+						type="number"
+						min={0}
+						max={7}
+						value={numberOfReturnsRange[1]}
+						aria-label="Maximum number of returns"
+						onChange={(event) => updateRange('filterNumberOfReturnsRange', 1, Number(event.target.value))}
+					/>
+				</div>
 			</div>
 		</div>
 	);

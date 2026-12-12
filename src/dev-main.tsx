@@ -1,106 +1,83 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { 
-	usePotree, 
-	PotreeSidebar, 
-	ProfileViewer, 
-} from './react/index.js';
+import { PotreeViewer } from './react/index.js';
 import * as THREE from 'three';
-import { loadPointCloud, Annotation, PointSizeType } from './core/index.js';
+import { Annotation, PointSizeType } from './core/index.js';
+import type { Viewer } from './viewer/viewer.js';
 import './styles/theme.css';
 import './styles/potree.css';
 
+interface AnnotationDemo {
+	position: [number, number, number];
+	title: string;
+	description?: string;
+	cameraPosition?: [number, number, number];
+	cameraTarget?: [number, number, number];
+}
+
+const ANNOTATION_DEMO: AnnotationDemo[] = [
+	{
+		position: [590043.63, 231490.79, 740.78],
+		title: 'About Annotations',
+		cameraPosition: [590105.53, 231541.63, 782.05],
+		cameraTarget: [590043.63, 231488.79, 740.78],
+		description: 'Click on the annotation label to move to a predefined view.',
+	},
+	{
+		position: [589621, 231437, 784],
+		title: 'About Annotations 2',
+		cameraPosition: [589585.81, 231463.63, 804.0],
+		cameraTarget: [589625.86, 231439, 775.38],
+		description: 'Suitable annotation positions and views can be obtained by inspecting camera position.',
+	},
+	{ position: [590012.986, 231273.294, 787.162], title: 'Elevation / RGB Actions' },
+	{ position: [589577.396, 231267.514, 807.655], title: 'Gradient Color Selection' },
+	{
+		position: [589850.15, 231300.1, 770.94],
+		title: 'Trees',
+		description: 'Point cloud of a small section in Sorvilier, Switzerland. Courtesy of sigeom.sa',
+	},
+];
+
 export const DevApp: React.FC = () => {
-	const containerRef = useRef<HTMLDivElement>(null);
-	const { viewer } = usePotree(containerRef);
+	const viewerRef = useRef<Viewer | null>(null);
 
-	const [sidebarOpen, setSidebarOpen] = useState(true);
-	const [profileOpen, setProfileOpen] = useState(false);
+	const handleViewerReady = useCallback((viewer: Viewer) => {
+		viewerRef.current = viewer;
+		viewer.setEDLEnabled(true);
+		viewer.setFOV(60);
+		viewer.setPointBudget(1_000_000);
+	}, []);
 
-	const loadDataset = () => {
-		if (!viewer) return;
-
-		// Clear previous pointclouds if any
-		if (viewer.scene && viewer.scene.pointclouds.length > 0) {
-			viewer.scene.removeAllPointClouds();
+	const handlePointcloudLoaded = useCallback((pointcloud: { material?: Record<string, unknown> }) => {
+		const viewer = viewerRef.current;
+		if (pointcloud?.material) {
+			pointcloud.material.size = 2;
+			pointcloud.material.pointSizeType = PointSizeType.ADAPTIVE;
+			pointcloud.material.opacity = 1.0;
 		}
-
-		loadPointCloud('/pointclouds/vol_total/cloud.js', 'sigeom.sa')
-			.then((res: any) => {
-				if (res.pointcloud && viewer.scene) {
-					viewer.scene.addPointCloud(res.pointcloud);
-
-					// Exact camera position & orientation from annotations.html
-					viewer.scene.view.position.set(590030, 231767, 1007);
-					viewer.scene.view.lookAt(new THREE.Vector3(589844, 231376, 710));
-
-					const material = res.pointcloud.material;
-					if (material) {
-						material.size = 2;
-						material.pointSizeType = PointSizeType.ADAPTIVE;
-						material.opacity = 1.0;
-					}
-
-					// Clear previous annotations if any
-					if (viewer.scene.annotations?.children) {
-						const children = [...viewer.scene.annotations.children];
-						for (const child of children) {
-							viewer.scene.annotations.remove(child);
-						}
-					}
-
-					// 5 Annotations matching examples/annotations.html
-					const aAbout1 = new Annotation({
-						position: new THREE.Vector3(590043.63, 231490.79, 740.78),
-						title: 'About Annotations',
-						cameraPosition: new THREE.Vector3(590105.53, 231541.63, 782.05),
-						cameraTarget: new THREE.Vector3(590043.63, 231488.79, 740.78),
-						description: 'Click on the annotation label to move to a predefined view.'
-					});
-					viewer.scene.annotations.add(aAbout1);
-
-					const aAbout2 = new Annotation({
-						position: new THREE.Vector3(589621, 231437, 784),
-						cameraPosition: new THREE.Vector3(589585.81, 231463.63, 804.00),
-						cameraTarget: new THREE.Vector3(589625.86, 231439, 775.38),
-						title: 'About Annotations 2',
-						description: 'Suitable annotation positions and views can be obtained by inspecting camera position.'
-					});
-					viewer.scene.annotations.add(aAbout2);
-
-					const aActions = new Annotation({
-						position: new THREE.Vector3(590012.986, 231273.294, 787.162),
-						title: 'Elevation / RGB Actions'
-					});
-					viewer.scene.annotations.add(aActions);
-
-					const aGradient = new Annotation({
-						position: new THREE.Vector3(589577.396, 231267.514, 807.655),
-						title: 'Gradient Color Selection'
-					});
-					viewer.scene.annotations.add(aGradient);
-
-					const aTrees = new Annotation({
-						position: new THREE.Vector3(589850.15, 231300.10, 770.94),
-						title: 'Trees',
-						description: 'Point cloud of a small section in Sorvilier, Switzerland. Courtesy of sigeom.sa'
-					});
-					viewer.scene.annotations.add(aTrees);
-				}
-			})
-			.catch((err: any) => {
-				console.error("Lỗi tải đám mây điểm sigeom.sa:", err);
-			});
-	};
-
-	// Initial load
-	useEffect(() => {
 		if (!viewer) return;
-		viewer.setEDLEnabled?.(true);
-		viewer.setFOV?.(60);
-		viewer.setPointBudget?.(1_000_000);
-		loadDataset();
-	}, [viewer]);
+
+		viewer.scene.view.position.set(590030, 231767, 1007);
+		viewer.scene.view.lookAt(new THREE.Vector3(589844, 231376, 710));
+
+		for (const child of viewer.scene.annotations.children.slice()) viewer.scene.annotations.remove(child);
+		for (const config of ANNOTATION_DEMO) {
+			viewer.scene.annotations.add(
+				new Annotation({
+					position: new THREE.Vector3().fromArray(config.position),
+					title: config.title,
+					description: config.description,
+					...(config.cameraPosition && config.cameraTarget
+						? {
+								cameraPosition: new THREE.Vector3().fromArray(config.cameraPosition),
+								cameraTarget: new THREE.Vector3().fromArray(config.cameraTarget),
+							}
+						: {}),
+				})
+			);
+		}
+	}, []);
 
 	return (
 		<div
@@ -110,38 +87,13 @@ export const DevApp: React.FC = () => {
 				position: 'relative',
 				overflow: 'hidden',
 				background: '#090d16',
-				fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-				color: '#f8fafc',
 			}}
 		>
-			{/* Main Full-Screen 3D Canvas */}
-			<div
-				ref={containerRef}
-				style={{
-					position: 'absolute',
-					top: 0,
-					left: 0,
-					right: 0,
-					bottom: 0,
-					width: '100vw',
-					height: '100vh',
-				}}
-			/>
-
-			{/* Authentic Potree Sidebar */}
-			<PotreeSidebar
-				viewer={viewer}
-				isOpen={sidebarOpen}
-				onToggle={() => setSidebarOpen(!sidebarOpen)}
-				onClose={() => setSidebarOpen(false)}
-				onOpenProfile={() => setProfileOpen(true)}
-			/>
-
-			{/* 3D Cross-Section Profile Viewer */}
-			<ProfileViewer
-				viewer={viewer}
-				isOpen={profileOpen}
-				onClose={() => setProfileOpen(false)}
+			<PotreeViewer
+				pointcloudUrl="/pointclouds/vol_total/cloud.js"
+				pointcloudName="sigeom.sa"
+				onViewerReady={handleViewerReady}
+				onPointcloudLoaded={handlePointcloudLoaded}
 			/>
 		</div>
 	);
@@ -167,7 +119,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 	}
 
 	componentDidCatch(error: Error, info: React.ErrorInfo) {
-		console.error("Potree Studio Caught Error:", error, info);
+		console.error('Potree Studio Caught Error:', error, info);
 	}
 
 	render() {

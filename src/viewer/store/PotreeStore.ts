@@ -14,6 +14,14 @@ export interface PotreeState {
 	background: string;
 	theme: string;
 	sidebarOpen: boolean;
+	/** Single floating drawer slot: layers, settings, or none. */
+	activePanel: 'layers' | 'settings' | null;
+	/** Selected tab inside the layers drawer. */
+	layersTab: 'scene' | 'pointcloud' | 'classes';
+	/** Floating height-profile window. */
+	profileOpen: boolean;
+	/** Profile bound to the floating profile window; null when nothing is selected. */
+	profileTarget: unknown;
 	activeTab: string;
 	pointClouds: any[];
 	measurements: any[];
@@ -41,6 +49,10 @@ export class PotreeStore {
 			background: 'skybox',
 			theme: 'dark',
 			sidebarOpen: false,
+			activePanel: null,
+			layersTab: 'scene',
+			profileOpen: false,
+			profileTarget: null,
 			activeTab: 'appearance',
 			pointClouds: [],
 			measurements: [],

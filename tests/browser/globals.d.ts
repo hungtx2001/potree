@@ -1,5 +1,7 @@
 export {};
 
+declare module 'potree2/css';
+
 declare global {
 	interface Window {
 		__potreeTest?: {

@@ -100,26 +100,32 @@ renderer.setAnimationLoop(() => {
 ### React 19
 
 ```tsx
-import { StrictMode, useRef } from 'react';
-import { usePotree, PotreeSidebar, FloatingToolbar } from 'potree2/react';
+import { PotreeViewer } from 'potree2/react';
 import 'potree2/css';
 
 export function App() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { viewer, isReady, destroy } = usePotree(containerRef, {
-    pointcloudUrl: '/data/cloud.js',
-    pointcloudName: 'site',
-  });
-
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh' }}>
-      <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
-      {isReady && <PotreeSidebar viewer={viewer} />}
-      {isReady && <FloatingToolbar viewer={viewer} />}
+    <div style={{ width: '100vw', height: '100vh' }}>
+      <PotreeViewer
+        pointcloudUrl="/data/cloud.js"
+        pointcloudName="site"
+        onViewerReady={(viewer) => viewer.fitToScreen()}
+      />
     </div>
   );
 }
 ```
+
+The canvas always fills the container. A floating top-center toolbar groups navigation,
+display, measurement, clipping, annotation/camera, layers, classification and settings actions;
+selecting a group opens a second sub-bar. One overlay drawer opens at a time on the right
+(320px, 12px inset) and never resizes the render area. `showSidebar` still works as a
+compatibility prop and opens the Layers drawer initially; `toolbar={false}` hides the toolbar.
+Escape closes the top panel (profile, then drawer) and otherwise cancels insertion.
+
+Lower-level composition with `usePotree` is still supported: render `FloatingToolbar`,
+`LayersPanel` and `SettingsPanel` yourself inside the same relative container. `PotreeSidebar`
+remains exported as a deprecated thin wrapper around the Layers drawer for existing consumers.
 
 `usePotree` creates exactly one `Viewer` per mounted container, is Strict-Mode safe, cancels the
 in-flight point-cloud load on URL change/unmount, and exposes a stable `destroy()`. Option

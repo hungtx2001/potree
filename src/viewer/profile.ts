@@ -139,6 +139,23 @@ class ProfileFakeOctree extends PointCloudTree{
 		this.currentBatch = null
 	}
 
+	/**
+	 * three.js removed `BufferAttribute.updateRange`; keep both old and new APIs
+	 * working so profile batches are uploaded instead of throwing.
+	 */
+	setAttributeUpdateRange(attribute, offset, count){
+		if(attribute.updateRange){
+			attribute.updateRange.offset = offset;
+			attribute.updateRange.count = count;
+		}else if(typeof attribute.addUpdateRange === 'function'){
+			attribute.clearUpdateRanges?.();
+			if(count > 0){
+				attribute.addUpdateRange(offset, count);
+			}
+		}
+		attribute.needsUpdate = true;
+	}
+
 	getAttribute(name){
 		return this.trueOctree.getAttribute(name);
 	}
@@ -178,10 +195,7 @@ class ProfileFakeOctree extends PointCloudTree{
 				// current batch full, start new batch
 
 				for(let key of Object.keys(this.currentBatch.geometry.attributes)){
-					let attribute = this.currentBatch.geometry.attributes[key];
-					attribute.updateRange.offset = updateRange.start;
-					attribute.updateRange.count = updateRange.count;
-					attribute.needsUpdate = true;
+					this.setAttributeUpdateRange(this.currentBatch.geometry.attributes[key], updateRange.start, updateRange.count);
 				}
 
 				this.currentBatch.geometry.computeBoundingBox();
@@ -232,10 +246,7 @@ class ProfileFakeOctree extends PointCloudTree{
 		}
 
 		for(let key of Object.keys(this.currentBatch.geometry.attributes)){
-			let attribute = this.currentBatch.geometry.attributes[key];
-			attribute.updateRange.offset = updateRange.start;
-			attribute.updateRange.count = updateRange.count;
-			attribute.needsUpdate = true;
+			this.setAttributeUpdateRange(this.currentBatch.geometry.attributes[key], updateRange.start, updateRange.count);
 		}
 
 		data.projectedBox = projectedBox;
