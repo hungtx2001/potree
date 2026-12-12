@@ -5,7 +5,8 @@ import { Utils } from '../utils/Utils.js';
 import { PointCloudMaterial } from '../materials/PointCloudMaterial.js';
 import { ProfileRequest } from '../tools/ProfileRequest.js';
 import { PointShape, ClipTask } from '../types.js';
-import { runtime } from '../runtime/runtime.js';
+import { runtime, lru } from '../runtime/runtime.js';
+import { forgetPointcloud } from '../rendering/Potree_update_visibility.js';
 
 export class PointCloudOctreeNode extends PointCloudTreeNode {
 	public children: any[] = [];
@@ -114,6 +115,10 @@ export class PointCloudOctree extends PointCloudTree {
 	public boundingBoxNodes: any[] = [];
 	public loadQueue: any[] = [];
 	public visibleBounds: THREE.Box3 = new THREE.Box3();
+	// Written by updateVisibility()/updateVisibilityStructures(); public in the reference octree.
+	public numVisibleNodes: number = 0;
+	public numVisiblePoints: number = 0;
+	public deepestVisibleLevel: number = 0;
 	public visibleNodes: PointCloudOctreeNode[] = [];
 	public visibleGeometry: any[] = [];
 	public generateDEM: boolean = false;
@@ -237,7 +242,12 @@ export class PointCloudOctree extends PointCloudTree {
 		return this.pcoGeometry.pointAttributes;
 	}
 
-	public toTreeNode(geometryNode: any, parent: any): PointCloudOctreeNode {
+	public toTreeNode(geometryNode: any, parent: any): PointCloudOctreeNode | null {
+		// A node that finished loading after its tree was removed must never reach the GPU.
+		if (this.disposed || geometryNode.disposed) {
+			return null;
+		}
+
 		const node = new PointCloudOctreeNode();
 		const sceneNode = new THREE.Points(geometryNode.geometry, this.material as any);
 		sceneNode.name = geometryNode.name;
@@ -288,11 +298,22 @@ export class PointCloudOctree extends PointCloudTree {
 		sceneNode.updateMatrixWorld(true);
 
 		const disposeListener = () => {
-			const childIndex = parseInt(geometryNode.name[geometryNode.name.length - 1], 10);
-			if (parent.sceneNode) {
-				parent.sceneNode.remove(node.sceneNode);
+			if (parent) {
+				const childIndex = parseInt(geometryNode.name[geometryNode.name.length - 1], 10);
+				if (parent.sceneNode) {
+					parent.sceneNode.remove(node.sceneNode);
+				}
+				parent.children[childIndex] = geometryNode;
+			} else {
+				// Root eviction: fall back to the geometry node so the next visibility pass can
+				// re-upload it instead of reusing a detached tree node.
+				if (this.root === node) {
+					this.root = geometryNode;
+				}
+				if (node.sceneNode) {
+					this.remove(node.sceneNode);
+				}
 			}
-			parent.children[childIndex] = geometryNode;
 		};
 		geometryNode.oneTimeDisposeHandlers.push(disposeListener);
 
@@ -911,5 +932,125 @@ export class PointCloudOctree extends PointCloudTree {
 			}
 		}
 		return node;
+	}
+
+	/**
+	 * Aborts every in-flight request belonging to this cloud (hierarchy fetches are abortable;
+	 * point-buffer responses that arrive later are discarded by `toTreeNode`).
+	 */
+	public abortLoading(): void {
+		const visited = new Set<unknown>();
+		const stack: unknown[] = [this.pcoGeometry?.root, this.root];
+		while (stack.length > 0) {
+			const node = stack.pop();
+			if (!node || visited.has(node) || typeof node !== 'object') continue;
+			visited.add(node);
+			if ('abortLoading' in node && typeof node.abortLoading === 'function') {
+				node.abortLoading();
+			}
+			if ('children' in node) {
+				const children = node.children;
+				if (Array.isArray(children)) {
+					for (const child of children) stack.push(child);
+				} else if (children && typeof children === 'object') {
+					for (const key of Object.keys(children)) {
+						stack.push((children as Record<string, unknown>)[key]);
+					}
+				}
+			}
+			if ('geometryNode' in node && node.geometryNode) stack.push(node.geometryNode);
+		}
+	}
+
+	/**
+	 * Releases GPU resources, aborts in-flight requests and detaches every node.
+	 * Safe to call repeatedly. After disposal the tree cannot be reused; load a new one.
+	 */
+	public dispose(): void {
+		if (this.disposed) return;
+		this.disposed = true;
+
+		this.abortLoading();
+
+		for (const request of this.profileRequests) {
+			if (request && typeof request.cancel === 'function') {
+				request.cancel();
+			}
+		}
+		this.profileRequests = [];
+
+		// Dispose every geometry node reachable from the geometry tree. `PointCloudOctreeGeometryNode.dispose`
+		// clears the GPU BufferGeometry and runs the scene-node teardown handler registered by `toTreeNode`.
+		const visited = new Set<unknown>();
+		const stack: unknown[] = [this.pcoGeometry?.root];
+		if (this.pcoGeometry?.nodes && typeof this.pcoGeometry.nodes === 'object') {
+			for (const key of Object.keys(this.pcoGeometry.nodes)) {
+				stack.push((this.pcoGeometry.nodes as Record<string, unknown>)[key]);
+			}
+		}
+		while (stack.length > 0) {
+			const node = stack.pop();
+			if (!node || visited.has(node) || typeof node !== 'object') continue;
+			visited.add(node);
+			if ('children' in node) {
+				const children = node.children;
+				if (children && typeof children === 'object') {
+					for (const key of Object.keys(children)) {
+						stack.push((children as Record<string, unknown>)[key]);
+					}
+				}
+			}
+			// Terminal teardown: `destroy()` marks the node dead so late loads are rejected; fall back
+			// to `dispose()` for node implementations that predate it (reloadable eviction).
+			if ('destroy' in node && typeof node.destroy === 'function') {
+				node.destroy();
+			} else if ('dispose' in node && typeof node.dispose === 'function') {
+				node.dispose();
+			}
+			lru.remove(node);
+			// Some node implementations (e.g. the Potree 2.0 loader's root node) skip disposing their
+			// own BufferGeometry; release it here so removal always frees GPU memory.
+			if ('geometry' in node) {
+				const geometry = node.geometry;
+				if (typeof geometry === 'object' && geometry !== null && 'dispose' in geometry && typeof geometry.dispose === 'function') {
+					geometry.dispose();
+					node.geometry = null;
+				}
+			}
+			if ('oneTimeDisposeHandlers' in node && Array.isArray(node.oneTimeDisposeHandlers)) {
+				for (const handler of node.oneTimeDisposeHandlers) {
+					if (typeof handler === 'function') handler();
+				}
+				node.oneTimeDisposeHandlers = [];
+			}
+		}
+
+		// Remove any scene nodes that did not get a dispose handler (e.g. a root geometry node).
+		while (this.children.length > 0) {
+			this.remove(this.children[0]);
+		}
+
+		if (this.pickState) {
+			this.pickState.renderTarget.dispose();
+			this.pickState.material.dispose();
+			this.pickState = undefined;
+		}
+
+		this.material.dispose();
+
+		this.visibleNodeTextureOffsets = undefined;
+		this.boundingBoxNodes = [];
+		this.visibleNodes = [];
+		this.visibleGeometry = [];
+		this.loadQueue = [];
+		this.signedDistanceField = undefined;
+		forgetPointcloud(this);
+
+		// `dispose` is a known Object3D event, so the extra payload is passed through a variable to
+		// avoid the literal excess-property check.
+		const disposeEvent = { type: 'dispose' as const, pointcloud: this };
+		this.dispatchEvent(disposeEvent);
+
+		super.dispose();
 	}
 }

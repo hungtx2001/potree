@@ -50,6 +50,21 @@ export interface ViewerArgs {
 	[key: string]: any;
 }
 
+/**
+ * Optional CRS override for Cesium camera sync. Nothing is rewritten unless one
+ * of these is supplied, so callers stay in control of EPSG/datum/zone.
+ *
+ * `sceneCRS` is a proj4 CRS (or WKT) for the point cloud's scene coordinates.
+ * `utmZone` requires an explicit `datum` (the legacy implicit WGS84 fallback was
+ * removed); `south` selects the southern hemisphere.
+ */
+export interface CesiumProjectionOptions {
+	sceneCRS?: string;
+	utmZone?: number;
+	south?: boolean;
+	datum?: string;
+}
+
 export class Viewer extends EventDispatcher {
 	[key: string]: any;
 	renderArea: HTMLElement | null;
@@ -114,6 +129,20 @@ export class Viewer extends EventDispatcher {
 		super();
 
 		this.renderArea = domElement;
+		this._isDestroyed = false;
+		this._addedContainerClass = false;
+		this._resizeObserver = null;
+		this._dragAndDropCleanup = null;
+		this._onCanvasMouseDown = null;
+		this._onContextLost = null;
+
+		// Scope the package stylesheet to the caller-provided container. Only remove
+		// the class again on destroy if this Viewer added it.
+		if (domElement && !domElement.classList.contains('potree_container')) {
+			domElement.classList.add('potree_container');
+			this._addedContainerClass = true;
+		}
+
 		this.store = new PotreeStore();
 		this.guiLoaded = false;
 		this.guiLoadTasks = [];
@@ -237,7 +266,7 @@ export class Viewer extends EventDispatcher {
 
 		{
 			let canvas = this.renderer.domElement;
-			canvas.addEventListener("webglcontextlost", (e) => {
+			this._onContextLost = (e: Event) => {
 				if (this._isDestroyed) return;
 				console.log(e);
 				this.postMessage("WebGL context lost. \u2639");
@@ -245,7 +274,8 @@ export class Viewer extends EventDispatcher {
 				let gl = this.renderer.getContext();
 				let error = gl?.getError();
 				console.log(error);
-			}, false);
+			};
+			canvas.addEventListener("webglcontextlost", this._onContextLost, false);
 		}
 
 		{
@@ -357,6 +387,7 @@ export class Viewer extends EventDispatcher {
 			this.renderer.setAnimationLoop(this.loop.bind(this));
 		}
 
+		// (HMR roots belong to the embedding app; the Viewer never stores one.)
 		this.loadGUI = this.loadGUI.bind(this);
 
 		this.annotationTool = new AnnotationTool(this);
@@ -1220,15 +1251,30 @@ export class Viewer extends EventDispatcher {
 		});
 	}
 
-	setCesiumViewer(cesiumViewer, projection, cesiumLib) {
-		const lockedProjection = this._lockProjectionZone(projection);
+	/**
+	 * Attach a Cesium viewer for camera-driven navigation.
+	 *
+	 * `cesiumLib` is injected (no `window.Cesium`). `options` is the only place
+	 * a CRS may be overridden; passing none uses `projection` exactly as given.
+	 * Returns the created controls, or `null` when the Viewer is destroyed.
+	 */
+	setCesiumViewer(cesiumViewer, projection, cesiumLib?, options: CesiumProjectionOptions = {}): CesiumControls | null {
+		if (this._isDestroyed) return null;
 
-		this.cesiumControls = new CesiumControls(this, cesiumViewer, lockedProjection, cesiumLib);
-		this.cesiumControls.enabled = false;
-		this.cesiumControls.setScene(this.scene);
+		// Re-attaching must not leak the previous controller/listeners.
+		if (this.cesiumControls) {
+			this.cesiumControls.destroy();
+			this.cesiumControls = null;
+		}
+
+		const resolvedProjection = this._resolveCesiumProjection(projection, options);
+
+		const controls = new CesiumControls(this, cesiumViewer, resolvedProjection, cesiumLib);
+		this.cesiumControls = controls;
+		controls.setScene(this.scene);
 
 		// Switch to Cesium controls
-		this.setControls(this.cesiumControls);
+		this.setControls(controls);
 
 		// Make Potree canvas transparent to pointer events so Cesium receives mouse/touch navigation
 		if (this.renderer?.domElement) {
@@ -1237,7 +1283,7 @@ export class Viewer extends EventDispatcher {
 
 		// Link InputHandler to CesiumControls for tool <-> SSC toggling
 		if (this.inputHandler) {
-			this.inputHandler.setCesiumMode(this.cesiumControls);
+			this.inputHandler.setCesiumMode(controls);
 		}
 
 		// Make Potree background transparent to see Cesium globe behind
@@ -1245,57 +1291,116 @@ export class Viewer extends EventDispatcher {
 		if (this.renderer) {
 			this.renderer.setClearColor(0x000000, 0);
 		}
+
+		return controls;
 	}
 
-	_lockProjectionZone(projection) {
-		const box = this.scene ? this.scene.getBoundingBox() : null;
-		if (!box || box.isEmpty()) {
-			console.warn('Potree: no point cloud loaded, cannot lock UTM zone');
+	_resolveCesiumProjection(projection, options: CesiumProjectionOptions = {}) {
+		if (!options || (!options.sceneCRS && options.utmZone == null)) {
 			return projection;
 		}
 
-		const center = box.getCenter(new THREE.Vector3());
-		const wgs84Center = projection.toMap.forward([center.x, center.y]);
-
-		if (!wgs84Center || wgs84Center.length < 2) {
-			console.warn('Potree: toMap projection failed for zone detection');
-			return projection;
+		let crs = options.sceneCRS;
+		if (!crs) {
+			if (!options.datum) {
+				throw new TypeError(
+					'Viewer.setCesiumViewer: options.datum is required with utmZone; ' +
+					'pass options.sceneCRS for full EPSG/datum control'
+				);
+			}
+			const zone = Math.floor(options.utmZone!);
+			if (!(zone >= 1 && zone <= 60)) {
+				throw new RangeError(`Viewer.setCesiumViewer: invalid UTM zone ${options.utmZone}`);
+			}
+			crs = `+proj=utm +zone=${zone}${options.south ? ' +south' : ''} +datum=${options.datum} +units=m +no_defs`;
 		}
 
-		const lon = wgs84Center[0];
-		const lat = wgs84Center[1];
-
-		// Compute correct UTM zone from point cloud center
-		const zone = Math.floor((lon + 180) / 6) + 1;
-		const hemi = lat >= 0 ? '' : ' +south';
-		const projString = '+proj=utm +zone=' + zone + ' +datum=WGS84 +units=m +no_defs' + hemi;
-
-		const lockedTransformer = proj4('EPSG:4326', projString);
-
+		const transformer = proj4('EPSG:4326', crs);
 		return {
 			toMap: projection.toMap,
 			toScene: {
-				forward: function (lonlat) {
-					return lockedTransformer.forward(lonlat);
-				}
-			}
+				forward(lonlat) {
+					return transformer.forward(lonlat);
+				},
+			},
 		};
 	}
 
+	/**
+	 * Idempotent, complete teardown: render loop, DOM/window listeners, WebGL
+	 * context, scene resources, Cesium controls, profile window, store listeners
+	 * and the Viewer-owned DOM subtree.
+	 */
 	destroy() {
+		if (this._isDestroyed) return;
 		this._isDestroyed = true;
-		if (this.renderer) {
+
+		if (this.renderer?.setAnimationLoop) {
 			this.renderer.setAnimationLoop(null);
-			this.renderer.dispose();
-			this.renderer.domElement?.remove();
 		}
 
-		if (this.controls) {
-			this.controls = null;
+		if (this._resizeObserver) {
+			this._resizeObserver.disconnect();
+			this._resizeObserver = null;
+		}
+
+		if (this._dragAndDropCleanup) {
+			this._dragAndDropCleanup();
+			this._dragAndDropCleanup = null;
+		}
+
+		const canvas = this.renderer?.domElement;
+		if (canvas) {
+			if (this._onCanvasMouseDown) {
+				canvas.removeEventListener('mousedown', this._onCanvasMouseDown);
+				this._onCanvasMouseDown = null;
+			}
+			if (this._onContextLost) {
+				canvas.removeEventListener('webglcontextlost', this._onContextLost);
+				this._onContextLost = null;
+			}
 		}
 
 		if (this.cesiumControls) {
+			try {
+				this.cesiumControls.destroy();
+			} catch (err) {
+				console.warn('Potree: Cesium controls cleanup failed', err);
+			}
 			this.cesiumControls = null;
+		}
+
+		if (this.controls) {
+			try {
+				this.controls.enabled = false;
+				this.inputHandler?.removeInputListener?.(this.controls);
+			} catch (err) {
+				console.warn('Potree: controls cleanup failed', err);
+			}
+			this.controls = null;
+		}
+
+		if (this.inputHandler) {
+			this.inputHandler.cesiumControls = null;
+			this.inputHandler.enabled = false;
+		}
+
+		for (const window of [this.profileWindow, this.profileWindowController]) {
+			window?.destroy?.();
+		}
+		this.profileWindow = null;
+		this.profileWindowController = null;
+
+		this.floatingToolbar?.destroy?.();
+		this.floatingToolbar = null;
+
+		if (this.scene) {
+			try {
+				this.scene.removeAllPointClouds?.();
+				this.scene.annotations?.dispose?.();
+			} catch (err) {
+				console.warn('Potree: scene cleanup failed', err);
+			}
 		}
 
 		if (this.store) {
@@ -1303,9 +1408,40 @@ export class Viewer extends EventDispatcher {
 			this.store.keyListeners?.clear?.();
 		}
 
+		if (this.renderer) {
+			try {
+				this.renderer.dispose();
+				this.renderer.forceContextLoss?.();
+			} catch (err) {
+				console.warn('Potree: renderer cleanup failed', err);
+			}
+		}
+		canvas?.remove();
+
+		this.stats?.dom?.remove();
+		this.stats = null;
+
 		if (this.renderArea) {
 			this.renderArea.replaceChildren();
+			if (this._addedContainerClass) {
+				this.renderArea.classList.remove('potree_container');
+				this._addedContainerClass = false;
+			}
 		}
+
+		this.scene = null;
+		this.sceneVR = null;
+		this.overlay = null;
+		this.overlayCamera = null;
+		this.pRenderer = null;
+		this.potreeRenderer = null;
+		this.edlRenderer = null;
+		this.mapView = null;
+		this.elMessages = null;
+		this.descriptionContainer = null;
+		this.annotationContainer = null;
+		this.quickButtonsContainer = null;
+		this.renderArea = null;
 	}
 
 	loadGUI(callback){
@@ -1466,6 +1602,12 @@ export class Viewer extends EventDispatcher {
 		document.body.addEventListener("dragenter", allowDrag);
 		document.body.addEventListener("dragover", allowDrag);
 		document.body.addEventListener("drop", dropHandler);
+
+		this._dragAndDropCleanup = () => {
+			document.body.removeEventListener("dragenter", allowDrag);
+			document.body.removeEventListener("dragover", allowDrag);
+			document.body.removeEventListener("drop", dropHandler);
+		};
 	}
 
 	initThree () {
@@ -1486,9 +1628,9 @@ export class Viewer extends EventDispatcher {
 
 		let canvas = document.createElement("canvas");
 
-		let context: WebGLRenderingContext | null = 
-			(canvas.getContext('webgl', contextAttributes) as WebGLRenderingContext | null) ||
-			(canvas.getContext('experimental-webgl', contextAttributes) as WebGLRenderingContext | null);
+		// three r163+ only supports WebGL2. Request it with the custom attributes
+		// and let three create the context itself if this probe fails.
+		const context = canvas.getContext('webgl2', contextAttributes) as WebGL2RenderingContext | null;
 
 		this.renderer = new THREE.WebGLRenderer({
 			alpha: true, 
@@ -1508,9 +1650,10 @@ export class Viewer extends EventDispatcher {
 
 		this.renderer.domElement.tabIndex = 2222;
 		this.renderer.domElement.style.position = 'absolute';
-		this.renderer.domElement.addEventListener('mousedown', () => {
+		this._onCanvasMouseDown = () => {
 			this.renderer.domElement.focus();
-		});
+		};
+		this.renderer.domElement.addEventListener('mousedown', this._onCanvasMouseDown);
 
 		let gl = this.renderer.getContext();
 		if (gl) {
@@ -2325,6 +2468,8 @@ export class Viewer extends EventDispatcher {
 	}
 
 	loop(timestamp){
+
+		if (this._isDestroyed) return;
 
 		if(this.stats){
 			this.stats.begin();

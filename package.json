@@ -1,7 +1,7 @@
 {
-  "name": "potree",
+  "name": "potree2",
   "version": "2.0.0-alpha.1",
-  "description": "WebGL point cloud viewer",
+  "description": "Modern WebGL point cloud engine and viewer for Potree 2.0, Potree 1.x, COPC, EPT, LAS and LAZ datasets",
   "keywords": [
     "point",
     "cloud",
@@ -20,43 +20,82 @@
   "types": "./dist/potree.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/potree.d.ts",
+      "types": {
+        "import": "./dist/potree.d.ts",
+        "require": "./dist/potree.d.cts"
+      },
       "import": "./dist/potree.js",
-      "require": "./dist/potree.cjs"
+      "require": "./dist/potree.cjs",
+      "default": "./dist/potree.js"
     },
     "./core": {
-      "types": "./dist/core.d.ts",
+      "types": {
+        "import": "./dist/core.d.ts",
+        "require": "./dist/core.d.cts"
+      },
       "import": "./dist/core.js",
-      "require": "./dist/core.cjs"
+      "require": "./dist/core.cjs",
+      "default": "./dist/core.js"
     },
     "./react": {
-      "types": "./dist/react.d.ts",
+      "types": {
+        "import": "./dist/react.d.ts",
+        "require": "./dist/react.d.cts"
+      },
       "import": "./dist/react.js",
-      "require": "./dist/react.cjs"
+      "require": "./dist/react.cjs",
+      "default": "./dist/react.js"
     },
     "./cesium": {
-      "types": "./dist/cesium.d.ts",
+      "types": {
+        "import": "./dist/cesium.d.ts",
+        "require": "./dist/cesium.d.cts"
+      },
       "import": "./dist/cesium.js",
-      "require": "./dist/cesium.cjs"
+      "require": "./dist/cesium.cjs",
+      "default": "./dist/cesium.js"
     },
-    "./css": "./dist/potree.css"
+    "./css": {
+      "default": "./dist/potree.css"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
-    "dist",
+    "dist/**/*.js",
+    "dist/**/*.cjs",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.cts",
+    "dist/**/*.css",
+    "dist/**/*.wasm",
     "resources",
     "README.md",
     "LICENSE"
   ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "vite build && node scripts/fix-cjs-types.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:browser": "npm run build && playwright test -c tests/browser/playwright.config.ts",
+    "lint": "oxlint src",
+    "package:validate": "publint && attw --pack . --profile node16 --exclude-entrypoints potree2/css",
+    "preview": "vite preview",
+    "prepack": "npm run build"
   },
   "peerDependencies": {
-    "three": ">=0.124.0",
+    "cesium": ">=1.100.0",
     "react": ">=18.0.0",
-    "react-dom": ">=18.0.0"
+    "react-dom": ">=18.0.0",
+    "three": ">=0.150.0 <0.190.0",
+    "@ngageoint/geopackage": ">=4.2.10",
+    "sql.js": ">=1.8.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -64,22 +103,37 @@
     },
     "react-dom": {
       "optional": true
+    },
+    "cesium": {
+      "optional": true
+    },
+    "@ngageoint/geopackage": {
+      "optional": true
+    },
+    "sql.js": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@playwright/test": "^1.66.0",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.186.0",
     "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^26.1.0",
+    "oxlint": "^1.97.0",
+    "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.124.0",
+    "three": "^0.186.1",
     "typescript": "^6.0.3",
     "vite": "^5.4.14",
-    "vite-plugin-dts": "^5.1.2"
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^3.2.7"
   },
   "dependencies": {
-    "@ngageoint/geopackage": "^4.2.10",
     "@tweenjs/tween.js": "^18.6.4",
     "copc": "^0.0.9",
     "i18next": "^26.5.6",
@@ -87,9 +141,23 @@
     "laz-perf": "^0.0.7",
     "proj4": "^2.15.0",
     "shapefile": "^0.6.6",
-    "sql.js": "^1.15.1",
     "zstd-codec": "^0.1.5"
   },
-  "author": "Markus Schütz",
-  "license": "BSD-2-Clause"
+  "author": "Markus Sch\u00fctz",
+  "contributors": [
+    "Potree contributors (https://github.com/potree/potree/graphs/contributors)",
+    "hungtx2001"
+  ],
+  "license": "BSD-2-Clause",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hungtx2001/potree.git"
+  },
+  "homepage": "https://github.com/hungtx2001/potree#readme",
+  "bugs": {
+    "url": "https://github.com/hungtx2001/potree/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

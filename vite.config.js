@@ -3,20 +3,54 @@ import { resolve } from 'path';
 import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 
+/**
+ * Scope the distributed stylesheet to `.potree_container` so importing
+ * `potree/css` never leaks `:root`, theme or generic component selectors into
+ * the host application. Keyframe steps and selectors already scoped are kept.
+ */
+function scopedPotreeCss() {
+  return {
+    postcssPlugin: 'potree-scoped-css',
+    Once(root) {
+      root.walkRules((rule) => {
+        const parent = rule.parent;
+        if (parent && parent.type === 'atrule' && /keyframes/i.test(parent.name)) return;
+        if (!rule.selector) return;
+        rule.selectors = rule.selectors.map((selector) => {
+          const sel = selector.trim();
+          if (!sel || sel.includes('.potree_container')) return sel;
+          if (/^:root\b/.test(sel)) return sel.replace(/^:root/, '.potree_container');
+          if (/^\[data-theme/.test(sel)) return `.potree_container${sel}`;
+          if (/^html\b/.test(sel)) return sel.replace(/^html/, '.potree_container');
+          if (/^body\b/.test(sel)) return sel.replace(/^body/, '.potree_container');
+          return `.potree_container ${sel}`;
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     dts({
       include: ['src/**/*.ts', 'src/**/*.tsx'],
+      exclude: ['src/dev-main.tsx'],
       outDir: 'dist/types',
       insertTypesEntry: true,
     }),
   ],
+  css: {
+    postcss: {
+      plugins: [scopedPotreeCss()],
+    },
+  },
   build: {
     emptyOutDir: true,
     lib: {
       entry: {
-        potree: resolve(__dirname, 'src/Potree.ts'),
+        potree: resolve(__dirname, 'src/index.ts'),
         core: resolve(__dirname, 'src/core/index.ts'),
         react: resolve(__dirname, 'src/react/index.ts'),
         cesium: resolve(__dirname, 'src/cesium/index.ts'),

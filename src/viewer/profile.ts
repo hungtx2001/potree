@@ -9,10 +9,8 @@ import { Renderer } from "../core/rendering/PotreeRenderer.js";
 import { PointCloudMaterial } from "../core/materials/PointCloudMaterial.js";
 import { PointSizeType } from "../core/types.js";
 import { runtime } from "../core/runtime/runtime.js";
-
-declare const DXFProfileExporter: any;
-declare const CSVExporter: any;
-declare const LASExporter: any;
+import { Exporters } from "../core/tools/Exporters.js";
+import type { ExportablePoint } from "../core/tools/Exporters.js";
 
 
 class ProfileScale {
@@ -301,6 +299,83 @@ class ProfileFakeOctree extends PointCloudTree{
 
 }
 
+/**
+ * Build the ProfileWindow chrome. No ids from index.html are referenced: the
+ * subtree is owned by the library and scoped under `.potree-profile-window`.
+ */
+function createProfileWindowRoot(doc: Document): HTMLElement {
+	const root = doc.createElement('div');
+	root.className = 'potree-profile-window';
+	root.setAttribute('data-potree-profile', 'root');
+	root.style.cssText = [
+		'position:absolute',
+		'inset:0',
+		'display:none',
+		'z-index:30',
+		'background:rgba(9,13,22,0.94)',
+		'color:#f8fafc',
+		'font-family:Inter,system-ui,sans-serif',
+	].join(';');
+
+	const canvas = doc.createElement('div');
+	canvas.className = 'potree-profile-canvas';
+	canvas.setAttribute('data-potree-profile', 'canvas');
+	canvas.style.cssText = 'position:absolute;inset:0 0 44px 0;overflow:hidden';
+
+	const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	svg.setAttribute('class', 'potree-profile-svg');
+	svg.setAttribute('data-potree-profile', 'svg');
+	svg.setAttribute('width', '100%');
+	svg.setAttribute('height', '100%');
+	svg.style.cssText = 'position:absolute;inset:0 0 44px 0;pointer-events:none;width:100%;height:100%';
+
+	const actions = doc.createElement('div');
+	actions.className = 'potree-profile-actions';
+	actions.setAttribute('data-potree-profile', 'actions');
+	actions.style.cssText = [
+		'position:absolute',
+		'left:0',
+		'right:0',
+		'bottom:0',
+		'height:44px',
+		'display:flex',
+		'align-items:center',
+		'gap:8px',
+		'padding:0 12px',
+		'background:rgba(2,6,23,0.92)',
+		'border-top:1px solid rgba(148,163,184,0.25)',
+	].join(';');
+
+	const makeButton = (action: string, label: string): HTMLButtonElement => {
+		const button = doc.createElement('button');
+		button.type = 'button';
+		button.className = 'potree-profile-action';
+		button.setAttribute('data-potree-profile-action', action);
+		button.style.cssText = [
+			'background:rgba(148,163,184,0.12)',
+			'border:1px solid rgba(148,163,184,0.3)',
+			'color:inherit',
+			'border-radius:6px',
+			'padding:6px 10px',
+			'font-size:12px',
+			'cursor:pointer',
+		].join(';');
+		button.textContent = label;
+		return button;
+	};
+
+	actions.appendChild(makeButton('close', 'Close'));
+	actions.appendChild(makeButton('dxf2d', 'DXF 2D'));
+	actions.appendChild(makeButton('dxf3d', 'DXF 3D'));
+	actions.appendChild(makeButton('csv', 'CSV'));
+	actions.appendChild(makeButton('las', 'LAS'));
+
+	root.appendChild(canvas);
+	root.appendChild(svg);
+	root.appendChild(actions);
+	return root;
+}
+
 export class ProfileWindow extends EventDispatcher {
 	[key: string]: any;
 	viewer: any;
@@ -325,17 +400,48 @@ export class ProfileWindow extends EventDispatcher {
 		super();
 
 		this.viewer = viewer;
+		this._cleanups = [];
+		this._timers = new Set();
+		this._destroyed = false;
+		this._ownsRoot = false;
+		this._injectedNodes = [];
+		this._viewerPickSphereHandler = null;
 
-		let rootEl: any = null;
-		if (container) {
-			rootEl = container instanceof HTMLElement ? container : (container[0] || null);
-		} else {
-			rootEl = document.getElementById('profile_window');
+		const externalRoot: HTMLElement | null = container && container.nodeType === 1 ? container : null;
+		const parent: HTMLElement | null = viewer?.renderArea?.nodeType === 1
+			? viewer.renderArea
+			: (typeof document !== 'undefined' ? document.body : null);
+
+		let rootEl: HTMLElement | null = externalRoot;
+		let built: HTMLElement | null = null;
+		if (!rootEl) {
+			built = createProfileWindowRoot(document);
+			rootEl = built;
+			this._ownsRoot = true;
+			if (parent) parent.appendChild(rootEl);
 		}
 
+		// Reuse legacy markup when a consumer supplies its own container, otherwise
+		// inject the library-owned chrome so the window is never inert.
+		const chrome = built ?? createProfileWindowRoot(document);
+		const adopt = (selector: string, selector2: string, builtSelector: string): HTMLElement | null => {
+			const existing = rootEl?.querySelector(selector) || rootEl?.querySelector(selector2);
+			if (existing) return existing as HTMLElement;
+			const node = chrome.querySelector(builtSelector);
+			if (node && rootEl) {
+				rootEl.appendChild(node);
+				if (!built) this._injectedNodes.push(node as HTMLElement);
+				return node as HTMLElement;
+			}
+			return null;
+		};
+
 		this.elRoot = rootEl;
-		this.renderArea = rootEl ? (rootEl.querySelector('#profileCanvasContainer') || rootEl) : null;
-		this.svg = rootEl ? (rootEl.querySelector('svg#profileSVG') || document.querySelector('svg#profileSVG')) : null;
+		this.renderArea = adopt('[data-potree-profile="canvas"]', '#profileCanvasContainer', '[data-potree-profile="canvas"]') || rootEl;
+		this.svg = adopt('[data-potree-profile="svg"]', 'svg#profileSVG', '[data-potree-profile="svg"]');
+		if (externalRoot) {
+			adopt('[data-potree-profile="actions"]', '#profileToolbar', '[data-potree-profile="actions"]');
+		}
 		this.mouseIsDown = false;
 
 		this.projectedBox = new THREE.Box3();
@@ -349,12 +455,8 @@ export class ProfileWindow extends EventDispatcher {
 		this.autoFitEnabled = true;
 		this.autoFit = false;
 
-		if (this.elRoot) {
-			const closeBtn = this.elRoot.querySelector('#closeProfileContainer');
-			if (closeBtn) {
-				closeBtn.addEventListener('click', () => this.hide());
-			}
-		}
+		this.enabled = false;
+		this.wireProfileActions();
 
 		this.initTHREE();
 		this.initSVG();
@@ -363,24 +465,60 @@ export class ProfileWindow extends EventDispatcher {
 		this.pRenderer = new Renderer(this.renderer);
 	}
 
+	/** Track a listener and return a disposer. */
+	_on (target: any, type: string, handler: any, options?: any) {
+		if (!target?.addEventListener) return () => {};
+		target.addEventListener(type, handler, options);
+		const cleanup = () => target.removeEventListener(type, handler, options);
+		this._cleanups.push(cleanup);
+		return cleanup;
+	}
+
+	_timer (callback: () => void, delay: number) {
+		const id = setTimeout(() => {
+			this._timers.delete(id);
+			callback();
+		}, delay);
+		this._timers.add(id);
+		return id;
+	}
+
+	wireProfileActions () {
+		if (!this.elRoot) return;
+		const root = this.elRoot as HTMLElement;
+		const actions: Array<[string, () => void]> = [
+			['close', () => this.hide()],
+			['dxf2d', () => this.downloadFile(this.exportDXF(true), 'profile_2d.dxf')],
+			['dxf3d', () => this.downloadFile(this.exportDXF(false), 'profile_3d.dxf')],
+			['csv', () => this.downloadFile(this.exportCSV(), 'profile.csv')],
+			['las', () => this.downloadFile(this.exportLAS(), 'profile.las')],
+		];
+
+		for (const [action, handler] of actions) {
+			const button = root.querySelector(`[data-potree-profile-action="${action}"]`);
+			if (button) this._on(button, 'click', handler);
+		}
+	}
+
 	initListeners () {
-		window.addEventListener('resize', () => {
+		this._on(window, 'resize', () => {
 			if (this.enabled) {
 				this.render();
 			}
 		});
 
 		if (this.renderArea) {
-			this.renderArea.addEventListener('mousedown', (e) => {
+			this._on(this.renderArea, 'mousedown', () => {
 				this.mouseIsDown = true;
 			});
 
-			this.renderArea.addEventListener('mouseup', (e) => {
+			this._on(this.renderArea, 'mouseup', () => {
 				this.mouseIsDown = false;
 			});
 		}
 
-		let viewerPickSphereSizeHandler = () => {
+		const viewerPickSphereSizeHandler = () => {
+			if (this._destroyed) return;
 			let camera = this.viewer.scene.getActiveCamera();
 			let domElement = this.viewer.renderer.domElement;
 			let distance = this.viewerPickSphere.position.distanceTo(camera.position);
@@ -388,13 +526,14 @@ export class ProfileWindow extends EventDispatcher {
 			let scale = (10 / pr);
 			this.viewerPickSphere.scale.set(scale, scale, scale);
 		};
+		this._viewerPickSphereHandler = viewerPickSphereSizeHandler;
 
 		const onMouseMove = (e) => {
-			if (this.pointclouds.size === 0) {
+			if (this._destroyed || this.pointclouds.size === 0) {
 				return;
 			}
 
-			const renderEl = this.renderArea instanceof HTMLElement ? this.renderArea : (this.renderArea?.[0] || null);
+			const renderEl = this.renderArea instanceof HTMLElement ? this.renderArea : null;
 			if (!renderEl) return;
 
 			let rect = renderEl.getBoundingClientRect();
@@ -437,7 +576,7 @@ export class ProfileWindow extends EventDispatcher {
 					this.pickSphere.position.set(point.mileage, 0, position[2]);
 
 					this.viewerPickSphere.position.set(...position);
-					
+
 					if(!this.viewer.scene.scene.children.includes(this.viewerPickSphere)){
 						this.viewer.scene.scene.add(this.viewerPickSphere);
 						if(!this.viewer.hasEventListener("update", viewerPickSphereSizeHandler)){
@@ -496,10 +635,11 @@ export class ProfileWindow extends EventDispatcher {
 		};
 
 		if (this.renderArea) {
-			this.renderArea.addEventListener('mousemove', onMouseMove);
+			this._on(this.renderArea, 'mousemove', onMouseMove);
 		}
 
 		let onWheel = e => {
+			if (this._destroyed) return;
 			this.autoFit = false;
 
 			let delta = 0;
@@ -531,46 +671,71 @@ export class ProfileWindow extends EventDispatcher {
 			this.updateScales();
 		};
 		if (this.renderArea) {
-			this.renderArea.addEventListener('wheel', onWheel, { passive: false });
+			this._on(this.renderArea, 'wheel', onWheel, { passive: false });
 		}
+	}
 
-		const closeBtn = this.elRoot ? this.elRoot.querySelector('#closeProfileContainer') : document.getElementById('closeProfileContainer');
-		if (closeBtn) {
-			closeBtn.addEventListener('click', () => this.hide());
+	/** Remove listeners, GPU resources and any DOM the window created. Idempotent. */
+	destroy () {
+		if (this._destroyed) return;
+		this._destroyed = true;
+
+		for (const cleanup of this._cleanups) {
+			try { cleanup(); } catch { /* listener already gone */ }
 		}
+		this._cleanups = [];
 
-		// Backward-compatibility: attach click listeners to legacy action buttons if found
-		const dxf2dBtn = this.elRoot ? this.elRoot.querySelector('#potree_download_dxf2D_icon') : document.getElementById('potree_download_dxf2D_icon');
-		if (dxf2dBtn) {
-			dxf2dBtn.addEventListener('click', () => {
-				const blob = this.exportDXF(true);
-				this.downloadFile(blob, 'profile_2d.dxf');
+		for (const id of this._timers) clearTimeout(id);
+		this._timers.clear();
+
+		this.removeEventListeners('on_reset_once');
+
+		if (this._viewerPickSphereHandler && this.viewer?.hasEventListener?.('update', this._viewerPickSphereHandler)) {
+			this.viewer.removeEventListener('update', this._viewerPickSphereHandler);
+		}
+		this._viewerPickSphereHandler = null;
+
+		for (const entry of this.pointclouds.values()) {
+			try { entry.dispose?.(); } catch { /* node already disposed */ }
+		}
+		this.pointclouds.clear();
+
+		const scenes = [this.scene, this.profileScene].filter(Boolean);
+		for (const scene of scenes) {
+			scene.traverse?.((node: any) => {
+				node.geometry?.dispose?.();
+				const material = node.material;
+				if (Array.isArray(material)) material.forEach((m: any) => m?.dispose?.());
+				else material?.dispose?.();
 			});
 		}
+		this.pickSphere?.geometry?.dispose?.();
+		this.viewerPickSphere?.geometry?.dispose?.();
+		this.pickSphere?.material?.dispose?.();
+		this.viewerPickSphere?.material?.dispose?.();
 
-		const dxf3dBtn = this.elRoot ? this.elRoot.querySelector('#potree_download_dxf3D_icon') : document.getElementById('potree_download_dxf3D_icon');
-		if (dxf3dBtn) {
-			dxf3dBtn.addEventListener('click', () => {
-				const blob = this.exportDXF(false);
-				this.downloadFile(blob, 'profile_3d.dxf');
-			});
+		if (this.renderer?.domElement?.parentNode) {
+			this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+		}
+		this.renderer?.dispose?.();
+		this.renderer?.forceContextLoss?.();
+
+		if (this._ownsRoot) {
+			this.elRoot?.remove?.();
+		} else {
+			for (const node of this._injectedNodes) node.remove?.();
+			this._injectedNodes = [];
 		}
 
-		const csvBtn = this.elRoot ? this.elRoot.querySelector('#potree_download_csv_icon') : document.getElementById('potree_download_csv_icon');
-		if (csvBtn) {
-			csvBtn.addEventListener('click', () => {
-				const blob = this.exportCSV();
-				this.downloadFile(blob, 'profile.csv');
-			});
-		}
-
-		const lasBtn = this.elRoot ? this.elRoot.querySelector('#potree_download_las_icon') : document.getElementById('potree_download_las_icon');
-		if (lasBtn) {
-			lasBtn.addEventListener('click', () => {
-				const blob = this.exportLAS();
-				this.downloadFile(blob, 'profile.las');
-			});
-		}
+		this.elRoot = null;
+		this.renderArea = null;
+		this.svg = null;
+		this.scene = null;
+		this.profileScene = null;
+		this.renderer = null;
+		this.pRenderer = null;
+		this.camera = null;
+		this.viewer = null;
 	}
 
 	getProfilePoints (truePosition) {
@@ -594,21 +759,49 @@ export class ProfileWindow extends EventDispatcher {
 		return points;
 	}
 
+	/** Flatten a `Points` batch into the exporter's structural point shape. */
+	toExportablePoints (points: Points): ExportablePoint[] {
+		const position = points.data.position;
+		if (!position) return [];
+
+		const mileage = points.data.mileage;
+		const intensity = points.data.intensity;
+		const classification = points.data.classification;
+		const rgba = points.data.rgba;
+
+		const result: ExportablePoint[] = [];
+		for (let i = 0; i < points.numPoints; i++) {
+			const point: ExportablePoint = {
+				x: position[i * 3 + 0],
+				y: position[i * 3 + 1],
+				z: position[i * 3 + 2],
+			};
+			if (mileage) point.mileage = mileage[i];
+			if (intensity) point.intensity = intensity[i];
+			if (classification) point.classification = classification[i];
+			if (rgba && rgba.length >= (i + 1) * 4) {
+				point.color = [rgba[i * 4 + 0], rgba[i * 4 + 1], rgba[i * 4 + 2]];
+			}
+			result.push(point);
+		}
+		return result;
+	}
+
 	exportDXF (is2D = false) {
 		const points = this.getProfilePoints(!is2D);
-		const string = DXFProfileExporter.toString(points, is2D);
+		const string = Exporters.toDXF(this.toExportablePoints(points), { mode: is2D ? '2d' : '3d' });
 		return new Blob([string], { type: "text/plain" });
 	}
 
 	exportCSV () {
 		const points = this.getProfilePoints(true);
-		const string = CSVExporter.toString(points);
+		const string = Exporters.toCSV(this.toExportablePoints(points));
 		return new Blob([string], { type: "text/csv" });
 	}
 
 	exportLAS () {
 		const points = this.getProfilePoints(true);
-		const buffer = LASExporter.toLAS(points);
+		const buffer = Exporters.toLAS(this.toExportablePoints(points));
 		return new Blob([buffer], { type: "application/octet-binary" });
 	}
 
@@ -617,7 +810,7 @@ export class ProfileWindow extends EventDispatcher {
 		link.href = URL.createObjectURL(blob);
 		link.download = filename;
 		link.click();
-		setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+		this._timer(() => URL.revokeObjectURL(link.href), 10000);
 	}
 
 	selectPoint (mileage, elevation, radius) {
@@ -783,7 +976,7 @@ export class ProfileWindow extends EventDispatcher {
 
 	renderAxes() {
 		let container = (this.renderArea && this.renderArea[0]) ? this.renderArea[0] : this.renderArea;
-		const svgEl = this.svg instanceof Element ? this.svg : document.querySelector('svg#profileSVG');
+		const svgEl = this.svg instanceof Element ? this.svg : null;
 		if (!container || !svgEl || !this.scaleX || !this.scaleY) return;
 
 		let width = container.clientWidth || 300;
@@ -932,6 +1125,7 @@ export class ProfileWindow extends EventDispatcher {
 	}
 
 	show () {
+		if (this._destroyed) return;
 		if (this.elRoot) {
 			this.elRoot.style.display = 'block';
 		}
@@ -940,6 +1134,7 @@ export class ProfileWindow extends EventDispatcher {
 	}
 
 	hide () {
+		if (this._destroyed) return;
 		if (this.elRoot) {
 			this.elRoot.style.display = 'none';
 		}
@@ -972,6 +1167,7 @@ export class ProfileWindow extends EventDispatcher {
 	}
 
 	requestScaleUpdate(){
+		if (this._destroyed) return;
 
 		let threshold = 100;
 		let allowUpdate = ((this.lastReset === undefined) || (this.lastScaleUpdate === undefined)) 
@@ -987,13 +1183,14 @@ export class ProfileWindow extends EventDispatcher {
 
 			this.scaleUpdatePending = false;
 		}else if(!this.scaleUpdatePending) {
-			setTimeout(this.requestScaleUpdate.bind(this), 100);
+			this._timer(this.requestScaleUpdate.bind(this), 100);
 			this.scaleUpdatePending = true;
 		}
 		
 	}
 
 	render () {
+		if (this._destroyed || !this.renderer) return;
 		let width = this.renderArea ? (this.renderArea.clientWidth || 300) : 300;
 		let height = this.renderArea ? (this.renderArea.clientHeight || 200) : 200;
 
@@ -1059,13 +1256,15 @@ export class ProfileWindowController {
 		this.enabled = true;
 
 		this.requests = [];
+		this._destroyed = false;
 
 		this._recompute = () => { this.recompute(); };
 
-		this.viewer.addEventListener("scene_changed", e => {
-			e.oldScene.removeEventListener("pointcloud_added", this._recompute);
-			e.scene.addEventListener("pointcloud_added", this._recompute);
-		});
+		this._onSceneChanged = (e) => {
+			e.oldScene?.removeEventListener("pointcloud_added", this._recompute);
+			e.scene?.addEventListener("pointcloud_added", this._recompute);
+		};
+		this.viewer.addEventListener("scene_changed", this._onSceneChanged);
 		this.viewer.scene.addEventListener("pointcloud_added", this._recompute);
 
 		const rotate = (radians) => {
@@ -1165,6 +1364,34 @@ export class ProfileWindowController {
 		if (btnBwd) {
 			btnBwd.addEventListener('click', () => this.moveBackward());
 		}
+	}
+
+	destroy () {
+		if (this._destroyed) return;
+		this._destroyed = true;
+
+		this.viewer?.removeEventListener?.("scene_changed", this._onSceneChanged);
+		this.viewer?.scene?.removeEventListener?.("pointcloud_added", this._recompute);
+
+		if (this.profile) {
+			this.profile.removeEventListener('marker_moved', this._recompute);
+			this.profile.removeEventListener('marker_added', this._recompute);
+			this.profile.removeEventListener('marker_removed', this._recompute);
+			this.profile.removeEventListener('width_changed', this._recompute);
+			this.profile = null;
+		}
+
+		for (const request of this.requests) {
+			request.cancel?.();
+		}
+		this.requests = [];
+
+		if (this.scheduledRecomputeTime) {
+			clearTimeout(this.scheduledRecomputeTime);
+			this.scheduledRecomputeTime = null;
+		}
+
+		this.profileWindow = null;
 	}
 
 	setProfile (profile) {

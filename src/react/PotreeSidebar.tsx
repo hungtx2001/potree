@@ -16,6 +16,7 @@ import { PointCloudOctree } from '../core/octree/PointCloudOctree.js';
 import { Exporters } from '../core/tools/Exporters.js';
 import { CameraMode, ClipTask, ClipMethod } from '../core/types.js';
 import { runtime } from '../core/runtime/runtime.js';
+import proj4 from 'proj4';
 import '../styles/potree.css';
 
 export interface PotreeSidebarProps {
@@ -194,8 +195,22 @@ export const PotreeSidebar: React.FC<PotreeSidebarProps> = ({
 		}
 
 		if (type === 'geojson') {
-			const json = Exporters.toGeoJSON(allItems as any);
-			Exporters.downloadFile('potree_scene.geojson', json, 'application/json');
+			// RFC 7946 needs WGS84 lon/lat; scene coordinates are projected.
+			const crs = viewer.getProjection?.();
+			if (!crs || typeof crs !== 'string') {
+				alert('A point cloud CRS is required to export GeoJSON (WGS84).');
+				return;
+			}
+			try {
+				const json = Exporters.toGeoJSON(allItems as any, {
+					transform: Exporters.createGeoJSONTransform(proj4, { from: crs }),
+					sourceCrs: crs,
+				});
+				Exporters.downloadFile('potree_scene.geojson', json, 'application/json');
+			} catch (error) {
+				console.error('[PotreeSidebar] GeoJSON export failed:', error);
+				alert(`GeoJSON export failed: ${String((error as Error)?.message ?? error)}`);
+			}
 		} else if (type === 'dxf') {
 			const dxf = Exporters.toDXF(allItems as any);
 			Exporters.downloadFile('potree_scene.dxf', dxf, 'application/dxf');

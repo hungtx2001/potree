@@ -4,7 +4,18 @@ import { Box3Helper } from '../utils/Box3Helper.js';
 import { BinaryHeap } from '../utils/BinaryHeap.js';
 import { runtime, lru } from '../runtime/runtime.js';
 
-const pointcloudTransformVersion = new Map<any, { number: number; transform: THREE.Matrix4 }>();
+// Weak keys: a removed point cloud must not be retained by the visibility cache.
+const pointcloudTransformVersion = new WeakMap<object, { number: number; transform: THREE.Matrix4 }>();
+
+/**
+ * Drops every cached visibility artifact that references `pointcloud`. Called from
+ * `PointCloudOctree.dispose()` so teardown leaves nothing behind for the next update.
+ */
+export function forgetPointcloud(pointcloud: object): void {
+	pointcloudTransformVersion.delete(pointcloud);
+	_cachedResult = null;
+	visibilityDirty = true;
+}
 
 // --- Camera-dirty visibility cache variables ---
 const _cachedCameraMatrix = new THREE.Matrix4();
@@ -61,14 +72,18 @@ export function updatePointClouds(pointclouds: any[], camera: any, renderer: any
 }
 
 export function updateVisibilityStructures(pointclouds: any[], camera: any, _renderer?: any): any {
-	const frustums: THREE.Frustum[] = [];
-	const camObjPositions: THREE.Vector3[] = [];
+	// Entries stay index-aligned with `pointclouds`: priority-queue elements carry the pointcloud
+	// index, so skipping uninitialized clouds would shift every later frustum/camera position.
+	const frustums: (THREE.Frustum | null)[] = [];
+	const camObjPositions: (THREE.Vector3 | null)[] = [];
 	const priorityQueue = new BinaryHeap((x: any) => 1 / x.weight);
 
 	for (let i = 0; i < pointclouds.length; i++) {
 		const pointcloud = pointclouds[i];
 
 		if (!pointcloud.initialized()) {
+			frustums.push(null);
+			camObjPositions.push(null);
 			continue;
 		}
 
@@ -83,11 +98,6 @@ export function updateVisibilityStructures(pointclouds: any[], camera: any, _ren
 		const frustum = new THREE.Frustum();
 		const viewI = camera.matrixWorldInverse;
 		const world = pointcloud.matrixWorld;
-
-		// use close near plane for frustum intersection
-		const frustumCam = camera.clone();
-		frustumCam.near = Math.min(camera.near, 0.1);
-		frustumCam.updateProjectionMatrix();
 		const proj = camera.projectionMatrix;
 
 		const fm = new THREE.Matrix4().multiply(proj).multiply(viewI).multiply(world);
@@ -128,10 +138,10 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 	const cameraChanged = !_cachedCameraMatrix.equals(camera.matrixWorldInverse)
 		|| !_cachedProjectionMatrix.equals(camera.projectionMatrix);
 	const configChanged = _cachedPointBudget !== runtime.pointBudget
-	const hasPendingLoads = runtime.numNodesLoading > 0 
-		|| pointclouds.some(pc => !pc.visibleNodes || pc.visibleNodes.length === 0 || (pc.root && pc.root.isGeometryNode && pc.root.isGeometryNode()));
+		|| _cachedPointcloudCount !== pointclouds.length;
+	const hasPendingLoads = runtime.numNodesLoading > 0;
 
-	if (!cameraChanged && !configChanged && !visibilityDirty && !hasPendingLoads && _cachedResult && _cachedResult.visibleNodes.length > 0) {
+	if (!cameraChanged && !configChanged && !visibilityDirty && !hasPendingLoads && _cachedResult !== null) {
 		for (const node of _cachedResult.visibleNodes) {
 			if (node.isTreeNode && node.isTreeNode()) {
 				lru.touch(node.geometryNode);
@@ -190,6 +200,10 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 		const box = node.getBoundingBox();
 		const frustum = frustums[element.pointcloud];
 		const camObjPos = camObjPositions[element.pointcloud];
+
+		if (!frustum || !camObjPos) {
+			continue;
+		}
 
 		const insideFrustum = frustum.intersectsBox(box);
 		const maxLevel = pointcloud.maxLevel || Infinity;
@@ -287,8 +301,11 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 
 		if (node.isGeometryNode() && (!parent || parent.isTreeNode())) {
 			const uploadBudgetMs = runtime.uploadBudgetMs || 5;
-			if (node.isLoaded() && (performance.now() - uploadStartTime) < uploadBudgetMs) {
-				node = pointcloud.toTreeNode(node, parent);
+			const treeNode = node.isLoaded() && (performance.now() - uploadStartTime) < uploadBudgetMs
+				? pointcloud.toTreeNode(node, parent)
+				: null;
+			if (treeNode) {
+				node = treeNode;
 				loadedToGPUThisFrame++;
 			} else {
 				unloadedGeometry.push(node);

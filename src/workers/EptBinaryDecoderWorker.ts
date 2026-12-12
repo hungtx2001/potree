@@ -1,6 +1,13 @@
-import { parseEpt } from "../core/loader/ept/ParseBuffer.js";
+import { decodeEpt } from './ept/decodeEpt.js';
+import { workerScope } from './workerScope.js';
 
-onmessage = function(event) {
-	parseEpt(event);
+const scope = workerScope();
+
+scope.onmessage = (event: MessageEvent) => {
+	try {
+		const { message, transferables } = decodeEpt(event.data);
+		scope.postMessage(message, transferables);
+	} catch (error) {
+		scope.postMessage({ error: error instanceof Error ? error.message : String(error) });
+	}
 };
-

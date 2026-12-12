@@ -1,17 +1,15 @@
-// @ts-nocheck
-import { ZstdCodec } from 'zstd-codec';
-import { parseEpt } from "../core/loader/ept/ParseBuffer.js";
+import { decodeEpt } from './ept/decodeEpt.js';
+import { decompressZstd } from './ept/decompressZstd.js';
+import { workerScope } from './workerScope.js';
 
-onmessage = async function(event) {
-	
-	const zstd = await new Promise(resolve => ZstdCodec.run(resolve));
-	
-	const streaming = new zstd.Streaming();
-	const arr = new Uint8Array(event.data.buffer);
-	const decompressed = streaming.decompress(arr);
+const scope = workerScope();
 
-	event.data.buffer = decompressed.buffer
-	parseEpt(event);
-	
+scope.onmessage = async (event: MessageEvent) => {
+	try {
+		const decompressed = await decompressZstd(new Uint8Array(event.data.buffer));
+		const { message, transferables } = decodeEpt({ ...event.data, buffer: decompressed });
+		scope.postMessage(message, transferables);
+	} catch (error) {
+		scope.postMessage({ error: error instanceof Error ? error.message : String(error) });
+	}
 };
-

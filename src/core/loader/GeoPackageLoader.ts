@@ -2,8 +2,51 @@ import * as THREE from 'three';
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import { Utils } from '../utils/Utils.js';
-import { runtime } from '../runtime/runtime.js';
+
+/**
+ * Minimal structural surface of `@ngageoint/geopackage` used by this loader.
+ * Typing it here (instead of importing the package) keeps the module out of the
+ * consumer's module graph; the package is an optional peer dependency.
+ */
+export interface GeoPackageAPI {
+	open(buffer: Uint8Array): Promise<any>;
+}
+
+export interface GeoPackageModule {
+	GeoPackageAPI: GeoPackageAPI;
+	setSqljsWasmLocateFile(locateFile: (filename: string) => string): void;
+}
+
+let geoPackageModule: GeoPackageModule | null = null;
+
+/**
+ * Configure GeoPackage support. Install the optional `@ngageoint/geopackage`
+ * and `sql.js` peer dependencies in the consuming application, then pass the
+ * package namespace (or an equivalent object) here:
+ *
+ * ```ts
+ * import * as gpkg from '@ngageoint/geopackage';
+ * import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+ * setGeoPackageModule(gpkg, sqlWasmUrl);
+ * ```
+ *
+ * `wasmUrl` is optional when the consumer already configures sql.js WASM
+ * resolution elsewhere. Calling this is required before `loadBuffer`; this
+ * module never imports the optional packages, so bundlers that do not use them
+ * never see node-only dependencies or the WASM asset.
+ */
+export function setGeoPackageModule(module: GeoPackageModule, wasmUrl?: string): void {
+	if (!module || typeof module.GeoPackageAPI?.open !== 'function') {
+		throw new TypeError('setGeoPackageModule: module.GeoPackageAPI.open is not a function');
+	}
+	if (wasmUrl) {
+		if (typeof module.setSqljsWasmLocateFile !== 'function') {
+			throw new TypeError('setGeoPackageModule: setSqljsWasmLocateFile is required when wasmUrl is provided');
+		}
+		module.setSqljsWasmLocateFile(() => wasmUrl);
+	}
+	geoPackageModule = module;
+}
 
 const defaultColors: Record<string, [number, number, number]> = {
 	landuse:   [0.5, 0.5, 0.5],
@@ -43,83 +86,63 @@ export class GeoPackageLoader {
 	static async loadBuffer(buffer: ArrayBuffer, params: any = {}): Promise<Geopackage> {
 		params = params || {};
 
-		const resolver = async (resolve: (geo: Geopackage) => void) => {
-			let transform = params.transform;
-			if (!transform) {
-				transform = { forward: (arg: any) => arg };
-			}
+		const gpkg = geoPackageModule;
+		if (!gpkg) {
+			throw new Error(
+				'GeoPackage support is not configured. Install the optional @ngageoint/geopackage and sql.js ' +
+					'dependencies, then call setGeoPackageModule({ GeoPackageAPI, setSqljsWasmLocateFile }, wasmUrl) ' +
+					`before loading "${String(params.source)}".`,
+			);
+		}
 
-			const u8 = new Uint8Array(buffer);
-			let openGeoPackage: any = (typeof (window as any) !== 'undefined' && (window as any).geopackage) ? (window as any).geopackage.open : null;
-			if (!openGeoPackage) {
-				try {
-					const gpkg = await import('@ngageoint/geopackage');
-					if (gpkg && (gpkg as any).GeoPackageAPI && (gpkg as any).GeoPackageAPI.open) {
-						openGeoPackage = (gpkg as any).GeoPackageAPI.open;
-					}
-				} catch {
-					// Fall through to script loader
-				}
-			}
+		let transform = params.transform;
+		if (!transform) {
+			transform = { forward: (arg: any) => arg };
+		}
 
-			let data: any;
-			if (openGeoPackage) {
-				data = await openGeoPackage(u8);
-			} else {
-				await Promise.all([
-					Utils.loadScript(`${runtime.scriptPath}/lazylibs/geopackage/geopackage.js`),
-					Utils.loadScript(`${runtime.scriptPath}/lazylibs/sql.js/sql-wasm.js`),
-				]);
-				const wasmPath = `${runtime.scriptPath}/lazylibs/sql.js/sql-wasm.wasm`;
-				if ((window as any).initSqlJs) {
-					await (window as any).initSqlJs({ locateFile: () => wasmPath });
-				}
-				data = await (window as any).geopackage.open(u8);
-			}
+		const u8 = new Uint8Array(buffer);
+		const data = await gpkg.GeoPackageAPI.open(u8);
 
-			const geopackageNode = new THREE.Object3D();
-			geopackageNode.name = params.source;
-			(geopackageNode as any).potree = {
-				source: params.source,
-			};
-
-			const geo = new Geopackage();
-			geo.path = params.source;
-			geo.node = geopackageNode;
-
-			const tables = data.getTables();
-
-			for (const table of tables.features) {
-				const dao = data.getFeatureDao(table);
-
-				let boundingBox = dao.getBoundingBox();
-				boundingBox = boundingBox.projectBoundingBox(dao.projection, 'EPSG:4326');
-				const geoJson = data.queryForGeoJSONFeaturesInTable(table, boundingBox);
-
-				const colorRGB = getColor(table);
-				const matLine = new LineMaterial({
-					color: new THREE.Color(colorRGB[0], colorRGB[1], colorRGB[2]).getHex(),
-					linewidth: 2,
-					resolution: new THREE.Vector2(1000, 1000),
-					dashed: false
-				});
-
-				const node = new THREE.Object3D();
-				node.name = table;
-				geo.node.add(node);
-
-				for (const [, feature] of Object.entries(geoJson)) {
-					const featureNode = GeoPackageLoader.featureToSceneNode(feature, matLine, dao.projection, transform);
-					if (featureNode) {
-						node.add(featureNode);
-					}
-				}
-			}
-
-			resolve(geo);
+		const geopackageNode = new THREE.Object3D();
+		geopackageNode.name = params.source;
+		(geopackageNode as any).potree = {
+			source: params.source,
 		};
 
-		return new Promise(resolver);
+		const geo = new Geopackage();
+		geo.path = params.source;
+		geo.node = geopackageNode;
+
+		const tables = data.getTables();
+
+		for (const table of tables.features) {
+			const dao = data.getFeatureDao(table);
+
+			let boundingBox = dao.getBoundingBox();
+			boundingBox = boundingBox.projectBoundingBox(dao.projection, 'EPSG:4326');
+			const geoJson = data.queryForGeoJSONFeaturesInTable(table, boundingBox);
+
+			const colorRGB = getColor(table);
+			const matLine = new LineMaterial({
+				color: new THREE.Color(colorRGB[0], colorRGB[1], colorRGB[2]).getHex(),
+				linewidth: 2,
+				resolution: new THREE.Vector2(1000, 1000),
+				dashed: false
+			});
+
+			const node = new THREE.Object3D();
+			node.name = table;
+			geo.node.add(node);
+
+			for (const [, feature] of Object.entries(geoJson)) {
+				const featureNode = GeoPackageLoader.featureToSceneNode(feature, matLine, dao.projection, transform);
+				if (featureNode) {
+					node.add(featureNode);
+				}
+			}
+		}
+
+		return geo;
 	}
 
 	static featureToSceneNode(feature: any, matLine: LineMaterial, geopackageProjection: any, transform: any): THREE.Object3D | undefined {

@@ -230,9 +230,9 @@ onmessage = function (event) {
 
 
 
-				let x = parseInt(X) * scale[0] + offset[0] - min.x;
-				let y = parseInt(Y) * scale[1] + offset[1] - min.y;
-				let z = parseInt(Z) * scale[2] + offset[2] - min.z;
+				let x = parseInt(X) * scale[0] + offset.x - min.x;
+				let y = parseInt(Y) * scale[1] + offset.y - min.y;
+				let z = parseInt(Z) * scale[2] + offset.z - min.z;
 
 				let index = toIndex(x, y, z);
 				let count = grid[index]++;
@@ -307,7 +307,7 @@ onmessage = function (event) {
 			let f32 = new Float32Array(buff);
 
 			let TypedArray = typedArrayMapping[pointAttribute.type.name];
-			preciseBuffer = new TypedArray(numPoints);
+			const preciseBuffer = new TypedArray(numPoints);
 
 			let [offset, scale] = [0, 1];
 

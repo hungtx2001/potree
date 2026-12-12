@@ -1,0 +1,47 @@
+name: Release
+
+# Manual-only by design: nothing is published on a branch or tag push. A
+# maintainer dispatches this workflow for an existing release tag, and the
+# tag/version guard below fails before `npm publish` if they do not match.
+# Authentication uses npm trusted publishing (OIDC); no token is stored.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing semver tag to publish (e.g. v2.0.0-alpha.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish existing tag to npm (trusted publishing)
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    if: startsWith(github.ref, 'refs/tags/v') && github.ref_name == inputs.tag
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+      - name: Verify checked-out tag and package version match
+        run: |
+          test "$(git describe --tags --exact-match)" = "$TAG"
+          node -e "const p=require('./package.json'); if (process.env.TAG !== 'v' + p.version) process.exit(1)"
+        env:
+          TAG: ${{ inputs.tag }}
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run package:validate
+      # Trusted publishing requires npm >= 11.5 and id-token: write.
+      - run: npm publish --provenance --access public

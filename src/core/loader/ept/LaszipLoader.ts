@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-import { workerPool, runtime } from '../../runtime/runtime.js';
+import { workerPool } from '../../runtime/runtime.js';
 import { Key, Bounds, Las } from 'copc';
+import { failNodeLoading } from '../loadError.js';
+
+const WORKER_NAME = 'EptLaszipDecoderWorker';
 
 export class EptLazBatcher {
 	node: any;
@@ -12,11 +15,27 @@ export class EptLazBatcher {
 	push(las: any): void {
 		const { isFullFile, compressed, header, eb, pointCount, nodemin } = las;
 
-		const workerPath = runtime.scriptPath + '/workers/EptLaszipDecoderWorker.js';
-		const worker = workerPool.getWorker(workerPath);
+		let worker: Worker;
+		try {
+			worker = workerPool.getWorker(WORKER_NAME);
+		} catch (error) {
+			failNodeLoading(this.node, error);
+			return;
+		}
 		const pointAttributes = this.node.owner.pointAttributes;
 
+		worker.onerror = (event: ErrorEvent) => {
+			workerPool.discardWorker(WORKER_NAME, worker);
+			failNodeLoading(this.node, event.error ?? new Error(event.message || `${WORKER_NAME} failed`));
+		};
+
 		worker.onmessage = (e: MessageEvent) => {
+			if (e.data?.error) {
+				workerPool.discardWorker(WORKER_NAME, worker);
+				failNodeLoading(this.node, new Error(String(e.data.error)));
+				return;
+			}
+
 			const g = new THREE.BufferGeometry();
 
 			const positions = new Float32Array(e.data.position);
@@ -26,7 +45,7 @@ export class EptLazBatcher {
 			const returnNumbers = new Uint8Array(e.data.returnNumber);
 			const numberOfReturns = new Uint8Array(e.data.numberOfReturns);
 			const pointSourceIds = new Uint16Array(e.data.pointSourceId);
-			const indices = new Uint8Array(e.data.indices);
+			const indices = new Uint32Array(e.data.indices);
 			const gpsTime = new Float32Array(e.data.gpsTime);
 
 			g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -36,7 +55,7 @@ export class EptLazBatcher {
 			g.setAttribute('return number', new THREE.BufferAttribute(returnNumbers, 1));
 			g.setAttribute('number of returns', new THREE.BufferAttribute(numberOfReturns, 1));
 			g.setAttribute('source id', new THREE.BufferAttribute(pointSourceIds, 1));
-			g.setAttribute('indices', new THREE.BufferAttribute(indices, 4, true));
+			g.setAttribute('indices', new THREE.BufferAttribute(indices, 4));
 			g.setAttribute('gps-time', new THREE.BufferAttribute(gpsTime, 1));
 			this.node.gpsTime = e.data.gpsMeta;
 
@@ -65,7 +84,7 @@ export class EptLazBatcher {
 				new THREE.Vector3(...e.data.mean)
 			);
 
-			workerPool.returnWorker(workerPath, worker);
+			workerPool.returnWorker(WORKER_NAME, worker);
 		};
 
 		const message = { isFullFile, compressed, header, eb, pointCount, nodemin };
@@ -78,9 +97,14 @@ export class EptLaszipLoader {
 		if (node.loaded) return;
 
 		const url = `${node.owner.base}/ept-data/${Key.toString(node.key)}.laz`;
-		const response = await fetch(url);
-		const buffer = await response.arrayBuffer();
-		this.parse(node, buffer);
+		try {
+			const response = await fetch(url);
+			if (!response.ok) throw new Error(`Failed to load ${url}: HTTP ${response.status}`);
+			const buffer = await response.arrayBuffer();
+			await this.parse(node, buffer);
+		} catch (e) {
+			failNodeLoading(node, e);
+		}
 	}
 
 	async parse(node: any, compressed: ArrayBuffer): Promise<void> {
@@ -104,7 +128,7 @@ export class EptLaszipLoader {
 			};
 			handler.push(message);
 		} catch (e) {
-			console.log('Failed:', e);
+			failNodeLoading(node, e);
 		}
 	}
 }
@@ -113,11 +137,18 @@ export class CopcLaszipLoader {
 	async load(node: any): Promise<void> {
 		if (node.loaded) return;
 
-		const { pointCount, pointDataOffset, pointDataLength } = node.nodeinfo;
-		if (!pointCount) return this.parse(node, new ArrayBuffer(0));
+		try {
+			const { pointCount, pointDataOffset, pointDataLength } = node.nodeinfo;
+			if (!pointCount) {
+				await this.parse(node, new ArrayBuffer(0));
+				return;
+			}
 
-		const compressed = await node.owner.getter(pointDataOffset, pointDataOffset + pointDataLength);
-		this.parse(node, compressed.buffer);
+			const compressed = await node.owner.getter(pointDataOffset, pointDataOffset + pointDataLength);
+			await this.parse(node, compressed.buffer);
+		} catch (e) {
+			failNodeLoading(node, e);
+		}
 	}
 
 	async parse(node: any, compressed: ArrayBuffer): Promise<void> {
@@ -133,7 +164,7 @@ export class CopcLaszipLoader {
 				nodemin: node.bounds.slice(0, 3)
 			});
 		} catch (e) {
-			console.log('Failed:', e);
+			failNodeLoading(node, e);
 		}
 	}
 }

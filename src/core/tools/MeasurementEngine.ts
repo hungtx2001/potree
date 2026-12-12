@@ -70,7 +70,10 @@ export class MeasurementEngine {
 	}
 
 	/**
-	 * Computes area and perimeter of a 3D polygon using Newell's method
+	 * Computes area and perimeter of a 3D polygon using Newell's method.
+	 * Newell's normal is equivalent to the reference `Measure.getArea()` triangle-fan cross
+	 * products (origin/feature/webodm-sync src/utils/Measure.js) for planar polygons; `Measure`
+	 * keeps the fan formula itself for bit-level parity.
 	 */
 	static computeArea(points: (THREE.Vector3 | MeasurementPoint)[]): AreaResult {
 		if (points.length < 3) {
@@ -118,6 +121,22 @@ export class MeasurementEngine {
 		const degrees = (radians * 180) / Math.PI;
 
 		return { degrees, radians };
+	}
+
+	/**
+	 * Perpendicular distance of the segment a->b from a fitted plane with unit `normal`.
+	 *
+	 * Reference: origin/feature/webodm-sync src/utils/Measure.js `getPerpendicularDistance()`.
+	 */
+	static computePerpendicularDistance(
+		a: THREE.Vector3 | MeasurementPoint,
+		b: THREE.Vector3 | MeasurementPoint,
+		normal: THREE.Vector3 | MeasurementPoint
+	): number {
+		const dx = b.x - a.x;
+		const dy = b.y - a.y;
+		const dz = b.z - a.z;
+		return Math.abs(dx * normal.x + dy * normal.y + dz * normal.z);
 	}
 
 	/**

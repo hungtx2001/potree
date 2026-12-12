@@ -3,6 +3,7 @@ import { PointAttribute, PointAttributes, PointAttributeTypes, PointAttributeTyp
 import { OctreeGeometry, OctreeGeometryNode } from './OctreeGeometry.js';
 import { workerPool, runtime } from '../runtime/runtime.js';
 import { markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
+import { failNodeLoading } from './loadError.js';
 
 export class NodeLoader {
 	public url: string;
@@ -49,29 +50,36 @@ export class NodeLoader {
 				buffer = await response.arrayBuffer();
 			}
 
-			let workerPath: string;
-			if (this.metadata && this.metadata.encoding === 'BROTLI') {
-				workerPath = runtime.scriptPath + '/workers/2.0/DecoderWorker_brotli.js';
-			} else {
-				workerPath = runtime.scriptPath + '/workers/2.0/DecoderWorker.js';
+			const workerName = this.metadata && this.metadata.encoding === 'BROTLI'
+				? 'DecoderWorker_brotli'
+				: 'DecoderWorker';
+
+			let worker: Worker;
+			try {
+				worker = workerPool.getWorker(workerName);
+			} catch (error) {
+				failNodeLoading(node, error);
+				markVisibilityDirty();
+				return;
 			}
 
-			const worker = workerPool.getWorker(workerPath);
-
-			worker.onerror = function (err: any) {
-				console.error('DecoderWorker error:', err);
-				workerPool.returnWorker(workerPath, worker);
-				node.loaded = false;
-				node.loading = false;
-				runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+			worker.onerror = function (event: ErrorEvent) {
+				workerPool.discardWorker(workerName, worker);
+				failNodeLoading(node, event.error ?? new Error(event.message || 'DecoderWorker failed'));
 				markVisibilityDirty();
 			};
 
 			worker.onmessage = function (e: any) {
 				const data = e.data;
+				if (data?.error) {
+					workerPool.discardWorker(workerName, worker);
+					failNodeLoading(node, new Error(String(data.error)));
+					markVisibilityDirty();
+					return;
+				}
 				const buffers = data.attributeBuffers;
 
-				workerPool.returnWorker(workerPath, worker);
+				workerPool.returnWorker(workerName, worker);
 
 				const geometry = new THREE.BufferGeometry();
 
@@ -135,11 +143,8 @@ export class NodeLoader {
 
 			worker.postMessage(message, [message.buffer]);
 		} catch (e) {
-			node.loaded = false;
-			node.loading = false;
-			runtime.numNodesLoading--;
-
-			console.warn(`failed to load ${node.name}`, e);
+			failNodeLoading(node, e);
+			markVisibilityDirty();
 		}
 	}
 

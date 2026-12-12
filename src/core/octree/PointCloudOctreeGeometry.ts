@@ -54,6 +54,9 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 	public hasChildren: boolean = false;
 	public byteOffset?: number;
 	public byteSize?: number;
+	/** Set once the node (or its whole tree) has been disposed; late loads must not upload. */
+	public disposed: boolean = false;
+	private hierarchyAbort: AbortController | null = null;
 
 	constructor(name: string, pcoGeometry: PointCloudOctreeGeometry, boundingBox: THREE.Box3) {
 		super();
@@ -141,7 +144,7 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 	}
 
 	public load(): void {
-		if (this.loading === true || this.loaded === true || runtime.numNodesLoading >= runtime.maxNodesLoading) {
+		if (this.disposed || this.loading === true || this.loaded === true || runtime.numNodesLoading >= runtime.maxNodesLoading) {
 			return;
 		}
 
@@ -227,7 +230,10 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 		if ((node.level % node.pcoGeometry.hierarchyStepSize) === 0) {
 			const hurl = `${node.pcoGeometry.octreeDir}/${node.getHierarchyPath()}/${node.name}.hrc`;
 
-			fetch(hurl)
+			const abort = new AbortController();
+			node.hierarchyAbort = abort;
+
+			fetch(hurl, { signal: abort.signal })
 				.then(response => {
 					if (!response.ok) {
 						throw new Error(`Failed to load file! HTTP status: ${response.status}, file: ${hurl}`);
@@ -235,11 +241,18 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 					return response.arrayBuffer();
 				})
 				.then(hbuffer => {
+					node.hierarchyAbort = null;
+					if (node.disposed) return;
 					callback(node, hbuffer);
 				})
-				.catch(e => {
-					console.log('Error loading point cloud hierarchy: ' + e);
+				.catch((e: unknown) => {
+					node.hierarchyAbort = null;
+					node.loading = false;
 					runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+					if (isAbortError(e)) {
+						return;
+					}
+					console.log('Error loading point cloud hierarchy: ' + e);
 				});
 		}
 	}
@@ -248,19 +261,49 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 		return this.numPoints;
 	}
 
+	/**
+	 * Aborts every in-flight request owned by this node. The node stays reloadable, so this is
+	 * also what an LRU eviction (see `dispose`) needs.
+	 */
+	public abortLoading(): void {
+		this.hierarchyAbort?.abort();
+		this.hierarchyAbort = null;
+		this.loading = false;
+	}
+
+	/**
+	 * Reloadable eviction (LRU `freeMemory` calls this): releases the GPU BufferGeometry and the
+	 * scene-node teardown handlers, but keeps the node reloadable via `load()`.
+	 */
 	public dispose(): void {
-		if (this.geometry && this.parent != null) {
+		this.abortLoading();
+		if (this.geometry) {
 			this.geometry.dispose();
 			this.geometry = null;
-			this.loaded = false;
-
-			this.dispatchEvent({ type: 'dispose' });
-
-			for (let i = 0; i < this.oneTimeDisposeHandlers.length; i++) {
-				const handler = this.oneTimeDisposeHandlers[i];
-				handler();
-			}
-			this.oneTimeDisposeHandlers = [];
 		}
+		this.loaded = false;
+		this.loading = false;
+
+		this.dispatchEvent({ type: 'dispose' });
+
+		for (let i = 0; i < this.oneTimeDisposeHandlers.length; i++) {
+			const handler = this.oneTimeDisposeHandlers[i];
+			handler();
+		}
+		this.oneTimeDisposeHandlers = [];
 	}
+
+	/**
+	 * Terminal teardown (tree removal): after this the node never loads again and any late
+	 * point-buffer response is rejected before GPU upload.
+	 */
+	public destroy(): void {
+		this.disposed = true;
+		this.abortLoading();
+		this.dispose();
+	}
+}
+
+function isAbortError(e: unknown): boolean {
+	return typeof e === 'object' && e !== null && 'name' in e && e.name === 'AbortError';
 }

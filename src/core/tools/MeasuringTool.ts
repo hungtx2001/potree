@@ -262,8 +262,9 @@ export class MeasuringTool extends EventDispatcher {
 				const pr = Utils.projectedRadius(1, camera, distance, clientWidth, clientHeight);
 				let scale = (70 / pr);
 
-				if (runtime.debug?.scale) {
-					scale = (runtime.debug.scale / pr);
+				const debugScale = runtime.debug.scale;
+				if (typeof debugScale === 'number') {
+					scale = (debugScale / pr);
 				}
 
 				label.scale.set(scale, scale, scale);

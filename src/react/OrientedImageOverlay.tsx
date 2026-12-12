@@ -11,6 +11,7 @@ export const OrientedImageOverlay: React.FC<OrientedImageOverlayProps> = ({
 }) => {
 	const [activeControls, setActiveControls] = useState<any>(null);
 	const [capturedImage, setCapturedImage] = useState<any>(null);
+	const [hoverBack, setHoverBack] = useState(false);
 
 	useEffect(() => {
 		if (!viewer) return;
@@ -65,7 +66,7 @@ export const OrientedImageOverlay: React.FC<OrientedImageOverlayProps> = ({
 
 	return (
 		<div
-			className={`oriented-image-hud ${className}`}
+			className={`potree-oriented-image-hud ${className}`}
 			style={{
 				position: 'absolute',
 				inset: 0,
@@ -174,20 +175,17 @@ export const OrientedImageOverlay: React.FC<OrientedImageOverlayProps> = ({
 					fontSize: '13px',
 					fontWeight: 600,
 					cursor: 'pointer',
-					boxShadow: '0 4px 16px rgba(37, 99, 235, 0.4)',
+					boxShadow: hoverBack
+						? '0 6px 20px rgba(37, 99, 235, 0.6)'
+						: '0 4px 16px rgba(37, 99, 235, 0.4)',
+					transform: hoverBack ? 'translateY(-2px)' : 'translateY(0)',
 					transition: 'all 0.2s ease',
 					display: 'flex',
 					alignItems: 'center',
 					gap: '8px',
 				}}
-				onMouseEnter={(e) => {
-					e.currentTarget.style.transform = 'translateY(-2px)';
-					e.currentTarget.style.boxShadow = '0 6px 20px rgba(37, 99, 235, 0.6)';
-				}}
-				onMouseLeave={(e) => {
-					e.currentTarget.style.transform = 'translateY(0)';
-					e.currentTarget.style.boxShadow = '0 4px 16px rgba(37, 99, 235, 0.4)';
-				}}
+				onMouseEnter={() => setHoverBack(true)}
+				onMouseLeave={() => setHoverBack(false)}
 			>
 				<span>↩</span>
 				<span>Quay lại không gian 3D (Esc)</span>

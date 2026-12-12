@@ -35,3 +35,8 @@ libs/CesiumUnminified
 pointclouds/F
 *.tgz
 .idea/
+
+# Test artifacts
+tests/browser/test-results/
+tests/browser/dist/
+test-results/

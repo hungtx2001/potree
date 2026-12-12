@@ -19,6 +19,16 @@ export { PointCloudMaterial } from './materials/PointCloudMaterial.js';
 // Headless Spatial Measurement & Tools
 export { MeasurementEngine, type DistanceResult, type AreaResult, type AngleResult, type VolumeResult } from './tools/MeasurementEngine.js';
 export { Exporters, type ExportablePoint, type ExportableMeasurement } from './tools/Exporters.js';
+export type {
+	GeoJSONOptions,
+	GeoJSONTransform,
+	Wgs84Position,
+	CSVOptions,
+	DXFOptions,
+	LASOptions,
+	Proj4Like,
+	Proj4ConverterLike,
+} from './tools/Exporters.js';
 export { TextSprite } from './tools/TextSprite.js';
 export { Action, type ActionArgs } from './tools/Actions.js';
 export { AnimationPath, PathAnimation } from './tools/AnimationPath.js';
@@ -65,7 +75,7 @@ export { HQSplatRenderer } from './rendering/HQSplatRenderer.js';
 export { StandardRenderer } from './rendering/StandardRenderer.js';
 export { runtime, workerPool, lru, version as runtimeVersion, type RuntimeConfig } from './runtime/runtime.js';
 export { LRU, LRUItem } from './runtime/LRU.js';
-export { WorkerPool, type WorkerFactory } from './runtime/WorkerPool.js';
+export { WorkerPool, WorkerUnavailableError, workerNameFromKey, type WorkerFactory } from './runtime/WorkerPool.js';
 
 // Headless Navigation
 export { OrbitControls } from './navigation/OrbitControls.js';
@@ -162,9 +172,9 @@ export function loadPointCloud(
 		};
 
 		if (path.includes('ept.json')) {
-			EptLoader.load(path, handleLoaded);
+			EptLoader.load(path, handleLoaded).catch(reject);
 		} else if (path.includes('.copc.laz')) {
-			CopcLoader.load(path, handleLoaded);
+			CopcLoader.load(path, handleLoaded).catch(reject);
 		} else if (path.includes('cloud.js')) {
 			POCLoader.load(path, handleLoaded);
 		} else if (path.includes('metadata.json')) {

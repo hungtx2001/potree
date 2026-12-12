@@ -175,11 +175,21 @@ export class Scene extends EventDispatcher {
 		});
 	}
 
-	removePointCloud(pointcloud: PointCloudOctree): void {
+	/**
+	 * Removes a point cloud from the scene.
+	 *
+	 * By default its GPU resources are released and pending requests are aborted, so repeated
+	 * add/remove cycles must not retain nodes. Pass `dispose = false` to detach a cloud you
+	 * intend to re-add later.
+	 */
+	removePointCloud(pointcloud: PointCloudOctree, dispose: boolean = true): void {
 		const index = this.pointclouds.indexOf(pointcloud);
 		if (index > -1) {
 			this.pointclouds.splice(index, 1);
 			this.scenePointCloud.remove(pointcloud);
+			if (dispose) {
+				pointcloud.dispose();
+			}
 			markVisibilityDirty();
 
 			this.dispatchEvent({

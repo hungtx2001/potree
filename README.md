@@ -1,281 +1,294 @@
-# Potree 2.0 (Modernized Point Cloud Engine & UI Suite)
+# Potree 2.0
 
-[![npm version](https://img.shields.io/badge/version-2.0.0--alpha.1-blue.svg)](https://github.com/potree/potree)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x%20%7C%206.x-blue)](https://www.typescriptlang.org/)
-[![Three.js](https://img.shields.io/badge/Three.js-r124+-green)](https://threejs.org/)
-[![React 19](https://img.shields.io/badge/React-19.x-61dafb)](https://react.dev/)
-[![License](https://img.shields.io/badge/license-BSD--2--Clause-blue.svg)](LICENSE)
+Modern TypeScript/ESM point-cloud engine for Potree 2.0 metadata, Potree 1.x, COPC, EPT,
+LAS/LAZ nodes, with a WebGL2 viewer, headless core, React 19 UI suite and optional Cesium
+camera synchronization.
 
-**Potree 2.0** is an enterprise-grade, high-performance WebGL point cloud rendering engine for massive 3D LIDAR and photogrammetry datasets (billions of points). 
+> **Release status:** `2.0.0-alpha.1`. The package is **not published on npm**. The local
+> package name is `potree2` because `potree` is already owned on the public registry. Commands
+> below use the local tarball (`npm install ./potree2-2.0.0-alpha.1.tgz`) until a release is
+> approved.
 
-This modernized edition has undergone a **complete architectural overhaul**:
-* 🚀 **Zero Global Namespace Pollution**: Pure ES Module (ESM) & CommonJS (CJS) with first-class TypeScript typings.
-* 📦 **Decoupled 3-Tier Architecture**:
-  * `potree` – Full-featured 3D viewer engine with camera controls, measurements, and cross-section profiles.
-  * `potree/core` – 100% Headless zero-DOM 3D Octree streaming & LOD engine for custom Three.js, React Three Fiber, or WebGPU pipelines.
-  * `potree/react` – Modern declarative React 19 UI suite with Glassmorphism, Ant Design styling, and vector SVG icons.
-* ⚡ **Zero-jQuery Core**: All 3D math, measurements, slicing, and point-picking logic are pure Three.js and native DOM.
-* 🔌 **Zero-Config Web Workers**: In-memory blob worker fallbacks to eliminate 404 missing worker errors in modern bundlers (Vite, Next.js, Webpack).
-* 🌍 **Cesium 3D Geospatial Synchronization**: Built-in `CesiumControls` and React overlay for seamless terrain alignment.
-* 🔄 **Replaces Legacy Git Clones**: Designed as a direct drop-in replacement for legacy git dependencies like `"PotreeConverter": "git+https://github.com/hungtx2001/PotreeConverter.git"`.
+## Requirements
 
----
+| Runtime | Requirement |
+| :--- | :--- |
+| Browser | WebGL 2 (three.js r163+ removed the WebGL 1 renderer) |
+| Node.js | `>=20.19.0` for `require()`/CJS type resolution (ESM-only dependencies are loaded through Node's synchronous ESM support) |
+| three | `>=0.150.0 <0.190.0` (peer dependency) |
+| React | 18+ (optional peer; the suite is tested with React 19) |
+| Cesium | 1.100+ (optional peer, only for `potree2/cesium`) |
 
-## Table of Contents
-
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-  - [1. Declarative React 19 UI (`potree/react`)](#1-declarative-react-19-ui-potreereact)
-  - [2. Full WebGL Viewer (`potree`)](#2-full-webgl-viewer-potree)
-  - [3. Headless Zero-DOM Core Engine (`potree/core`)](#3-headless-zero-dom-core-engine-potreecore)
-  - [4. Cesium Geospatial Integration](#4-cesium-geospatial-integration)
-- [React 19 UI Components](#react-19-ui-components)
-- [Supported Formats](#supported-formats)
-- [Export Capabilities](#export-capabilities)
-- [Development & Building](#development--building)
-- [License & Credits](#license--credits)
-
----
+No global `window.Potree`, `window.THREE`, jQuery or script-order dependency is used. Import the
+package through a bundler or native ESM; CSS is a separate, scoped entry point.
 
 ## Installation
 
 ```bash
-npm install potree three
+# from the built tarball (package not published yet)
+npm install ./potree2-2.0.0-alpha.1.tgz three
+
+# after a release is approved
+npm install potree2 three
+
+npm install react react-dom      # only for potree2/react
+npm install cesium               # only for potree2/cesium
 ```
 
-If you are using the React 19 UI components:
+## Public entry points
 
-```bash
-npm install react react-dom
-```
+| Entry | Content | Needs DOM/WebGL |
+| :--- | :--- | :--- |
+| `potree2` | Full Viewer, scene, tools, exporters | at construction, not at import |
+| `potree2/core` | Loaders, octree/LOD, materials, renderers, measurements, exporters | only for rendering/tools that create GPU objects |
+| `potree2/react` | React 19 components and hooks | at mount |
+| `potree2/cesium` | `CesiumControls`, `CesiumPotreeOverlay` | at mount |
+| `potree2/css` | Scoped stylesheet (`dist/potree.css`) | n/a |
 
----
+`potree2/core` is import-safe in Node (no top-level `document`/`window` access). Rendering and
+GPU-backed tools require a real WebGL 2 context. `potree2/react` and `potree2/cesium` must be
+rendered on the client; use a dynamic client-only import in Next.js (`ssr: false`).
 
-## Quick Start
+## Quick start
 
-### 1. Declarative React 19 UI (`potree/react`)
+### Full viewer
 
-Build stunning, glassmorphic 3D GIS applications in React 19 with zero jQuery and full Ant Design aesthetics:
+```js
+import { Viewer, loadPointCloud } from 'potree2';
+import 'potree2/css';
 
-```tsx
-import React, { useState } from 'react';
-import { 
-  PotreeViewer, 
-  PotreeSidebar, 
-  ProfileViewer, 
-  FloatingToolbar 
-} from 'potree/react';
-import { usePotree } from 'potree/react';
-import 'potree/css';
-
-export const PointCloudApp: React.FC = () => {
-  const { viewer, containerRef } = usePotree({
-    pointBudget: 2_500_000,
-    fov: 60,
-    edlEnabled: true,
-  });
-
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [profileOpen, setProfileOpen] = useState(false);
-
-  // Load dataset
-  React.useEffect(() => {
-    if (!viewer) return;
-    viewer.loadPointCloud(
-      'https://your-server.com/pointclouds/transmission_line/metadata.json',
-      'Đường dây 500kV'
-    ).then((res) => {
-      viewer.fitToScreen();
-    });
-  }, [viewer]);
-
-  return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
-      {/* 3D Canvas */}
-      <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
-
-      {/* Glassmorphic Sidebar Drawer */}
-      <PotreeSidebar
-        viewer={viewer}
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        onOpenProfile={() => setProfileOpen(true)}
-      />
-
-      {/* Floating Action Toolbar */}
-      <FloatingToolbar
-        viewer={viewer}
-        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
-      />
-
-      {/* 3D Cross-Section Profile Viewer with Point Inspector */}
-      <ProfileViewer
-        viewer={viewer}
-        isOpen={profileOpen}
-        onClose={() => setProfileOpen(false)}
-      />
-    </div>
-  );
-};
-```
-
----
-
-### 2. Full WebGL Viewer (`potree`)
-
-For vanilla JavaScript or standard single-page applications:
-
-```javascript
-import { Viewer, loadPointCloud } from 'potree';
-import 'potree/css';
-
-const container = document.getElementById('potree_render_area');
-const viewer = new Viewer(container);
-
-viewer.setEDLEnabled(true);
-viewer.setFOV(60);
+const container = document.getElementById('viewer');
+const viewer = new Viewer(container);          // adds the .potree_container scope class
 viewer.setPointBudget(2_000_000);
-viewer.setBackground('gradient'); // 'gradient' | 'black' | 'white' | 'skybox'
+viewer.setFOV(60);
+viewer.setEDLEnabled(true);
+viewer.setBackground('gradient');
 
-loadPointCloud('https://example.com/pointclouds/metadata.json').then((res) => {
-  viewer.scene.addPointCloud(res.pointcloud);
-  viewer.fitToScreen();
-});
+const { pointcloud } = await loadPointCloud('/pointclouds/lion/cloud.js', 'lion');
+viewer.scene.addPointCloud(pointcloud);
+viewer.fitToScreen();
+
+// later
+viewer.destroy();
 ```
 
----
+`Viewer` supports `setBackground`, `setPointBudget`, `setEDLEnabled`, `setFOV`, `fitToScreen`,
+`loadPointCloud`, `setCesiumViewer`, `destroy`, plus the scene/tool APIs used by the React suite.
 
-### 3. Headless Zero-DOM Core Engine (`potree/core`)
+### Headless core (custom three.js pipeline)
 
-If you are developing a custom Three.js app, WebGPU engine, or React Three Fiber (R3F) application, import only the core streaming octree without any DOM or CSS baggage:
-
-```javascript
+```js
 import * as THREE from 'three';
-import { loadPointCloud, updatePointClouds } from 'potree/core';
+import { loadPointCloud, updatePointClouds } from 'potree2/core';
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 10000);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 10000);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 document.body.appendChild(renderer.domElement);
 
 const pointclouds = [];
+const { pointcloud } = await loadPointCloud('/data/cloud.js');
+scene.add(pointcloud);
+pointclouds.push(pointcloud);
 
-loadPointCloud('https://example.com/pointclouds/metadata.json').then((res) => {
-  scene.add(res.pointcloud);
-  pointclouds.push(res.pointcloud);
-});
-
-function animate() {
-  requestAnimationFrame(animate);
-
-  // Dynamic LOD streaming & node culling
+renderer.setAnimationLoop(() => {
   updatePointClouds(pointclouds, camera, renderer);
-
   renderer.render(scene, camera);
+});
+```
+
+### React 19
+
+```tsx
+import { StrictMode, useRef } from 'react';
+import { usePotree, PotreeSidebar, FloatingToolbar } from 'potree2/react';
+import 'potree2/css';
+
+export function App() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { viewer, isReady, destroy } = usePotree(containerRef, {
+    pointcloudUrl: '/data/cloud.js',
+    pointcloudName: 'site',
+  });
+
+  return (
+    <div style={{ position: 'relative', width: '100vw', height: '100vh' }}>
+      <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+      {isReady && <PotreeSidebar viewer={viewer} />}
+      {isReady && <FloatingToolbar viewer={viewer} />}
+    </div>
+  );
 }
-animate();
 ```
 
----
+`usePotree` creates exactly one `Viewer` per mounted container, is Strict-Mode safe, cancels the
+in-flight point-cloud load on URL change/unmount, and exposes a stable `destroy()`. Option
+changes do not recreate the viewer. `PotreeViewer` is a convenience wrapper with its own
+container and optional toolbar.
 
-### 4. Cesium Geospatial Integration (`potree/cesium`)
+### Cesium
 
-Potree 2.0 features zero-jitter Cesium camera synchronization using UTM/EPSG projected coordinates:
+Cesium is injected explicitly; the integration never reads `window.Cesium`.
 
-```typescript
-import { CesiumControls, CesiumPotreeOverlay } from 'potree/cesium';
+```ts
+import { CesiumControls, CesiumPotreeOverlay } from 'potree2/cesium';
 import * as Cesium from 'cesium';
+import proj4 from 'proj4';
 
-// In React:
-<CesiumPotreeOverlay
-  cesiumViewer={cesiumViewer}
-  projection="+proj=utm +zone=48 +datum=WGS84 +units=m +no_defs"
-  pointCloudUrls={['https://your-server.com/pointclouds/metadata.json']}
-/>
+const projection = {
+  toMap:   { forward: ([x, y]) => proj4('EPSG:32632', 'WGS84', [x, y]) },
+  toScene: { forward: ([lon, lat]) => proj4('WGS84', 'EPSG:32632', [lon, lat]) },
+};
+
+viewer.setCesiumViewer(cesiumViewer, projection, Cesium, {
+  // Optional explicit overrides; nothing is inferred or hardcoded.
+  // sceneCRS: 'EPSG:32632', utmZone: 32, datum: 'WGS84', south: false
+});
 ```
 
----
+`CesiumControls` synchronizes the Cesium camera into the projected scene space and back. It does
+not convert ellipsoidal heights to a local vertical datum; supply a projection that already
+represents your height reference.
 
-## React 19 UI Components
+## Workers and assets
 
-| Component | Description |
+Loaders use a named worker registry. The package build emits worker assets and registers
+module-worker factories for point-cloud decoders, EPT (binary/LASzip/zstd), LAS/LAZ and DEM
+workers. In bundlers that support `new Worker(new URL(...), { type: 'module' })` (Vite,
+Webpack 5, Next.js client build) this works without copying files.
+
+```js
+import { workerPool, runtime } from 'potree2/core';
+
+// Strict CSP that forbids Blob workers, or a custom asset host:
+workerPool.setWorkerUrl('DecoderWorker', new URL('./my-decoder-worker.js', import.meta.url));
+workerPool.setWorkerUrl('EptZstandardDecoderWorker', '/static/potree/workers/EptZstandardDecoderWorker.js');
+
+// Resources (icons, skybox, textures) shipped with the package:
+runtime.setResourcePath('/static/potree/resources');
+```
+
+When a worker is unavailable, the pool throws `WorkerUnavailableError` with the registered names
+instead of silently requesting a page-relative 404. The built-in Blob fallback exists only for
+the two octree decoders; configure explicit URLs for strict-CSP environments or for EPT/LAS
+workers.
+
+GeoPackage support is an optional, injected integration and is not part of the default module
+graph. Install `@ngageoint/geopackage`/`sql.js` yourself and register them:
+
+```js
+import { setGeoPackageModule } from 'potree2/core';
+import * as gpkg from '@ngageoint/geopackage';
+import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+setGeoPackageModule(gpkg, sqlWasmUrl);
+```
+
+`GeoPackageLoader.loadBuffer()` throws an actionable error until this is called. Shapefile
+loading uses the `shapefile` dependency through the normal module graph.
+
+## Supported formats
+
+| Format | Entry | Status |
+| :--- | :--- | :--- |
+| Potree 2.0 octree | `metadata.json` | supported (LOD streaming); browser-tested against the public `potree.org/pointclouds/lion` dataset, including non-root LOD nodes |
+| Potree 1.x octree | `cloud.js` | supported (legacy attributes converted) |
+| COPC | `*.copc.laz` | supported (HTTP Range) |
+| EPT binary | `ept.json` | supported |
+| EPT LAZ | `ept.json` + `.laz` | supported (LASzip worker) |
+| EPT zstandard | `ept.json` + `.zst` | supported (zstd worker) |
+| Potree LAS/LAZ node files | `cloud.js` + `data/*.las|*.laz` | supported node decoding |
+| Standalone LAS/LAZ files | `LASFile`, `LASDecoder` from `potree2/core` | decoding primitives (LAS 1.0-1.2 formats 0-3, plus LAZ node files); formats 9-10 are rejected |
+
+Format detection in `loadPointCloud()` is URL-based (`metadata.json`, `cloud.js`, `ept.json`,
+`.copc.laz`). Relative URLs resolve against the document. HTTP Range and CORS must be enabled by
+the dataset server for COPC.
+
+## Exporters
+
+```ts
+import { Exporters } from 'potree2/core';
+import proj4 from 'proj4';
+
+// RFC 7946 GeoJSON requires WGS84 lon/lat; projected coordinates need a transform.
+const transform = Exporters.createGeoJSONTransform(proj4, { from: 'EPSG:32632' });
+const geojson = Exporters.toGeoJSON(measurements, { transform, sourceCrs: 'EPSG:32632' });
+
+const csv = Exporters.toCSV(points, { delimiter: ',' });
+const dxf2d = Exporters.toDXF(measurements, { mode: '2d' });
+const dxf3d = Exporters.toDXF(points, { mode: '3d' });
+const las = Exporters.toLAS(points, { scale: 0.001, offset: { x: 0, y: 0, z: 0 } });
+```
+
+GeoJSON output is rejected for projected input when neither `transform` nor `geographic: true`
+is supplied, instead of emitting invalid coordinates. DXF/CSV/LAS preserve the units and
+scale/offset you pass; no implicit unit conversion is performed.
+
+## SSR / Next.js
+
+- `potree2/core` can be imported during SSR.
+- `potree2/react` / `potree2/cesium` must be client-only:
+
+```tsx
+'use client';
+import dynamic from 'next/dynamic';
+const PotreeViewer = dynamic(() => import('potree2/react').then((m) => m.PotreeViewer), { ssr: false });
+```
+
+- Import `potree2/css` from a client entry or layout. The compiled CSS is scoped to
+  `.potree_container`; set `data-theme` on that container, not on `<html>`, for light/dark mode.
+
+## Migration from legacy Potree
+
+| Legacy | Potree 2.0 |
 | :--- | :--- |
-| **`<PotreeSidebar />`** | Comprehensive glassmorphic sidebar featuring Display Settings (EDL, Point Budget, FOV), Tools, Classification Filter, and Scene Hierarchy. |
-| **`<ProfileViewer />`** | 2D/3D Cross-section profile viewer with line rotation, step advancement, export actions, and **Point Inspector Card** with 1-click coordinate copy. |
-| **`<PointCloudPropertyPanel />`** | Real-time material controls for point size, shape (Square, Circle, Paraboloid), sizing type (Fixed, Adaptive), attribute coloring (RGB, Elevation, Intensity, Classification, GPS Time), and scientific gradients. |
-| **`<SelectedObjectInspector />`** | Interactive property panel for measurements (length, area, angle, coordinates), volumes ($m^3$), and annotations. |
-| **`<MeasurementPanel />`** | Measurement tools for Distance, Height, Angle, Area, and Volume. |
-| **`<ClassificationFilterPanel />`** | Visual toggles and color scheme filters for ASPRS point classifications (Ground, Low/Med/High Veg, Buildings, Wires, Transmission Towers, Water). |
-| **`<CesiumPotreeOverlay />`** | Overlay container synchronization between Cesium terrain and Potree 3D point cloud layers. |
+| `<script src="potree.js">`, `window.Potree` | `import { Viewer } from 'potree2'` |
+| global `THREE` | `import * as THREE from 'three'` (peer) |
+| jQuery UI panels | React suite (`potree2/react`) or the imperative viewer |
+| copy `resources/` next to the script | resources ship in the package; set `runtime.setResourcePath()` if your bundler does not expose them |
+| `Potree.loadPointCloud(url, name, cb)` | `await loadPointCloud(url, name)` or `viewer.loadPointCloud(...)` |
+| `viewer.profileWindow.exportDXF()` | `Exporters.toDXF()` / `ProfileWindow` created by the viewer |
 
----
+## Known limitations
 
-## Supported Formats
+- **No WebGPU pipeline.** Rendering is WebGL 2 only.
+- **No vertical-datum conversion.** Heights are whatever the projection returns; ellipsoidal
+  and orthometric heights are not interchangeable.
+- **No streaming high-level API for standalone `.las`/`.laz` files.** Decoding primitives and
+  Potree node files are supported; a single-file viewer loader is not implemented. The LAZ
+  worker rejects LAS 1.4 point formats 9-10 (laz-perf limit); formats 0-3 and 6-8 are decoded
+  by the appropriate node/EPT/COPC paths.
+- **Potree 2.0 browser coverage uses a remote public dataset.** The browser matrix streams
+  `https://potree.org/pointclouds/lion/metadata.json` through a local proxy and asserts rendered
+  pixels plus a non-root LOD node. There is no checked-in 2.0 fixture, so those tests require
+  network access; offline CI must supply a mirror via the same `/potree-lion` proxy contract.
+- **Cesium is optional and injected.** `potree2/cesium` does not bundle Cesium and does not
+  look up a global.
+- **Bundle size.** The `core` entry exports the full engine; use a tree-shaking bundler and
+  import only the entry you need. Local benchmark numbers are recorded in the release report,
+  not in this README.
+- **Performance parity with the legacy branch has not been benchmarked** on identical hardware
+  and datasets in this repository. Do not assume identical frame times.
+- WebGL context loss, driver limits and very large datasets depend on the browser/GPU; the
+  viewer reports failures through `postMessage`/console rather than hiding them.
 
-Potree 2.0 automatically identifies and streams the following point cloud formats:
-* **Potree 2.0 Octree** (`metadata.json`) – Multi-resolution chunked octree with zero-latency LOD.
-* **Potree 1.x Legacy** (`cloud.js`) – Backward-compatible with older converted archives.
-* **COPC** (`.copc.laz`) – Cloud Optimized Point Cloud directly from S3/HTTP range requests.
-* **Entwine Point Tile (EPT)** (`ept.json`) – Multi-resolution entwine streaming.
-* **LAS / LAZ** (`.las`, `.laz`) – Raw client-side binary parsing and streaming via WebAssembly / embedded worker decoders.
-
----
-
-## Export Capabilities
-
-Direct client-side, zero-jQuery data exporters:
-* **DXF (AutoCAD 2D / 3D Profile)**: `viewer.profileWindow.exportDXF(is2D)`
-* **GeoJSON (GIS Features)**: `GeoJSONExporter.toString(measurements)`
-* **CSV (Spreadsheet Coordinates)**: `viewer.profileWindow.exportCSV()`
-* **LAS (Extracted Point Cloud Subset)**: `viewer.profileWindow.exportLAS()`
-
----
-
-## Development & Building
-
-Clone the repository and install dependencies:
+## Development
 
 ```bash
-git clone https://github.com/hungtx2001/potree.git
-cd potree
-npm install
-```
-
-### Local Development Server
-
-Run Vite with Hot Module Replacement (HMR):
-
-```bash
-npm run dev
-```
-
-### Type Checking
-
-Validate TypeScript typings without emitting files:
-
-```bash
+npm ci
 npm run typecheck
+npm test                 # unit tests (vitest)
+npm run build            # ESM + CJS + .d.ts/.d.cts + scoped CSS
+npm run test:browser     # Playwright + real datasets (WebGL2 via SwiftShader)
+npm run package:validate # publint + are-the-types-wrong
+node scripts/verify-package.mjs  # npm pack + external consumer projects
 ```
 
-### Production Build
+Package layout: `dist/{potree,core,react,cesium}.{js,cjs}` plus chunk/worker assets, `dist/*.d.ts`
+and `dist/*.d.cts`, `dist/potree.css`, and `resources/`.
 
-Compile optimized production bundles with type definitions:
+## License and credits
 
-```bash
-npm run build
-```
-
-Bundle outputs:
-* `dist/potree.js` & `dist/potree.cjs`: Full viewer engine.
-* `dist/core.js` & `dist/core.cjs`: Lightweight headless engine.
-* `dist/react.js` & `dist/react.cjs`: Declarative React 19 UI suite.
-* `dist/potree.css`: Scoped modern stylesheet.
-* `dist/types/`: Complete TypeScript declaration files.
-
----
-
-## License & Credits
-
-* **Potree** was originally created by **Markus Schütz** at TU Wien ([Scanopy Project](https://www.cg.tuwien.ac.at/research/projects/Scanopy/)).
-* Built on top of **Three.js** by [Mr.doob](https://github.com/mrdoob/three.js).
-* Modernized by **Antigravity** & the **EVN/Open Source Community** under the **BSD-2-Clause License**.
+Potree was created by Markus Schütz at TU Wien (Scanopy project) and is distributed under the
+BSD-2-Clause license. Potree 2.0 modernization and WebODM-related fixes are derived from the
+`hungtx2001/potree` project and its `feature/webodm-sync` branch. Three.js is by Mr.doob and
+contributors. See `LICENSE` and `resources/LICENSE`.

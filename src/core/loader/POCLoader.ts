@@ -3,6 +3,7 @@ import { PointCloudOctreeGeometry, PointCloudOctreeGeometryNode } from '../octre
 import { Version } from '../utils/Version.js';
 import { XHRFactory } from '../utils/XHRFactory.js';
 import { BinaryLoader } from './BinaryLoader.js';
+import { LasLazLoader, lasLazAttributes } from './LasLazLoader.js';
 import { Utils } from '../utils/Utils.js';
 import { PointAttribute, PointAttributes, PointAttributeTypes, PointAttributeType } from './PointAttributes.js';
 import { markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
@@ -136,8 +137,13 @@ export class POCLoader {
 				pco.tightBoundingSphere = tightBoundingBox.getBoundingSphere(new THREE.Sphere());
 				pco.offset = offset;
 
-				pco.loader = new BinaryLoader(fMno.version, boundingBox, fMno.scale);
-				pco.pointAttributes = parseAttributes(fMno);
+				if (fMno.pointAttributes === 'LAS' || fMno.pointAttributes === 'LAZ') {
+					pco.loader = new LasLazLoader(version, fMno.pointAttributes === 'LAS' ? 'las' : 'laz');
+					pco.pointAttributes = lasLazAttributes();
+				} else {
+					pco.loader = new BinaryLoader(fMno.version, boundingBox, fMno.scale);
+					pco.pointAttributes = parseAttributes(fMno);
+				}
 
 				const nodes: { [key: string]: PointCloudOctreeGeometryNode } = {};
 

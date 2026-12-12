@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Version } from '../utils/Version.js';
 import { XHRFactory } from '../utils/XHRFactory.js';
 import { workerPool, runtime } from '../runtime/runtime.js';
+import { failNodeLoading } from './loadError.js';
+import { PointAttribute, PointAttributes, PointAttributeTypes } from './PointAttributes.js';
 
 export interface LASPoint {
 	position: [number, number, number];
@@ -147,58 +149,123 @@ export class LASLoader {
 	}
 }
 
+interface LazResponse {
+	status?: number;
+	type?: string;
+	details?: unknown;
+	header?: LASHeader;
+	buffer?: ArrayBuffer;
+	count?: number;
+	hasMoreData?: boolean;
+}
+
+interface PendingRequest {
+	resolve: (value: LazResponse) => void;
+	reject: (error: Error) => void;
+}
+
+const LAZ_WORKER = 'LASLAZWorker';
+
 export class LAZLoader {
 	arraybuffer: ArrayBuffer;
 	ww: Worker | null = null;
-	nextCB: ((data: any) => void) | null = null;
+	private pending: PendingRequest[] = [];
 
 	constructor(arraybuffer: ArrayBuffer) {
 		this.arraybuffer = arraybuffer;
 	}
 
-	dorr(req: any): Promise<any> {
-		if (!this.ww) {
-			this.ww = workerPool.getWorker('workers/LASLAZWorker.js');
-			this.ww.onmessage = (e: MessageEvent) => {
-				if (this.nextCB !== null) {
-					const cb = this.nextCB;
-					this.nextCB = null;
-					cb(e.data);
-				}
-			};
+	private failAll(error: Error): void {
+		const pending = this.pending;
+		this.pending = [];
+		for (const request of pending) request.reject(error);
+	}
+
+	private handleMessage(data: LazResponse): void {
+		const request = this.pending.shift();
+		if (!request) return;
+		if (data?.status === 1) {
+			request.resolve(data);
+		} else {
+			const error = new Error(String(data?.details ?? 'LAZ worker request failed'));
+			request.reject(error);
+			this.failAll(error);
+			this.discardWorker();
 		}
-		return new Promise((resolve) => {
-			this.nextCB = resolve;
-			this.ww!.postMessage(req);
-		});
+	}
+
+	private handleError(error: Error): void {
+		this.failAll(error);
+		this.discardWorker();
+	}
+
+	private discardWorker(): void {
+		if (this.ww) {
+			workerPool.discardWorker(LAZ_WORKER, this.ww);
+			this.ww = null;
+		}
+	}
+
+	private ensureWorker(): Worker {
+		if (this.ww) return this.ww;
+
+		const worker = workerPool.getWorker(LAZ_WORKER);
+		worker.onmessage = (e: MessageEvent) => this.handleMessage(e.data);
+		worker.onerror = (event: ErrorEvent) => {
+			this.handleError(event.error ?? new Error(event.message || 'LASLAZWorker failed'));
+		};
+		this.ww = worker;
+		return worker;
+	}
+
+	/** One request in flight at a time; the queue keeps worker reuse race-free. */
+	private request(req: Record<string, unknown>, transfer: Transferable[] = []): Promise<LazResponse> {
+		let worker: Worker;
+		try {
+			worker = this.ensureWorker();
+		} catch (error) {
+			return Promise.reject(error);
+		}
+
+		const { promise, resolve, reject } = Promise.withResolvers<LazResponse>();
+		this.pending.push({ resolve, reject });
+		try {
+			worker.postMessage(req, transfer);
+		} catch (error) {
+			this.pending.pop();
+			reject(error instanceof Error ? error : new Error(String(error)));
+		}
+		return promise;
 	}
 
 	async open(): Promise<boolean> {
-		const r = await this.dorr({ type: 'open', arraybuffer: this.arraybuffer });
+		const r = await this.request({ type: 'open', arraybuffer: this.arraybuffer }, [this.arraybuffer]);
 		if (r.status !== 1) throw new Error('Failed to open file');
 		return true;
 	}
 
 	async getHeader(): Promise<LASHeader> {
-		const r = await this.dorr({ type: 'header' });
-		if (r.status !== 1) throw new Error('Failed to get header');
+		const r = await this.request({ type: 'header' });
+		if (r.status !== 1 || !r.header) throw new Error('Failed to get header');
 		return r.header;
 	}
 
-	async readData(count: number, offset?: number, skip?: number): Promise<{ buffer: ArrayBuffer; count: number; hasMoreData: boolean }> {
-		const r = await this.dorr({ type: 'read', count, offset, skip });
-		if (r.status !== 1) throw new Error('Failed to read data');
+	async readData(count: number, _offset?: number, skip?: number): Promise<{ buffer: ArrayBuffer; count: number; hasMoreData: boolean }> {
+		const r = await this.request({ type: 'read', count, skip });
+		if (r.status !== 1 || !(r.buffer instanceof ArrayBuffer)) throw new Error('Failed to read data');
 		return {
 			buffer: r.buffer,
-			count: r.count,
-			hasMoreData: r.hasMoreData
+			count: r.count ?? 0,
+			hasMoreData: r.hasMoreData === true
 		};
 	}
 
 	async close(): Promise<boolean> {
-		const r = await this.dorr({ type: 'close' });
+		const r = await this.request({ type: 'close' });
 		if (this.ww) {
-			workerPool.returnWorker('workers/LASLAZWorker.js', this.ww);
+			this.ww.onmessage = null;
+			this.ww.onerror = null;
+			workerPool.returnWorker(LAZ_WORKER, this.ww);
 			this.ww = null;
 		}
 		if (r.status !== 1) throw new Error('Failed to close file');
@@ -218,12 +285,17 @@ export class LASFile {
 		this.arraybuffer = arraybuffer;
 		this.determineVersion();
 		if (this.version > 12) {
-			throw new Error('Only file versions <= 1.2 are supported at this time');
+			throw new Error(
+				`LAS ${this.versionAsString} is not supported by LASFile; only LAS <= 1.2 is supported. ` +
+				'LAS 1.4 point formats 6-8 are decoded by the EPT/COPC path (EptLaszipDecoderWorker).',
+			);
 		}
 
 		this.determineFormat();
 		if (pointFormatReaders[this.formatId] === undefined) {
-			throw new Error('The point format ID is not supported');
+			throw new Error(
+				`LAS point format ${this.formatId} is not supported; LASFile supports formats 0-3 (LAS <= 1.2).`,
+			);
 		}
 
 		this.loader = this.isCompressed ? new LAZLoader(this.arraybuffer) : new LASLoader(this.arraybuffer);
@@ -266,6 +338,7 @@ export class LASFile {
 export class LASDecoder {
 	arrayb: ArrayBuffer;
 	decoder: (dv: DataView) => LASPoint;
+	pointFormatID: number;
 	pointsCount: number;
 	pointSize: number;
 	scale: [number, number, number];
@@ -285,6 +358,7 @@ export class LASDecoder {
 	) {
 		this.arrayb = buffer;
 		this.decoder = pointFormatReaders[pointFormatID] || pointFormatReaders[0];
+		this.pointFormatID = pointFormatID;
 		this.pointsCount = pointsCount;
 		this.pointSize = pointSize;
 		this.scale = scale;
@@ -302,6 +376,20 @@ export class LASDecoder {
 	}
 }
 
+const LAS_DECODER_WORKER = 'LASDecoderWorker';
+
+/** Raw point-record slice passed from LasLazLoader.parse() to the decoder worker. */
+export interface LasBatchBuffer {
+	buffer: ArrayBuffer;
+	pointsCount: number;
+	pointSize: number;
+	pointFormatID: number;
+	scale: [number, number, number];
+	offset: [number, number, number];
+	mins: [number, number, number];
+	maxs: [number, number, number];
+}
+
 export class LasLazBatcher {
 	node: any;
 
@@ -309,13 +397,35 @@ export class LasLazBatcher {
 		this.node = node;
 	}
 
-	push(lasBuffer: any): void {
-		const workerPath = runtime.scriptPath + '/workers/LASDecoderWorker.js';
-		const worker = workerPool.getWorker(workerPath);
+	push(lasBuffer: LasBatchBuffer | LASDecoder): void {
+		const sourceBuffer = 'buffer' in lasBuffer ? lasBuffer.buffer : lasBuffer.arrayb;
+		if (!(sourceBuffer instanceof ArrayBuffer)) {
+			failNodeLoading(this.node, new Error('LasLazBatcher: point buffer is missing'));
+			return;
+		}
+
+		let worker: Worker;
+		try {
+			worker = workerPool.getWorker(LAS_DECODER_WORKER);
+		} catch (error) {
+			failNodeLoading(this.node, error);
+			return;
+		}
 		const node = this.node;
 		const pointAttributes = node.pcoGeometry.pointAttributes;
 
+		worker.onerror = (event: ErrorEvent) => {
+			workerPool.discardWorker(LAS_DECODER_WORKER, worker);
+			failNodeLoading(node, event.error ?? new Error(event.message || 'LASDecoderWorker failed'));
+		};
+
 		worker.onmessage = (e: MessageEvent) => {
+			if (e.data?.error) {
+				workerPool.discardWorker(LAS_DECODER_WORKER, worker);
+				failNodeLoading(node, new Error(String(e.data.error)));
+				return;
+			}
+
 			const geometry = new THREE.BufferGeometry();
 			const numPoints = lasBuffer.pointsCount;
 
@@ -326,7 +436,7 @@ export class LasLazBatcher {
 			const returnNumbers = new Uint8Array(e.data.returnNumber);
 			const numberOfReturns = new Uint8Array(e.data.numberOfReturns);
 			const pointSourceIDs = new Uint16Array(e.data.pointSourceID);
-			const indices = new Uint8Array(e.data.indices);
+			const indices = new Uint32Array(e.data.indices);
 
 			geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 			geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4, true));
@@ -353,25 +463,26 @@ export class LasLazBatcher {
 
 			geometry.boundingBox = this.node.boundingBox;
 			this.node.tightBoundingBox = tightBoundingBox;
+			this.node.mean = new THREE.Vector3(...e.data.mean);
 
 			this.node.geometry = geometry;
 			this.node.numPoints = numPoints;
 			this.node.loaded = true;
 			this.node.loading = false;
-			runtime.numNodesLoading--;
-			this.node.pcoGeometry.numNodesLoading--;
+			runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
 
-			workerPool.returnWorker(workerPath, worker);
+			workerPool.returnWorker(LAS_DECODER_WORKER, worker);
 		};
 
 		const message = {
-			buffer: lasBuffer.buffer,
+			buffer: sourceBuffer,
 			numPoints: lasBuffer.pointsCount,
 			pointSize: lasBuffer.pointSize,
 			pointFormatID: lasBuffer.pointFormatID,
 			scale: lasBuffer.scale,
 			offset: lasBuffer.offset,
-			pointAttributes: pointAttributes
+			mins: lasBuffer.mins,
+			maxs: lasBuffer.maxs,
 		};
 
 		worker.postMessage(message, [message.buffer]);
@@ -380,13 +491,15 @@ export class LasLazBatcher {
 
 export class LasLazLoader {
 	version: Version;
+	extension: 'las' | 'laz';
 
-	constructor(version: string) {
+	constructor(version: string | Version, extension: 'las' | 'laz' = 'laz') {
 		if (typeof version === 'string') {
 			this.version = new Version(version);
 		} else {
 			this.version = version;
 		}
+		this.extension = extension;
 	}
 
 	static progressCB = (_progress: number) => {};
@@ -394,7 +507,10 @@ export class LasLazLoader {
 	load(node: any): void {
 		if (node.loaded) return;
 
-		const url = node.pcoGeometry.url + '/' + node.name;
+		let url = typeof node.getURL === 'function' ? node.getURL() : `${node.pcoGeometry.octreeDir}/${node.name}`;
+		if (this.version.equalOrHigher('1.4')) {
+			url += `.${this.extension}`;
+		}
 		const xhr = XHRFactory.createXMLHttpRequest();
 		xhr.open('GET', url, true);
 		xhr.responseType = 'arraybuffer';
@@ -404,14 +520,18 @@ export class LasLazLoader {
 			if (xhr.readyState === 4) {
 				if (xhr.status === 200 || xhr.status === 0) {
 					const buffer = xhr.response;
-					this.parse(node, buffer);
+					this.parse(node, buffer).catch((error) => failNodeLoading(node, error));
 				} else {
-					console.error(`Failed to load ${url}: ${xhr.status}`);
+					failNodeLoading(node, new Error(`Failed to load ${url}: HTTP ${xhr.status}`));
 				}
 			}
 		};
 
-		xhr.send(null);
+		try {
+			xhr.send(null);
+		} catch (error) {
+			failNodeLoading(node, error);
+		}
 	}
 
 	async parse(node: any, buffer: ArrayBuffer): Promise<void> {
@@ -429,18 +549,16 @@ export class LasLazLoader {
 		while (hasMoreData) {
 			const data = await lf.readData(1000 * 1000, 0, skip);
 
-			handler.push(
-				new LASDecoder(
-					data.buffer,
-					header.pointsFormatId,
-					header.pointsStructSize,
-					data.count,
-					header.scale,
-					header.offset,
-					header.mins,
-					header.maxs
-				)
-			);
+			handler.push({
+				buffer: data.buffer,
+				pointsCount: data.count,
+				pointSize: header.pointsStructSize,
+				pointFormatID: header.pointsFormatId,
+				scale: header.scale,
+				offset: header.offset,
+				mins: header.mins,
+				maxs: header.maxs,
+			});
 
 			totalRead += data.count;
 			LasLazLoader.progressCB(totalRead / totalToRead);
@@ -460,4 +578,18 @@ export class LasLazLoader {
 			throw e;
 		}
 	}
+}
+
+/** Point attribute set used by LAS/LAZ octree node files. */
+export function lasLazAttributes(): PointAttributes {
+	const attributes = new PointAttributes();
+	attributes.add(PointAttribute.POSITION_CARTESIAN);
+	attributes.add(new PointAttribute('rgba', PointAttributeTypes.DATA_TYPE_UINT8, 4));
+	attributes.add(new PointAttribute('intensity', PointAttributeTypes.DATA_TYPE_UINT16, 1));
+	attributes.add(new PointAttribute('classification', PointAttributeTypes.DATA_TYPE_UINT8, 1));
+	attributes.add(new PointAttribute('gps-time', PointAttributeTypes.DATA_TYPE_DOUBLE, 1));
+	attributes.add(new PointAttribute('number of returns', PointAttributeTypes.DATA_TYPE_UINT8, 1));
+	attributes.add(new PointAttribute('return number', PointAttributeTypes.DATA_TYPE_UINT8, 1));
+	attributes.add(new PointAttribute('source id', PointAttributeTypes.DATA_TYPE_UINT16, 1));
+	return attributes;
 }

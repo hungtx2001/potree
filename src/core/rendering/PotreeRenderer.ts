@@ -24,7 +24,6 @@ function paramThreeToGL(_gl: any, p: any): number {
 	if (p === THREE.UnsignedByteType) return _gl.UNSIGNED_BYTE;
 	if (p === (THREE as any).UnsignedShort4444Type) return _gl.UNSIGNED_SHORT_4_4_4_4;
 	if (p === (THREE as any).UnsignedShort5551Type) return _gl.UNSIGNED_SHORT_5_5_5_1;
-	if (p === (THREE as any).UnsignedShort565Type) return _gl.UNSIGNED_SHORT_5_6_5;
 
 	if (p === THREE.ByteType) return _gl.BYTE;
 	if (p === THREE.ShortType) return _gl.SHORT;
@@ -41,8 +40,6 @@ function paramThreeToGL(_gl: any, p: any): number {
 	if (p === (THREE as any).AlphaFormat) return _gl.ALPHA;
 	if (p === (THREE as any).RGBFormat) return _gl.RGB;
 	if (p === THREE.RGBAFormat) return _gl.RGBA;
-	if (p === (THREE as any).LuminanceFormat) return _gl.LUMINANCE;
-	if (p === (THREE as any).LuminanceAlphaFormat) return _gl.LUMINANCE_ALPHA;
 	if (p === THREE.DepthFormat) return _gl.DEPTH_COMPONENT;
 	if (p === THREE.DepthStencilFormat) return _gl.DEPTH_STENCIL;
 
@@ -696,8 +693,9 @@ export class Renderer {
 		let i = 0;
 		for (let node of nodes) {
 
-			if(runtime.debug.allowedNodes !== undefined){
-				if(!runtime.debug.allowedNodes.includes(node.name)){
+			const allowedNodes = runtime.debug.allowedNodes;
+			if (Array.isArray(allowedNodes)) {
+				if (!allowedNodes.includes(node.name)) {
 					continue;
 				}
 			}

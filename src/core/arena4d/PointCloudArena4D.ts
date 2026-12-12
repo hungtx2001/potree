@@ -362,7 +362,7 @@ export class PointCloudArena4D extends PointCloudTree {
 
 		renderer.setRenderTarget(pickState.renderTarget);
 		gl.clearColor(0, 0, 0, 0);
-		renderer.clearTarget(pickState.renderTarget, true, true, true);
+		renderer.clear(true, true, true);
 
 		const tmp = this.material;
 		this.material = pickMaterial;

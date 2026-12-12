@@ -47,9 +47,9 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 		const next = !isDarkMode;
 		setIsDarkMode(next);
 		const targetTheme = next ? 'dark' : 'light';
-		document.documentElement.setAttribute('data-theme', targetTheme);
-		const container = document.querySelector('.potree_container') || document.body;
-		container.setAttribute('data-theme', targetTheme);
+		// Only write inside the viewer's own container: never document/body.
+		const container = viewer?.renderArea?.closest?.('.potree_container') as HTMLElement | null;
+		container?.setAttribute('data-theme', targetTheme);
 	};
 
 	const toggleFullscreen = () => {

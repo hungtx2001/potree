@@ -3,6 +3,7 @@ import { Version } from '../utils/Version.js';
 import { XHRFactory } from '../utils/XHRFactory.js';
 import { workerPool, runtime } from '../runtime/runtime.js';
 import { markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
+import { failNodeLoading } from './loadError.js';
 
 export class BinaryLoader {
 	public version: Version;
@@ -42,9 +43,7 @@ export class BinaryLoader {
 				this.parse(node, buffer);
 			})
 			.catch(e => {
-				console.warn('Error loading point cloud node: ' + e);
-				node.loading = false;
-				runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+				failNodeLoading(node, e);
 				markVisibilityDirty();
 			});
 	}
@@ -57,26 +56,37 @@ export class BinaryLoader {
 			node.numPoints = numPoints;
 		}
 
-		const workerPath = 'BinaryDecoderWorker';
-		const worker = workerPool.getWorker(workerPath);
+		const workerName = 'BinaryDecoderWorker';
+		let worker: Worker;
+		try {
+			worker = workerPool.getWorker(workerName);
+		} catch (error) {
+			failNodeLoading(node, error);
+			markVisibilityDirty();
+			return;
+		}
 
-		worker.onerror = function (err: any) {
-			console.error('BinaryDecoderWorker error:', err);
-			workerPool.returnWorker(workerPath, worker);
-			node.loading = false;
-			runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+		worker.onerror = function (event: ErrorEvent) {
+			workerPool.discardWorker(workerName, worker);
+			failNodeLoading(node, event.error ?? new Error(event.message || 'BinaryDecoderWorker failed'));
 			markVisibilityDirty();
 		};
 
 		worker.onmessage = function (e: any) {
 			const data = e.data;
+			if (data?.error) {
+				workerPool.discardWorker(workerName, worker);
+				failNodeLoading(node, new Error(String(data.error)));
+				markVisibilityDirty();
+				return;
+			}
 			const buffers = data.attributeBuffers;
 			const tightBoundingBox = new THREE.Box3(
 				new THREE.Vector3().fromArray(data.tightBoundingBox.min),
 				new THREE.Vector3().fromArray(data.tightBoundingBox.max)
 			);
 
-			workerPool.returnWorker(workerPath, worker);
+			workerPool.returnWorker(workerName, worker);
 
 			const geometry = new THREE.BufferGeometry();
 
@@ -134,7 +144,7 @@ export class BinaryLoader {
 			node.loaded = true;
 			node.loading = false;
 			node.estimatedSpacing = data.estimatedSpacing;
-			runtime.numNodesLoading--;
+			runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
 			markVisibilityDirty();
 		};
 

@@ -45,6 +45,7 @@ export class PointCloudTreeNode extends EventDispatcher {
 export class PointCloudTree extends THREE.Object3D {
 	public root: any = null;
 	public isPointCloudTree: boolean = true;
+	public disposed: boolean = false;
 
 	constructor() {
 		super();
@@ -53,5 +54,14 @@ export class PointCloudTree extends THREE.Object3D {
 
 	public initialized(): boolean {
 		return this.root !== null;
+	}
+
+	/**
+	 * Releases every resource held by this tree. Subclasses override to release
+	 * GPU buffers, materials and pending requests.
+	 */
+	public dispose(): void {
+		this.disposed = true;
+		this.root = null;
 	}
 }

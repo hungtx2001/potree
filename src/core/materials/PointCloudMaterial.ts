@@ -31,7 +31,9 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 	public fog: boolean = false;
 	private _treeType: TreeType = TreeType.OCTREE;
 	private _useEDL: boolean = false;
-	public defines: Map<string, string> = new Map();
+	// three >= 0.186 types `RawShaderMaterial.defines` as `Record<string, unknown>`; keep it a plain
+	// record so the override stays assignable instead of a Map.
+	public defines: Record<string, string> = {};
 	public ranges: Map<string, [number, number]> = new Map();
 	private _activeAttributeName: string | null = null;
 	private _defaultIntensityRangeChanged: boolean = false;
@@ -66,20 +68,16 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 		this.fog = false;
 		this._treeType = treeType;
 		this._useEDL = false;
-		this.defines = new Map();
+		this.defines = {};
 		this.ranges = new Map();
 		this._activeAttributeName = null;
 		this._defaultIntensityRangeChanged = false;
 		this._defaultElevationRangeChanged = false;
 
-		{
-			const [width, height] = [256, 1];
-			const data = new Uint8Array(width * 4);
-			const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
-			texture.magFilter = THREE.NearestFilter;
-			texture.needsUpdate = true;
-			this.classificationTexture = texture;
-		}
+		// Start from the real ASPRS palette. A zero-filled LUT makes
+		// `getClassification().a == 0`, which the vertex shader treats as
+		// "culled", so every point would be invisible.
+		this.classificationTexture = ClassificationScheme.generateTexture(ClassificationScheme.DEFAULT);
 
 		this.uniforms = {
 			level: { value: 0.0 },
@@ -142,21 +140,18 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 
 		this.classification = (ClassificationScheme as any).DEFAULT || {};
 
-		this.defaultAttributeValues = {
+		// three types only the built-in color/uv defaults, but the shader also needs defaults for
+		// Potree's custom attributes. The cast is limited to this known-wider library type.
+		const defaultAttributeValues = {
 			normal: [0, 0, 0],
 			classification: [0, 0, 0],
 			indices: [0, 0, 0, 0],
-		};
+		} as unknown as typeof this.defaultAttributeValues;
+		this.defaultAttributeValues = defaultAttributeValues;
 
 		this.vertexShader = pointcloudVert;
 		this.fragmentShader = pointcloudFrag;
 		this.vertexColors = true;
-		this.extensions = {
-			derivatives: false,
-			fragDepth: true,
-			drawBuffers: false,
-			shaderTextureLOD: false,
-		};
 
 		Object.defineProperty(this, 'opacity', {
 			get: () => this.uniforms?.uOpacity?.value ?? 1.0,
@@ -177,10 +172,10 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 		this.updateShaderSource();
 	}
 
-	setDefine(key: string, value: any): void {
+	setDefine(key: string, value: string | null | undefined): void {
 		if (value !== undefined && value !== null) {
-			if (this.defines.get(key) !== value) {
-				this.defines.set(key, value);
+			if (this.defines[key] !== value) {
+				this.defines[key] = value;
 				this.updateShaderSource();
 			}
 		} else {
@@ -189,8 +184,8 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 	}
 
 	removeDefine(key: string): void {
-		if (this.defines.has(key)) {
-			this.defines.delete(key);
+		if (key in this.defines) {
+			delete this.defines[key];
 			this.updateShaderSource();
 		}
 	}
@@ -280,7 +275,7 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 			defines.push('#define weighted_splats');
 		}
 
-		for (const [, value] of this.defines) {
+		for (const value of Object.values(this.defines)) {
 			defines.push(value);
 		}
 
@@ -369,13 +364,21 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 
 	recomputeClassification(): void {
 		const classification = this.classification;
-		const data = this.classificationTexture.image.data;
+		const data = this.classificationTexture.image?.data;
+		if (!data) return;
 		const width = 256;
 		const black = [1, 1, 1, 1];
 		let valuesChanged = false;
 
+		const component = (color: unknown, index: number, fallback: number): number => {
+			if (Array.isArray(color)) return Number(color[index] ?? fallback);
+			const vector = color as { x?: number; y?: number; z?: number; w?: number } | undefined;
+			const value = index === 0 ? vector?.x : index === 1 ? vector?.y : index === 2 ? vector?.z : vector?.w;
+			return Number(value ?? fallback);
+		};
+
 		for (let i = 0; i < width; i++) {
-			let color: number[];
+			let color: unknown = black;
 			let visible = true;
 
 			if (classification[i]) {
@@ -387,14 +390,12 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 			} else if (classification.DEFAULT) {
 				color = classification.DEFAULT.color;
 				visible = classification.DEFAULT.visible;
-			} else {
-				color = black;
 			}
 
-			const r = Math.round(255 * color[0]);
-			const g = Math.round(255 * color[1]);
-			const b = Math.round(255 * color[2]);
-			const a = visible ? Math.round(255 * color[3]) : 0;
+			const r = Math.round(255 * component(color, 0, 1));
+			const g = Math.round(255 * component(color, 1, 1));
+			const b = Math.round(255 * component(color, 2, 1));
+			const a = visible ? Math.round(255 * component(color, 3, 1)) : 0;
 
 			if (data[4 * i + 0] !== r) { data[4 * i + 0] = r; valuesChanged = true; }
 			if (data[4 * i + 1] !== g) { data[4 * i + 1] = g; valuesChanged = true; }

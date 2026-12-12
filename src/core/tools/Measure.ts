@@ -232,6 +232,10 @@ export class Measure extends THREE.Object3D {
 
 	public sphereGeometry: THREE.SphereGeometry;
 	public color: THREE.Color = new THREE.Color(0xff0000);
+	// Normal of the plane fitted to the two-point perpendicular measurement (reference: Measure.normal).
+	public normal: THREE.Vector3 | null = null;
+	// Scene position the normal was computed at; the normal is reused until the first point moves.
+	public normalAt: THREE.Vector3 | null = null;
 
 	public spheres: THREE.Mesh[] = [];
 	public edges: Line2[] = [];
@@ -483,18 +487,65 @@ export class Measure extends THREE.Object3D {
 		this.update();
 	}
 
+	/**
+	 * Area of the measurement polygon.
+	 *
+	 * Reference: origin/feature/webodm-sync src/utils/Measure.js `getArea()`; it sums the signed
+	 * cross products of the triangle fan around the first point, so the result is the exact area of
+	 * the (possibly non-planar) 3D polygon, not its x/y projection.
+	 */
 	getArea(): number {
-		let area = 0;
-		let j = this.points.length - 1;
-
-		for (let i = 0; i < this.points.length; i++) {
-			const p1 = this.points[i].position;
-			const p2 = this.points[j].position;
-			area += (p2.x + p1.x) * (p1.y - p2.y);
-			j = i;
+		if (this.points.length < 3) {
+			return 0;
 		}
 
-		return Math.abs(area / 2);
+		let areaVectorX = 0;
+		let areaVectorY = 0;
+		let areaVectorZ = 0;
+
+		const P0 = this.points[0].position;
+		const n = this.points.length;
+
+		for (let i = 1; i < n; i++) {
+			const Pi = this.points[i].position;
+			const PiNext = this.points[(i + 1) % n].position;
+
+			const v0iX = Pi.x - P0.x;
+			const v0iY = Pi.y - P0.y;
+			const v0iZ = Pi.z - P0.z;
+
+			const v0iNextX = PiNext.x - P0.x;
+			const v0iNextY = PiNext.y - P0.y;
+			const v0iNextZ = PiNext.z - P0.z;
+
+			areaVectorX += (v0iY * v0iNextZ) - (v0iZ * v0iNextY);
+			areaVectorY += (v0iZ * v0iNextX) - (v0iX * v0iNextZ);
+			areaVectorZ += (v0iX * v0iNextY) - (v0iY * v0iNextX);
+		}
+
+		const magnitude = Math.sqrt(areaVectorX * areaVectorX + areaVectorY * areaVectorY + areaVectorZ * areaVectorZ);
+		return magnitude / 2;
+	}
+
+	/**
+	 * Perpendicular distance between the two measurement points and the fitted plane normal.
+	 *
+	 * Reference: origin/feature/webodm-sync src/utils/Measure.js `getPerpendicularDistance()`.
+	 */
+	getPerpendicularDistance(): number {
+		if (this.points.length < 2 || !this.normal) {
+			return 0;
+		}
+
+		return Math.abs(new THREE.Vector3().subVectors(this.points[1].position, this.points[0].position).dot(this.normal));
+	}
+
+	/**
+	 * Sets the fitted plane normal used by `getPerpendicularDistance` and marks its anchor point.
+	 */
+	setNormal(normal: THREE.Vector3): void {
+		this.normal = normal.clone().normalize();
+		this.normalAt = this.points.length > 0 ? this.points[0].position.clone() : null;
 	}
 
 	getTotalDistance(): number {
@@ -551,7 +602,11 @@ export class Measure extends THREE.Object3D {
 
 			const coordinateLabel = this.coordinateLabels[0];
 			if (coordinateLabel) {
-				const msg = position.toArray().map((p) => Utils.addCommas(p.toFixed(2))).join(' / ');
+				// Reference: Measure.update() formats with toFixed(3), scaling Z into the display unit.
+				const unitScale = (this.lengthUnit != null && this.lengthUnitDisplay != null)
+					? (this.lengthUnitDisplay.unitspermeter / this.lengthUnit.unitspermeter)
+					: 1;
+				const msg = `${Utils.addCommas(position.x.toFixed(3))} / ${Utils.addCommas(position.y.toFixed(3))} / ${Utils.addCommas((position.z * unitScale).toFixed(3))}`;
 				coordinateLabel.setText(msg);
 				coordinateLabel.visible = this.showCoordinates;
 			}
@@ -673,7 +728,8 @@ export class Measure extends THREE.Object3D {
 				const N = AC.clone().cross(AB).normalize();
 
 				const center = Utils.computeCircleCenter(A, B, C);
-				const radius = center.distanceTo(A);
+				let radius = center.distanceTo(A);
+				if (Number.isNaN(radius)) radius = 0;
 				const scale = radius / 20;
 
 				this.circleCenter.position.copy(center);

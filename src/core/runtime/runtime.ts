@@ -4,20 +4,35 @@ import { LRU } from './LRU.js';
 export const workerPool = new WorkerPool();
 export const lru = new LRU();
 
-let defaultScriptPath = '';
-if (typeof document !== 'undefined' && (document as any).currentScript && (document as any).currentScript.src) {
-	defaultScriptPath = new URL((document as any).currentScript.src + '/..').href;
-	if (defaultScriptPath.slice(-1) === '/') {
-		defaultScriptPath = defaultScriptPath.slice(0, -1);
-	}
-} else if (typeof import.meta !== 'undefined' && import.meta.url) {
-	try {
-		defaultScriptPath = new URL(import.meta.url + '/..').href;
-		if (defaultScriptPath.slice(-1) === '/') {
-			defaultScriptPath = defaultScriptPath.slice(0, -1);
-		}
-	} catch (_e) {}
+function trimTrailingSlash(url: string): string {
+	return url.endsWith('/') ? url.slice(0, -1) : url;
 }
+
+// Directory of this module in the built package: dist/ for dist/core.js.
+function moduleDirectory(url: string | undefined): string {
+	if (!url) return '';
+	try {
+		// Plain string slicing: bundlers must not treat this as an asset URL
+		// (Webpack/Next fail on `new URL(".", import.meta.url)`).
+		const clean = url.split('?')[0].split('#')[0];
+		return trimTrailingSlash(clean.slice(0, clean.lastIndexOf('/')));
+	} catch {
+		return '';
+	}
+}
+
+let defaultScriptPath = '';
+const currentScript = typeof document !== 'undefined' ? document.currentScript : null;
+if (currentScript && 'src' in currentScript && currentScript.src) {
+	defaultScriptPath = trimTrailingSlash(moduleDirectory(currentScript.src));
+} else if (typeof import.meta !== 'undefined' && import.meta.url) {
+	defaultScriptPath = moduleDirectory(import.meta.url);
+}
+
+// The tarball ships assets at `<package>/resources`, i.e. one level above
+// `dist/`. Bundlers that inline the module must call
+// `runtime.setResourcePath(...)` (documented in the package README).
+const defaultResourcePath = defaultScriptPath ? `${defaultScriptPath}/../resources` : '';
 
 export const version = {
 	major: 2,
@@ -35,7 +50,7 @@ export interface RuntimeConfig {
 	uploadBudgetMs: number;
 	pointLoadLimit: number;
 	framenumber: number;
-	debug: Record<string, any>;
+	debug: Record<string, unknown>;
 	scriptPath: string;
 	resourcePath: string;
 	setScriptPath: (p: string) => void;
@@ -59,32 +74,38 @@ export const runtime: RuntimeConfig = {
 	framenumber: 0,
 	debug: {},
 	scriptPath: defaultScriptPath,
-	resourcePath: defaultScriptPath ? `${defaultScriptPath}/resources` : '',
+	resourcePath: defaultResourcePath,
 	setScriptPath(p: string) {
-		this.scriptPath = p;
-		if (!this.resourcePath) {
-			this.resourcePath = `${p}/resources`;
-		}
+		this.scriptPath = trimTrailingSlash(p);
 	},
 	setResourcePath(p: string) {
-		this.resourcePath = p;
+		this.resourcePath = trimTrailingSlash(p);
 	},
 };
 
-// Register default module worker factories
+/**
+ * Worker registry. Loaders ask for logical names; each factory points at a
+ * worker module so Vite emits (and rewrites) the bundled worker asset. The
+ * `typeof Worker` guard keeps `potree/core` importable in Node; consumers can
+ * still override with setWorkerUrl/registerWorkerFactory at any time.
+ */
 if (typeof Worker !== 'undefined') {
-	try {
-		workerPool.registerWorkerFactory('DecoderWorker', () => {
-			return new Worker(new URL('../../workers/DecoderWorker.ts', import.meta.url), { type: 'module' });
-		});
-		workerPool.registerWorkerFactory('DecoderWorker_brotli', () => {
-			return new Worker(new URL('../../workers/DecoderWorker_brotli.ts', import.meta.url), { type: 'module' });
-		});
-		workerPool.registerWorkerFactory('BinaryDecoderWorker', () => {
-			return new Worker(new URL('../../workers/BinaryDecoderWorker.ts', import.meta.url), { type: 'module' });
-		});
-	} catch (_e) {
-		// Ignore if import.meta.url or Worker not supported
-	}
+	workerPool.registerWorkerFactory('DecoderWorker', () =>
+		new Worker(new URL('../../workers/DecoderWorker.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('DecoderWorker_brotli', () =>
+		new Worker(new URL('../../workers/DecoderWorker_brotli.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('BinaryDecoderWorker', () =>
+		new Worker(new URL('../../workers/BinaryDecoderWorker.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('EptBinaryDecoderWorker', () =>
+		new Worker(new URL('../../workers/EptBinaryDecoderWorker.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('EptLaszipDecoderWorker', () =>
+		new Worker(new URL('../../workers/EptLaszipDecoderWorker.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('EptZstandardDecoderWorker', () =>
+		new Worker(new URL('../../workers/EptZstandardDecoderWorker.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('LASDecoderWorker', () =>
+		new Worker(new URL('../../workers/LASDecoderWorker.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('LASLAZWorker', () =>
+		new Worker(new URL('../../workers/LASLAZWorker.ts', import.meta.url), { type: 'module' }));
+	workerPool.registerWorkerFactory('DEMWorker', () =>
+		new Worker(new URL('../../workers/DEMWorker.ts', import.meta.url), { type: 'module' }));
 }
-
