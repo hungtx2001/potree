@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Renderer } from '../../src/core/rendering/PotreeRenderer.js';
 
 function fakeGl() {
-	const counts = { buffers: 0, vao: 0, programs: 0, shaders: 0, deleted: { buffers: 0, vao: 0, programs: 0, shaders: 0 } };
+	const counts = { buffers: 0, vao: 0, programs: 0, shaders: 0, textures: 0, deleted: { buffers: 0, vao: 0, programs: 0, shaders: 0, textures: 0 } };
 	const gl: Record<string, unknown> = {
 		FLOAT: 0x1406,
 		UNSIGNED_BYTE: 0x1401,
@@ -21,13 +21,14 @@ function fakeGl() {
 		deleteProgram: () => { counts.deleted.programs++; },
 		createShader: () => ({ shader: ++counts.shaders }),
 		deleteShader: () => { counts.deleted.shaders++; },
+		deleteTexture: () => { counts.deleted.textures++; },
 		bindVertexArray: () => {},
 		bindBuffer: () => {},
 		bufferData: () => {},
 		vertexAttribPointer: () => {},
 		enableVertexAttribArray: () => {},
 	};
-	return { gl, counts };
+	return { gl: gl as any, counts };
 }
 
 function fakeGeometry() {
@@ -97,5 +98,39 @@ describe('Renderer GPU resource teardown', () => {
 		expect(counts.deleted.shaders).toBe(4);
 		expect(counts.deleted.buffers).toBe(2);
 		expect(renderer.shaders.has(material)).toBe(false);
+	});
+
+	it('deletes a replaced texture only after the last owner releases it', () => {
+		const { gl, counts } = fakeGl();
+		const renderer = new Renderer({ getContext: () => gl } as never);
+		const first = { id: {} };
+		const replacement = { id: {} };
+		renderer.textures.set(first, { id: 1 });
+		renderer.textures.set(replacement, { id: 2 });
+
+		const shared = { gradientTexture: first };
+		const borrower = { gradientTexture: first };
+		renderer.trackMaterialTextures(shared);
+		renderer.trackMaterialTextures(borrower);
+		renderer.releaseMaterial(shared);
+		expect(renderer.textures.has(first)).toBe(true);
+		expect(counts.deleted.textures).toBe(0);
+
+		renderer.releaseMaterial(borrower);
+		expect(renderer.textures.has(first)).toBe(false);
+		expect(counts.deleted.textures).toBe(1);
+
+		const owner = { gradientTexture: first };
+		renderer.textures.set(first, { id: 3 });
+		renderer.trackMaterialTextures(owner);
+		owner.gradientTexture = replacement;
+		renderer.trackMaterialTextures(owner);
+		expect(renderer.textures.has(first)).toBe(false);
+		expect(renderer.textures.has(replacement)).toBe(true);
+		expect(counts.deleted.textures).toBe(2);
+
+		renderer.releaseMaterial(owner);
+		expect(renderer.textures.has(replacement)).toBe(false);
+		expect(counts.deleted.textures).toBe(3);
 	});
 });

@@ -508,6 +508,9 @@ export class Renderer {
 	public textures: Map<any, any>;
 	/** Materials already wired to the renderer's cache eviction; no per-frame work. */
 	private _watchedMaterials = new WeakSet<object>();
+	/** GL texture ownership: a texture may be borrowed by several materials (HQSplat clones). */
+	private _textureOwners = new Map<any, Set<any>>();
+	private _materialTextures = new Map<any, Set<any>>();
 	public glTypeMapping: Map<any, any>;
 	public toggle: number = 0;
 
@@ -553,6 +556,58 @@ export class Renderer {
 		material.addEventListener?.('dispose', () => this.releaseMaterial(material));
 	}
 
+	private materialTextureSlots(material: any): Set<any> {
+		const slots = new Set<any>();
+		for (const texture of [
+			material?.visibleNodesTexture,
+			material?.gradientTexture,
+			material?.classificationTexture,
+			material?.matcapTexture,
+		]) {
+			if (texture) slots.add(texture);
+		}
+		return slots;
+	}
+
+	/** Record which material owns which texture slot; delete only after the last owner lets go. */
+	public trackMaterialTextures(material: any): void {
+		const previous = this._materialTextures.get(material) ?? new Set<any>();
+		const current = this.materialTextureSlots(material);
+
+		for (const texture of previous) {
+			if (current.has(texture)) continue;
+			this.releaseTextureOwner(material, texture);
+		}
+		for (const texture of current) {
+			if (previous.has(texture)) continue;
+			let owners = this._textureOwners.get(texture);
+			if (!owners) {
+				owners = new Set<any>();
+				this._textureOwners.set(texture, owners);
+			}
+			owners.add(material);
+		}
+		this._materialTextures.set(material, current);
+	}
+
+	private releaseTextureOwner(material: any, texture: any): void {
+		const owners = this._textureOwners.get(texture);
+		if (owners) {
+			owners.delete(material);
+			if (owners.size > 0) return;
+			this._textureOwners.delete(texture);
+		}
+
+		const webglTexture = this.textures.get(texture);
+		if (!webglTexture) return;
+		try {
+			if (webglTexture.id) this.gl.deleteTexture(webglTexture.id);
+		} catch {
+			// Context already lost.
+		}
+		this.textures.delete(texture);
+	}
+
 	public releaseMaterial(material: any): void {
 		const gl = this.gl;
 		const shader = this.shaders.get(material);
@@ -587,21 +642,10 @@ export class Renderer {
 			this.shaders.delete(material);
 		}
 
-		for (const texture of [
-			material?.visibleNodesTexture,
-			material?.gradientTexture,
-			material?.classificationTexture,
-			material?.matcapTexture,
-		]) {
-			const webglTexture = texture ? this.textures.get(texture) : null;
-			if (!webglTexture) continue;
-			try {
-				if (webglTexture.id) gl.deleteTexture(webglTexture.id);
-			} catch {
-				// Context already lost.
-			}
-			this.textures.delete(texture);
+		for (const texture of this._materialTextures.get(material) ?? []) {
+			this.releaseTextureOwner(material, texture);
 		}
+		this._materialTextures.delete(material);
 	}
 
 	createBuffer(geometry){
@@ -1123,8 +1167,9 @@ export class Renderer {
 		}
 
 		{ // UPDATE SHADER AND TEXTURES
+			this.watchMaterial(material);
+			this.trackMaterialTextures(material);
 			if (!this.shaders.has(material)) {
-				this.watchMaterial(material);
 				let [vs, fs] = [material.vertexShader, material.fragmentShader];
 				let shader = new Shader(gl, "pointcloud", vs, fs);
 

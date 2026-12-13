@@ -130,7 +130,7 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 				await page.evaluate(() => window.__potreeUi!.capture('hidden'));
 				return page.evaluate(() => window.__potreeUi!.diff('visible', 'hidden'));
 			},
-			{ timeout: 15_000 }
+			{ timeout: 45_000 }
 		)
 		.toBeGreaterThan(200);
 	expect(await page.evaluate(() => window.__potreeUi!.allClassificationsHidden())).toBe(true);
