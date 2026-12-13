@@ -81,7 +81,13 @@ export class InputHandler extends EventDispatcher {
 			const y = e.touches[0].pageY - rect.top;
 			this.mouse.set(x, y);
 
-			this.startDragging(null);
+			// A tool may already own the drag (for example VolumeTool starts one
+			// immediately); do not replace it or the object never receives drop.
+			if (this.drag) {
+				this.drag.mouse = 1;
+			} else {
+				this.startDragging(null);
+			}
 		}
 
 		for (const inputListener of this.getSortedListeners()) {
@@ -97,12 +103,20 @@ export class InputHandler extends EventDispatcher {
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchEnd');
 		e.preventDefault();
 
-		for (const inputListener of this.getSortedListeners()) {
-			inputListener.dispatchEvent({
+		if (this.drag?.object) {
+			this.drag.object.dispatchEvent({
 				type: 'drop',
 				drag: this.drag,
 				viewer: this.viewer,
 			});
+		} else {
+			for (const inputListener of this.getSortedListeners()) {
+				inputListener.dispatchEvent({
+					type: 'drop',
+					drag: this.drag,
+					viewer: this.viewer,
+				});
+			}
 		}
 
 		this.drag = null;

@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
+test.use({ hasTouch: true });
+
 interface Box {
 	x: number;
 	y: number;
@@ -311,6 +313,22 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 	await expect.poll(async () => (await sceneCounts()).volumes).toBe(volumesBefore + 1);
 	expect(await page.evaluate(() => window.__potreeUi!.removeVolumeByName('Box Volume'))).toBe(true);
 	await expect.poll(async () => (await sceneCounts()).volumes).toBe(volumesBefore);
+
+	// Touch placement: the tool-owned drag must survive touchstart and receive
+	// drop on touchend; otherwise Escape later removes the "completed" volume.
+	const touchVolumesBefore = (await sceneCounts()).volumes;
+	await startMeasurements('Volume measurement');
+	const touchCanvas = await canvasBox(page);
+	expect(touchCanvas).not.toBeNull();
+	await page.touchscreen.tap(
+		touchCanvas!.x + touchCanvas!.width * 0.55,
+		touchCanvas!.y + touchCanvas!.height * 0.45
+	);
+	await expect.poll(async () => (await sceneCounts()).volumes).toBe(touchVolumesBefore + 1);
+	await page.keyboard.press('Escape');
+	await expect.poll(async () => (await sceneCounts()).volumes).toBe(touchVolumesBefore + 1);
+	expect(await page.evaluate(() => window.__potreeUi!.removeVolumeByName('Box Volume'))).toBe(true);
+	await expect.poll(async () => (await sceneCounts()).volumes).toBe(touchVolumesBefore);
 
 	const pageConsoleErrors = await page.evaluate(() => window.__potreeUi!.consoleErrors);
 	expect(pageConsoleErrors, pageConsoleErrors.join('\n')).toEqual([]);
