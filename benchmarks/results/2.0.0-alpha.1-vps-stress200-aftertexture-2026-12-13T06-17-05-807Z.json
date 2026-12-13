@@ -1,0 +1,2064 @@
+{
+  "label": "vps-stress200-aftertexture",
+  "version": "2.0.0-alpha.1",
+  "dataset": "/pointclouds/lion_takanawa/cloud.js",
+  "startedAt": "2026-12-13T06:17:05.806Z",
+  "passed": true,
+  "errors": [],
+  "metrics": {
+    "viewerInitMs": 156.40000000596046,
+    "renderer": {
+      "webgl2": true,
+      "vendor": "Google Inc. (Google)",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "hardwareAccelerated": false,
+      "contextLost": false
+    },
+    "heapBeforeLoad": {
+      "usedHeapBytes": 14358967,
+      "totalHeapBytes": 24120023,
+      "heapLimitBytes": 4395630592
+    },
+    "loadMs": 1212,
+    "firstVisibleMs": 1150.199999988079,
+    "initialPoints": 3751,
+    "frames": {
+      "frames": 32,
+      "avgFps": 6.361955506103835,
+      "p1LowFps": 3.271180896431127,
+      "avgFrameMs": 157.18437499925494,
+      "p95FrameMs": 305.69999998807907,
+      "medianFrameMs": 150,
+      "maxFrameMs": 418.19999998807907
+    },
+    "heapAfterLoad": {
+      "usedHeapBytes": 26158198,
+      "totalHeapBytes": 36089366,
+      "heapLimitBytes": 4395630592
+    },
+    "visiblePoints": 272768,
+    "allocatedBytes": null,
+    "buffers": 167,
+    "renderCalls": 0,
+    "sceneMemory": {
+      "geometries": 1,
+      "textures": 1
+    },
+    "cycleHeaps": [
+      {
+        "index": 0,
+        "loadMs": 782.2000000178814,
+        "firstVisibleMs": 253.80000001192093,
+        "heap": {
+          "usedHeapBytes": 19161733,
+          "totalHeapBytes": 29317925,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 1,
+        "loadMs": 651.5999999940395,
+        "firstVisibleMs": 139.5,
+        "heap": {
+          "usedHeapBytes": 19369566,
+          "totalHeapBytes": 28710966,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 2,
+        "loadMs": 668,
+        "firstVisibleMs": 149.7999999821186,
+        "heap": {
+          "usedHeapBytes": 19390898,
+          "totalHeapBytes": 28710966,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 3,
+        "loadMs": 641,
+        "firstVisibleMs": 127.10000002384186,
+        "heap": {
+          "usedHeapBytes": 19313430,
+          "totalHeapBytes": 28555990,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 4,
+        "loadMs": 635,
+        "firstVisibleMs": 113.5,
+        "heap": {
+          "usedHeapBytes": 19314009,
+          "totalHeapBytes": 28531493,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 5,
+        "loadMs": 652.1999999880791,
+        "firstVisibleMs": 142.09999999403954,
+        "heap": {
+          "usedHeapBytes": 19639038,
+          "totalHeapBytes": 28826294,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 6,
+        "loadMs": 647.8000000119209,
+        "firstVisibleMs": 127,
+        "heap": {
+          "usedHeapBytes": 19339177,
+          "totalHeapBytes": 28793637,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 7,
+        "loadMs": 652.6999999880791,
+        "firstVisibleMs": 135.10000002384186,
+        "heap": {
+          "usedHeapBytes": 19751430,
+          "totalHeapBytes": 29096694,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 8,
+        "loadMs": 677.5,
+        "firstVisibleMs": 145.69999998807907,
+        "heap": {
+          "usedHeapBytes": 19718013,
+          "totalHeapBytes": 29045765,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 9,
+        "loadMs": 661.0999999940395,
+        "firstVisibleMs": 144.19999998807907,
+        "heap": {
+          "usedHeapBytes": 19636106,
+          "totalHeapBytes": 28973110,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 10,
+        "loadMs": 640.1999999880791,
+        "firstVisibleMs": 126.89999997615814,
+        "heap": {
+          "usedHeapBytes": 19482838,
+          "totalHeapBytes": 28793622,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 11,
+        "loadMs": 638.4000000059605,
+        "firstVisibleMs": 124.2999999821186,
+        "heap": {
+          "usedHeapBytes": 19506194,
+          "totalHeapBytes": 28793622,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 12,
+        "loadMs": 607.4000000059605,
+        "firstVisibleMs": 97.09999999403954,
+        "heap": {
+          "usedHeapBytes": 19735954,
+          "totalHeapBytes": 29007862,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 13,
+        "loadMs": 621,
+        "firstVisibleMs": 113.69999998807907,
+        "heap": {
+          "usedHeapBytes": 19715030,
+          "totalHeapBytes": 28973110,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 14,
+        "loadMs": 653.7999999821186,
+        "firstVisibleMs": 140.19999998807907,
+        "heap": {
+          "usedHeapBytes": 19725066,
+          "totalHeapBytes": 28973110,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 15,
+        "loadMs": 642.5999999940395,
+        "firstVisibleMs": 127.5,
+        "heap": {
+          "usedHeapBytes": 19750145,
+          "totalHeapBytes": 29235269,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 16,
+        "loadMs": 663.3000000119209,
+        "firstVisibleMs": 142.5,
+        "heap": {
+          "usedHeapBytes": 19748790,
+          "totalHeapBytes": 29235254,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 17,
+        "loadMs": 667.5999999940395,
+        "firstVisibleMs": 156,
+        "heap": {
+          "usedHeapBytes": 19748066,
+          "totalHeapBytes": 28973110,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 18,
+        "loadMs": 643.3999999761581,
+        "firstVisibleMs": 133,
+        "heap": {
+          "usedHeapBytes": 19791618,
+          "totalHeapBytes": 29270006,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 19,
+        "loadMs": 653,
+        "firstVisibleMs": 138.39999997615814,
+        "heap": {
+          "usedHeapBytes": 19767877,
+          "totalHeapBytes": 29235269,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 20,
+        "loadMs": 676.5999999940395,
+        "firstVisibleMs": 156.09999999403954,
+        "heap": {
+          "usedHeapBytes": 19601829,
+          "totalHeapBytes": 29080453,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 21,
+        "loadMs": 671.1000000238419,
+        "firstVisibleMs": 138.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19577529,
+          "totalHeapBytes": 29317925,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 22,
+        "loadMs": 652.8000000119209,
+        "firstVisibleMs": 145.7999999821186,
+        "heap": {
+          "usedHeapBytes": 19767417,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 23,
+        "loadMs": 680.1000000238419,
+        "firstVisibleMs": 145.5,
+        "heap": {
+          "usedHeapBytes": 19768209,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 24,
+        "loadMs": 665.5,
+        "firstVisibleMs": 149.40000000596046,
+        "heap": {
+          "usedHeapBytes": 19790132,
+          "totalHeapBytes": 29497428,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 25,
+        "loadMs": 638.0999999940395,
+        "firstVisibleMs": 125.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19805577,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 26,
+        "loadMs": 653.5,
+        "firstVisibleMs": 141.7000000178814,
+        "heap": {
+          "usedHeapBytes": 19807049,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 27,
+        "loadMs": 640.9000000059605,
+        "firstVisibleMs": 127.5,
+        "heap": {
+          "usedHeapBytes": 19828640,
+          "totalHeapBytes": 29497428,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 28,
+        "loadMs": 666.7000000178814,
+        "firstVisibleMs": 144.7000000178814,
+        "heap": {
+          "usedHeapBytes": 19827009,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 29,
+        "loadMs": 617.7999999821186,
+        "firstVisibleMs": 101.7000000178814,
+        "heap": {
+          "usedHeapBytes": 19843129,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 30,
+        "loadMs": 670.1999999880791,
+        "firstVisibleMs": 155.09999999403954,
+        "heap": {
+          "usedHeapBytes": 19665373,
+          "totalHeapBytes": 29317925,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 31,
+        "loadMs": 646.5999999940395,
+        "firstVisibleMs": 126.40000000596046,
+        "heap": {
+          "usedHeapBytes": 19678477,
+          "totalHeapBytes": 29101669,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 32,
+        "loadMs": 650.2999999821186,
+        "firstVisibleMs": 134.90000000596046,
+        "heap": {
+          "usedHeapBytes": 20083221,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 33,
+        "loadMs": 645.8000000119209,
+        "firstVisibleMs": 133.7999999821186,
+        "heap": {
+          "usedHeapBytes": 20100889,
+          "totalHeapBytes": 29497413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 34,
+        "loadMs": 630.4000000059605,
+        "firstVisibleMs": 121.69999998807907,
+        "heap": {
+          "usedHeapBytes": 20241761,
+          "totalHeapBytes": 29883141,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 35,
+        "loadMs": 646.5999999940395,
+        "firstVisibleMs": 139.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20243873,
+          "totalHeapBytes": 29883141,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 36,
+        "loadMs": 663.1000000238419,
+        "firstVisibleMs": 148.40000000596046,
+        "heap": {
+          "usedHeapBytes": 19914713,
+          "totalHeapBytes": 29580069,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 37,
+        "loadMs": 624.4000000059605,
+        "firstVisibleMs": 112.40000000596046,
+        "heap": {
+          "usedHeapBytes": 21035369,
+          "totalHeapBytes": 30625733,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 38,
+        "loadMs": 591.0999999940395,
+        "firstVisibleMs": 80.09999999403954,
+        "heap": {
+          "usedHeapBytes": 21159873,
+          "totalHeapBytes": 30738053,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 39,
+        "loadMs": 594,
+        "firstVisibleMs": 84.60000002384186,
+        "heap": {
+          "usedHeapBytes": 21167265,
+          "totalHeapBytes": 31000197,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 40,
+        "loadMs": 580.3000000119209,
+        "firstVisibleMs": 71.5,
+        "heap": {
+          "usedHeapBytes": 20887988,
+          "totalHeapBytes": 30724756,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 41,
+        "loadMs": 586.4000000059605,
+        "firstVisibleMs": 76.5,
+        "heap": {
+          "usedHeapBytes": 21189021,
+          "totalHeapBytes": 31000197,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 42,
+        "loadMs": 590.9000000059605,
+        "firstVisibleMs": 82.59999999403954,
+        "heap": {
+          "usedHeapBytes": 20887845,
+          "totalHeapBytes": 30724741,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 43,
+        "loadMs": 581.5999999940395,
+        "firstVisibleMs": 74.09999999403954,
+        "heap": {
+          "usedHeapBytes": 21089557,
+          "totalHeapBytes": 30911813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 44,
+        "loadMs": 586.7000000178814,
+        "firstVisibleMs": 75,
+        "heap": {
+          "usedHeapBytes": 20996493,
+          "totalHeapBytes": 31084805,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 45,
+        "loadMs": 591,
+        "firstVisibleMs": 81.89999997615814,
+        "heap": {
+          "usedHeapBytes": 21136284,
+          "totalHeapBytes": 31173972,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 46,
+        "loadMs": 598.1999999880791,
+        "firstVisibleMs": 89,
+        "heap": {
+          "usedHeapBytes": 21112580,
+          "totalHeapBytes": 31173972,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 47,
+        "loadMs": 598.5999999940395,
+        "firstVisibleMs": 92,
+        "heap": {
+          "usedHeapBytes": 20890309,
+          "totalHeapBytes": 30986885,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 48,
+        "loadMs": 648.9000000059605,
+        "firstVisibleMs": 130.2000000178814,
+        "heap": {
+          "usedHeapBytes": 21088901,
+          "totalHeapBytes": 31173957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 49,
+        "loadMs": 594.5,
+        "firstVisibleMs": 70.09999999403954,
+        "heap": {
+          "usedHeapBytes": 21027377,
+          "totalHeapBytes": 31084805,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 50,
+        "loadMs": 594.7000000178814,
+        "firstVisibleMs": 87.89999997615814,
+        "heap": {
+          "usedHeapBytes": 21098001,
+          "totalHeapBytes": 31173957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 51,
+        "loadMs": 601.5,
+        "firstVisibleMs": 89.69999998807907,
+        "heap": {
+          "usedHeapBytes": 20660733,
+          "totalHeapBytes": 30764869,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 52,
+        "loadMs": 676.8000000119209,
+        "firstVisibleMs": 160.40000000596046,
+        "heap": {
+          "usedHeapBytes": 21106033,
+          "totalHeapBytes": 31173957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 53,
+        "loadMs": 598.8000000119209,
+        "firstVisibleMs": 85.39999997615814,
+        "heap": {
+          "usedHeapBytes": 21099249,
+          "totalHeapBytes": 31173957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 54,
+        "loadMs": 593.4000000059605,
+        "firstVisibleMs": 84.59999999403954,
+        "heap": {
+          "usedHeapBytes": 21099449,
+          "totalHeapBytes": 31173957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 55,
+        "loadMs": 593.5,
+        "firstVisibleMs": 75.19999998807907,
+        "heap": {
+          "usedHeapBytes": 21143668,
+          "totalHeapBytes": 31173972,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 56,
+        "loadMs": 584.5999999940395,
+        "firstVisibleMs": 75.7999999821186,
+        "heap": {
+          "usedHeapBytes": 21188225,
+          "totalHeapBytes": 31251717,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 57,
+        "loadMs": 602.7000000178814,
+        "firstVisibleMs": 89.7999999821186,
+        "heap": {
+          "usedHeapBytes": 20509484,
+          "totalHeapBytes": 30593236,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 58,
+        "loadMs": 613.1999999880791,
+        "firstVisibleMs": 101.90000000596046,
+        "heap": {
+          "usedHeapBytes": 20569205,
+          "totalHeapBytes": 30671557,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 59,
+        "loadMs": 598.1999999880791,
+        "firstVisibleMs": 87,
+        "heap": {
+          "usedHeapBytes": 20666853,
+          "totalHeapBytes": 30764869,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 60,
+        "loadMs": 611.1999999880791,
+        "firstVisibleMs": 101.2000000178814,
+        "heap": {
+          "usedHeapBytes": 20667717,
+          "totalHeapBytes": 30764869,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 61,
+        "loadMs": 613.1999999880791,
+        "firstVisibleMs": 102.2999999821186,
+        "heap": {
+          "usedHeapBytes": 20576745,
+          "totalHeapBytes": 30671557,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 62,
+        "loadMs": 622.8000000119209,
+        "firstVisibleMs": 116.89999997615814,
+        "heap": {
+          "usedHeapBytes": 20374849,
+          "totalHeapBytes": 30480709,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 63,
+        "loadMs": 603.6000000238419,
+        "firstVisibleMs": 91.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20378197,
+          "totalHeapBytes": 30480709,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 64,
+        "loadMs": 623.4000000059605,
+        "firstVisibleMs": 114,
+        "heap": {
+          "usedHeapBytes": 20467453,
+          "totalHeapBytes": 30575205,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 65,
+        "loadMs": 621.1999999880791,
+        "firstVisibleMs": 113.09999999403954,
+        "heap": {
+          "usedHeapBytes": 20668637,
+          "totalHeapBytes": 30764869,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 66,
+        "loadMs": 604.2999999821186,
+        "firstVisibleMs": 91.80000001192093,
+        "heap": {
+          "usedHeapBytes": 20183549,
+          "totalHeapBytes": 30318597,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 67,
+        "loadMs": 698.2999999821186,
+        "firstVisibleMs": 185,
+        "heap": {
+          "usedHeapBytes": 19735761,
+          "totalHeapBytes": 29888101,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 68,
+        "loadMs": 738.8000000119209,
+        "firstVisibleMs": 212.69999998807907,
+        "heap": {
+          "usedHeapBytes": 19904169,
+          "totalHeapBytes": 29978085,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 69,
+        "loadMs": 728.7000000178814,
+        "firstVisibleMs": 192.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19666493,
+          "totalHeapBytes": 29813957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 70,
+        "loadMs": 732.3999999761581,
+        "firstVisibleMs": 220.10000002384186,
+        "heap": {
+          "usedHeapBytes": 19652509,
+          "totalHeapBytes": 29813957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 71,
+        "loadMs": 701,
+        "firstVisibleMs": 181.19999998807907,
+        "heap": {
+          "usedHeapBytes": 19734793,
+          "totalHeapBytes": 29888101,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 72,
+        "loadMs": 759.2000000178814,
+        "firstVisibleMs": 241.7999999821186,
+        "heap": {
+          "usedHeapBytes": 19480169,
+          "totalHeapBytes": 29653221,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 73,
+        "loadMs": 708,
+        "firstVisibleMs": 190.2000000178814,
+        "heap": {
+          "usedHeapBytes": 19654665,
+          "totalHeapBytes": 29813957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 74,
+        "loadMs": 699.7999999821186,
+        "firstVisibleMs": 190.2000000178814,
+        "heap": {
+          "usedHeapBytes": 19656745,
+          "totalHeapBytes": 29813957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 75,
+        "loadMs": 705,
+        "firstVisibleMs": 182,
+        "heap": {
+          "usedHeapBytes": 19665393,
+          "totalHeapBytes": 29813957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 76,
+        "loadMs": 695.0999999940395,
+        "firstVisibleMs": 178.19999998807907,
+        "heap": {
+          "usedHeapBytes": 19666353,
+          "totalHeapBytes": 29289669,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 77,
+        "loadMs": 778.7000000178814,
+        "firstVisibleMs": 263.10000002384186,
+        "heap": {
+          "usedHeapBytes": 19677557,
+          "totalHeapBytes": 29289669,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 78,
+        "loadMs": 753.9000000059605,
+        "firstVisibleMs": 236.5,
+        "heap": {
+          "usedHeapBytes": 19971689,
+          "totalHeapBytes": 29580069,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 79,
+        "loadMs": 749.5999999940395,
+        "firstVisibleMs": 227.30000001192093,
+        "heap": {
+          "usedHeapBytes": 19559141,
+          "totalHeapBytes": 29431749,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 80,
+        "loadMs": 737.5,
+        "firstVisibleMs": 220,
+        "heap": {
+          "usedHeapBytes": 19683241,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 81,
+        "loadMs": 673.1999999880791,
+        "firstVisibleMs": 157.30000001192093,
+        "heap": {
+          "usedHeapBytes": 19553829,
+          "totalHeapBytes": 29431749,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 82,
+        "loadMs": 743.4000000059605,
+        "firstVisibleMs": 222.5,
+        "heap": {
+          "usedHeapBytes": 19594677,
+          "totalHeapBytes": 29475173,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 83,
+        "loadMs": 721,
+        "firstVisibleMs": 203.90000000596046,
+        "heap": {
+          "usedHeapBytes": 19983433,
+          "totalHeapBytes": 29842213,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 84,
+        "loadMs": 709.3000000119209,
+        "firstVisibleMs": 177.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19693689,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 85,
+        "loadMs": 673.3000000119209,
+        "firstVisibleMs": 161.40000000596046,
+        "heap": {
+          "usedHeapBytes": 19695552,
+          "totalHeapBytes": 29551828,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 86,
+        "loadMs": 729.7000000178814,
+        "firstVisibleMs": 214.69999998807907,
+        "heap": {
+          "usedHeapBytes": 19749341,
+          "totalHeapBytes": 29613413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 87,
+        "loadMs": 706.1000000238419,
+        "firstVisibleMs": 192.90000000596046,
+        "heap": {
+          "usedHeapBytes": 19683745,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 88,
+        "loadMs": 720.4000000059605,
+        "firstVisibleMs": 200.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19689133,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 89,
+        "loadMs": 701.4000000059605,
+        "firstVisibleMs": 185.30000001192093,
+        "heap": {
+          "usedHeapBytes": 19689797,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 90,
+        "loadMs": 758,
+        "firstVisibleMs": 234.40000000596046,
+        "heap": {
+          "usedHeapBytes": 19690641,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 91,
+        "loadMs": 657.5999999940395,
+        "firstVisibleMs": 146.19999998807907,
+        "heap": {
+          "usedHeapBytes": 19754989,
+          "totalHeapBytes": 29613413,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 92,
+        "loadMs": 781.0999999940395,
+        "firstVisibleMs": 256,
+        "heap": {
+          "usedHeapBytes": 19682697,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 93,
+        "loadMs": 719.3000000119209,
+        "firstVisibleMs": 192.10000002384186,
+        "heap": {
+          "usedHeapBytes": 19987225,
+          "totalHeapBytes": 30104357,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 94,
+        "loadMs": 734.8000000119209,
+        "firstVisibleMs": 222.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19521836,
+          "totalHeapBytes": 29653236,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 95,
+        "loadMs": 712.2999999821186,
+        "firstVisibleMs": 193.09999999403954,
+        "heap": {
+          "usedHeapBytes": 19684545,
+          "totalHeapBytes": 29813957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 96,
+        "loadMs": 693.8000000119209,
+        "firstVisibleMs": 175.90000000596046,
+        "heap": {
+          "usedHeapBytes": 19999589,
+          "totalHeapBytes": 29842213,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 97,
+        "loadMs": 743.0999999940395,
+        "firstVisibleMs": 214.19999998807907,
+        "heap": {
+          "usedHeapBytes": 19783681,
+          "totalHeapBytes": 29625957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 98,
+        "loadMs": 760.4000000059605,
+        "firstVisibleMs": 247.2000000178814,
+        "heap": {
+          "usedHeapBytes": 19716812,
+          "totalHeapBytes": 29551828,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 99,
+        "loadMs": 751,
+        "firstVisibleMs": 229.80000001192093,
+        "heap": {
+          "usedHeapBytes": 19690773,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 100,
+        "loadMs": 761.8999999761581,
+        "firstVisibleMs": 243.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19633293,
+          "totalHeapBytes": 29480453,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 101,
+        "loadMs": 689.9000000059605,
+        "firstVisibleMs": 151.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19542508,
+          "totalHeapBytes": 29391092,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 102,
+        "loadMs": 668.8999999761581,
+        "firstVisibleMs": 157.59999999403954,
+        "heap": {
+          "usedHeapBytes": 19717868,
+          "totalHeapBytes": 29551828,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 103,
+        "loadMs": 703,
+        "firstVisibleMs": 194.80000001192093,
+        "heap": {
+          "usedHeapBytes": 19695045,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 104,
+        "loadMs": 711.6999999880791,
+        "firstVisibleMs": 198.10000002384186,
+        "heap": {
+          "usedHeapBytes": 19709252,
+          "totalHeapBytes": 29551828,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 105,
+        "loadMs": 713.3000000119209,
+        "firstVisibleMs": 201.7000000178814,
+        "heap": {
+          "usedHeapBytes": 19697557,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 106,
+        "loadMs": 801.9000000059605,
+        "firstVisibleMs": 271.90000000596046,
+        "heap": {
+          "usedHeapBytes": 20003069,
+          "totalHeapBytes": 29842213,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 107,
+        "loadMs": 799.9000000059605,
+        "firstVisibleMs": 278.10000002384186,
+        "heap": {
+          "usedHeapBytes": 19700709,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 108,
+        "loadMs": 709.5999999940395,
+        "firstVisibleMs": 195.09999999403954,
+        "heap": {
+          "usedHeapBytes": 19700877,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 109,
+        "loadMs": 682.8000000119209,
+        "firstVisibleMs": 167.5,
+        "heap": {
+          "usedHeapBytes": 19525097,
+          "totalHeapBytes": 29391077,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 110,
+        "loadMs": 678.2000000178814,
+        "firstVisibleMs": 161.80000001192093,
+        "heap": {
+          "usedHeapBytes": 19713600,
+          "totalHeapBytes": 29551828,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 111,
+        "loadMs": 674.5,
+        "firstVisibleMs": 152.7000000178814,
+        "heap": {
+          "usedHeapBytes": 19706801,
+          "totalHeapBytes": 29551813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 112,
+        "loadMs": 700.8000000119209,
+        "firstVisibleMs": 183.09999999403954,
+        "heap": {
+          "usedHeapBytes": 20204809,
+          "totalHeapBytes": 30021701,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 113,
+        "loadMs": 631.1000000238419,
+        "firstVisibleMs": 106.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20443292,
+          "totalHeapBytes": 30218580,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 114,
+        "loadMs": 618,
+        "firstVisibleMs": 106,
+        "heap": {
+          "usedHeapBytes": 20728789,
+          "totalHeapBytes": 30502725,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 115,
+        "loadMs": 602.2000000178814,
+        "firstVisibleMs": 92.2999999821186,
+        "heap": {
+          "usedHeapBytes": 20821137,
+          "totalHeapBytes": 30591813,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 116,
+        "loadMs": 596.7999999821186,
+        "firstVisibleMs": 85.40000000596046,
+        "heap": {
+          "usedHeapBytes": 20731409,
+          "totalHeapBytes": 30502725,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 117,
+        "loadMs": 589.0999999940395,
+        "firstVisibleMs": 81.89999997615814,
+        "heap": {
+          "usedHeapBytes": 20433561,
+          "totalHeapBytes": 30218565,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 118,
+        "loadMs": 612.4000000059605,
+        "firstVisibleMs": 99.89999997615814,
+        "heap": {
+          "usedHeapBytes": 19796149,
+          "totalHeapBytes": 29625957,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 119,
+        "loadMs": 747.8000000119209,
+        "firstVisibleMs": 194.5,
+        "heap": {
+          "usedHeapBytes": 19737512,
+          "totalHeapBytes": 29551828,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 120,
+        "loadMs": 720.7000000178814,
+        "firstVisibleMs": 212.40000000596046,
+        "heap": {
+          "usedHeapBytes": 20150729,
+          "totalHeapBytes": 29851429,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 121,
+        "loadMs": 673.5,
+        "firstVisibleMs": 163.89999997615814,
+        "heap": {
+          "usedHeapBytes": 20153517,
+          "totalHeapBytes": 29851429,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 122,
+        "loadMs": 733.0999999940395,
+        "firstVisibleMs": 198.30000001192093,
+        "heap": {
+          "usedHeapBytes": 20169104,
+          "totalHeapBytes": 29851444,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 123,
+        "loadMs": 677.5,
+        "firstVisibleMs": 165.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20583905,
+          "totalHeapBytes": 30258181,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 124,
+        "loadMs": 593.4000000059605,
+        "firstVisibleMs": 87.80000001192093,
+        "heap": {
+          "usedHeapBytes": 21202121,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 125,
+        "loadMs": 601.0999999940395,
+        "firstVisibleMs": 90.40000000596046,
+        "heap": {
+          "usedHeapBytes": 20860213,
+          "totalHeapBytes": 30742917,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 126,
+        "loadMs": 617.7999999821186,
+        "firstVisibleMs": 110.80000001192093,
+        "heap": {
+          "usedHeapBytes": 20878060,
+          "totalHeapBytes": 30480788,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 127,
+        "loadMs": 602.0999999940395,
+        "firstVisibleMs": 91.5,
+        "heap": {
+          "usedHeapBytes": 21210289,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 128,
+        "loadMs": 606.7999999821186,
+        "firstVisibleMs": 93.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20926372,
+          "totalHeapBytes": 30780340,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 129,
+        "loadMs": 621.5,
+        "firstVisibleMs": 110.2999999821186,
+        "heap": {
+          "usedHeapBytes": 21211265,
+          "totalHeapBytes": 30802341,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 130,
+        "loadMs": 603.8000000119209,
+        "firstVisibleMs": 89.69999998807907,
+        "heap": {
+          "usedHeapBytes": 20840708,
+          "totalHeapBytes": 30707060,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 131,
+        "loadMs": 604,
+        "firstVisibleMs": 90.7000000178814,
+        "heap": {
+          "usedHeapBytes": 21033733,
+          "totalHeapBytes": 30892837,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 132,
+        "loadMs": 609.3000000119209,
+        "firstVisibleMs": 100.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20908661,
+          "totalHeapBytes": 30518181,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 133,
+        "loadMs": 612.8999999761581,
+        "firstVisibleMs": 106.80000001192093,
+        "heap": {
+          "usedHeapBytes": 20770477,
+          "totalHeapBytes": 30583461,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 134,
+        "loadMs": 618.0999999940395,
+        "firstVisibleMs": 110.80000001192093,
+        "heap": {
+          "usedHeapBytes": 21029929,
+          "totalHeapBytes": 30892837,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 135,
+        "loadMs": 619.2999999821186,
+        "firstVisibleMs": 107.30000001192093,
+        "heap": {
+          "usedHeapBytes": 21208533,
+          "totalHeapBytes": 30802341,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 136,
+        "loadMs": 598.8999999761581,
+        "firstVisibleMs": 92.90000000596046,
+        "heap": {
+          "usedHeapBytes": 21208389,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 137,
+        "loadMs": 623,
+        "firstVisibleMs": 110.40000000596046,
+        "heap": {
+          "usedHeapBytes": 21010137,
+          "totalHeapBytes": 31042469,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 138,
+        "loadMs": 623.4000000059605,
+        "firstVisibleMs": 103.7000000178814,
+        "heap": {
+          "usedHeapBytes": 21035117,
+          "totalHeapBytes": 31154981,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 139,
+        "loadMs": 595.1999999880791,
+        "firstVisibleMs": 89.60000002384186,
+        "heap": {
+          "usedHeapBytes": 21321213,
+          "totalHeapBytes": 31940005,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 140,
+        "loadMs": 631.7999999821186,
+        "firstVisibleMs": 122.90000000596046,
+        "heap": {
+          "usedHeapBytes": 20789648,
+          "totalHeapBytes": 30918260,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 141,
+        "loadMs": 601.8999999761581,
+        "firstVisibleMs": 93.19999998807907,
+        "heap": {
+          "usedHeapBytes": 21222921,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 142,
+        "loadMs": 602.6999999880791,
+        "firstVisibleMs": 92.60000002384186,
+        "heap": {
+          "usedHeapBytes": 21211729,
+          "totalHeapBytes": 31495461,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 143,
+        "loadMs": 594.4000000059605,
+        "firstVisibleMs": 85.09999999403954,
+        "heap": {
+          "usedHeapBytes": 21126809,
+          "totalHeapBytes": 31495461,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 144,
+        "loadMs": 613.8000000119209,
+        "firstVisibleMs": 105.5,
+        "heap": {
+          "usedHeapBytes": 21020933,
+          "totalHeapBytes": 31136965,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 145,
+        "loadMs": 605.1999999880791,
+        "firstVisibleMs": 94.69999998807907,
+        "heap": {
+          "usedHeapBytes": 20916641,
+          "totalHeapBytes": 31042469,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 146,
+        "loadMs": 619.2999999821186,
+        "firstVisibleMs": 109.40000000596046,
+        "heap": {
+          "usedHeapBytes": 21117537,
+          "totalHeapBytes": 30971173,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 147,
+        "loadMs": 678.4000000059605,
+        "firstVisibleMs": 161.60000002384186,
+        "heap": {
+          "usedHeapBytes": 20904077,
+          "totalHeapBytes": 31033285,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 148,
+        "loadMs": 594.9000000059605,
+        "firstVisibleMs": 86.5,
+        "heap": {
+          "usedHeapBytes": 20916169,
+          "totalHeapBytes": 31042469,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 149,
+        "loadMs": 631,
+        "firstVisibleMs": 119.7999999821186,
+        "heap": {
+          "usedHeapBytes": 21215649,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 150,
+        "loadMs": 629.5,
+        "firstVisibleMs": 117.2000000178814,
+        "heap": {
+          "usedHeapBytes": 21215753,
+          "totalHeapBytes": 31326629,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 151,
+        "loadMs": 609.9000000059605,
+        "firstVisibleMs": 93,
+        "heap": {
+          "usedHeapBytes": 20923988,
+          "totalHeapBytes": 31033300,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 152,
+        "loadMs": 593.6000000238419,
+        "firstVisibleMs": 83.59999999403954,
+        "heap": {
+          "usedHeapBytes": 20936580,
+          "totalHeapBytes": 30780340,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 153,
+        "loadMs": 623.1999999880791,
+        "firstVisibleMs": 114.10000002384186,
+        "heap": {
+          "usedHeapBytes": 20926389,
+          "totalHeapBytes": 30780325,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 154,
+        "loadMs": 613,
+        "firstVisibleMs": 102.5,
+        "heap": {
+          "usedHeapBytes": 21015765,
+          "totalHeapBytes": 30874821,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 155,
+        "loadMs": 608,
+        "firstVisibleMs": 98.60000002384186,
+        "heap": {
+          "usedHeapBytes": 21222629,
+          "totalHeapBytes": 31326629,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 156,
+        "loadMs": 607.5,
+        "firstVisibleMs": 99.09999999403954,
+        "heap": {
+          "usedHeapBytes": 20880297,
+          "totalHeapBytes": 31005061,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 157,
+        "loadMs": 613.3000000119209,
+        "firstVisibleMs": 105.59999999403954,
+        "heap": {
+          "usedHeapBytes": 20911833,
+          "totalHeapBytes": 30771141,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 158,
+        "loadMs": 612,
+        "firstVisibleMs": 98,
+        "heap": {
+          "usedHeapBytes": 21217413,
+          "totalHeapBytes": 31326629,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 159,
+        "loadMs": 598.6999999880791,
+        "firstVisibleMs": 87.09999999403954,
+        "heap": {
+          "usedHeapBytes": 20912641,
+          "totalHeapBytes": 31033285,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 160,
+        "loadMs": 596.5,
+        "firstVisibleMs": 86.90000000596046,
+        "heap": {
+          "usedHeapBytes": 20919077,
+          "totalHeapBytes": 30780325,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 161,
+        "loadMs": 616.4000000059605,
+        "firstVisibleMs": 100.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20694533,
+          "totalHeapBytes": 30845605,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 162,
+        "loadMs": 609.0999999940395,
+        "firstVisibleMs": 89,
+        "heap": {
+          "usedHeapBytes": 21032248,
+          "totalHeapBytes": 31136980,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 163,
+        "loadMs": 608.5,
+        "firstVisibleMs": 95.59999999403954,
+        "heap": {
+          "usedHeapBytes": 21046869,
+          "totalHeapBytes": 30892837,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 164,
+        "loadMs": 605.3000000119209,
+        "firstVisibleMs": 94,
+        "heap": {
+          "usedHeapBytes": 21225805,
+          "totalHeapBytes": 31326629,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 165,
+        "loadMs": 659,
+        "firstVisibleMs": 148.10000002384186,
+        "heap": {
+          "usedHeapBytes": 20942632,
+          "totalHeapBytes": 31042484,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 166,
+        "loadMs": 615.2000000178814,
+        "firstVisibleMs": 107.5,
+        "heap": {
+          "usedHeapBytes": 20930785,
+          "totalHeapBytes": 30780325,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 167,
+        "loadMs": 605.1999999880791,
+        "firstVisibleMs": 97.10000002384186,
+        "heap": {
+          "usedHeapBytes": 21221273,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 168,
+        "loadMs": 617.1999999880791,
+        "firstVisibleMs": 100.30000001192093,
+        "heap": {
+          "usedHeapBytes": 21320133,
+          "totalHeapBytes": 31153573,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 169,
+        "loadMs": 614.7999999821186,
+        "firstVisibleMs": 100.7000000178814,
+        "heap": {
+          "usedHeapBytes": 21115409,
+          "totalHeapBytes": 31399109,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 170,
+        "loadMs": 615.3000000119209,
+        "firstVisibleMs": 99.69999998807907,
+        "heap": {
+          "usedHeapBytes": 21227813,
+          "totalHeapBytes": 31588773,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 171,
+        "loadMs": 600.5,
+        "firstVisibleMs": 92.5,
+        "heap": {
+          "usedHeapBytes": 20928493,
+          "totalHeapBytes": 31566757,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 172,
+        "loadMs": 601.6999999880791,
+        "firstVisibleMs": 92.40000000596046,
+        "heap": {
+          "usedHeapBytes": 20927181,
+          "totalHeapBytes": 31042469,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 173,
+        "loadMs": 615.5,
+        "firstVisibleMs": 98,
+        "heap": {
+          "usedHeapBytes": 21056977,
+          "totalHeapBytes": 30892837,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 174,
+        "loadMs": 606.2000000178814,
+        "firstVisibleMs": 93.59999999403954,
+        "heap": {
+          "usedHeapBytes": 21227105,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 175,
+        "loadMs": 585.0999999940395,
+        "firstVisibleMs": 73.89999997615814,
+        "heap": {
+          "usedHeapBytes": 21455525,
+          "totalHeapBytes": 31805765,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 176,
+        "loadMs": 602.8000000119209,
+        "firstVisibleMs": 93.09999999403954,
+        "heap": {
+          "usedHeapBytes": 21233677,
+          "totalHeapBytes": 31588773,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 177,
+        "loadMs": 612.2999999821186,
+        "firstVisibleMs": 100.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20935305,
+          "totalHeapBytes": 30518181,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 178,
+        "loadMs": 619.5999999940395,
+        "firstVisibleMs": 106.5,
+        "heap": {
+          "usedHeapBytes": 21235697,
+          "totalHeapBytes": 31064485,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 179,
+        "loadMs": 607.5999999940395,
+        "firstVisibleMs": 96.09999999403954,
+        "heap": {
+          "usedHeapBytes": 21115341,
+          "totalHeapBytes": 30953157,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 180,
+        "loadMs": 676.1999999880791,
+        "firstVisibleMs": 161,
+        "heap": {
+          "usedHeapBytes": 21329125,
+          "totalHeapBytes": 30891429,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 181,
+        "loadMs": 615.4000000059605,
+        "firstVisibleMs": 98.30000001192093,
+        "heap": {
+          "usedHeapBytes": 20724268,
+          "totalHeapBytes": 30583476,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 182,
+        "loadMs": 658.7999999821186,
+        "firstVisibleMs": 143.60000002384186,
+        "heap": {
+          "usedHeapBytes": 20153336,
+          "totalHeapBytes": 30042228,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 183,
+        "loadMs": 770.7999999821186,
+        "firstVisibleMs": 250.59999999403954,
+        "heap": {
+          "usedHeapBytes": 20512969,
+          "totalHeapBytes": 30666117,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 184,
+        "loadMs": 745.6000000238419,
+        "firstVisibleMs": 220.2999999821186,
+        "heap": {
+          "usedHeapBytes": 20512253,
+          "totalHeapBytes": 30666117,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 185,
+        "loadMs": 712.5,
+        "firstVisibleMs": 199.80000001192093,
+        "heap": {
+          "usedHeapBytes": 20297324,
+          "totalHeapBytes": 30187732,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 186,
+        "loadMs": 675.5,
+        "firstVisibleMs": 169.09999999403954,
+        "heap": {
+          "usedHeapBytes": 20208073,
+          "totalHeapBytes": 30113573,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 187,
+        "loadMs": 672,
+        "firstVisibleMs": 155,
+        "heap": {
+          "usedHeapBytes": 20706277,
+          "totalHeapBytes": 30845605,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 188,
+        "loadMs": 709.5,
+        "firstVisibleMs": 196.39999997615814,
+        "heap": {
+          "usedHeapBytes": 20208673,
+          "totalHeapBytes": 30637861,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 189,
+        "loadMs": 728.5999999940395,
+        "firstVisibleMs": 205.7999999821186,
+        "heap": {
+          "usedHeapBytes": 20209641,
+          "totalHeapBytes": 30637861,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 190,
+        "loadMs": 671.4000000059605,
+        "firstVisibleMs": 157.80000001192093,
+        "heap": {
+          "usedHeapBytes": 20513929,
+          "totalHeapBytes": 30928261,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 191,
+        "loadMs": 692.4000000059605,
+        "firstVisibleMs": 170.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20221725,
+          "totalHeapBytes": 30375717,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 192,
+        "loadMs": 710.2000000178814,
+        "firstVisibleMs": 193,
+        "heap": {
+          "usedHeapBytes": 20144369,
+          "totalHeapBytes": 30304357,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 193,
+        "loadMs": 776.9000000059605,
+        "firstVisibleMs": 257.40000000596046,
+        "heap": {
+          "usedHeapBytes": 20216025,
+          "totalHeapBytes": 30113573,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 194,
+        "loadMs": 739.7999999821186,
+        "firstVisibleMs": 218.2999999821186,
+        "heap": {
+          "usedHeapBytes": 20057029,
+          "totalHeapBytes": 30214981,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 195,
+        "loadMs": 745.3999999761581,
+        "firstVisibleMs": 212.2999999821186,
+        "heap": {
+          "usedHeapBytes": 20225705,
+          "totalHeapBytes": 30375717,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 196,
+        "loadMs": 689.5,
+        "firstVisibleMs": 173.59999999403954,
+        "heap": {
+          "usedHeapBytes": 20519085,
+          "totalHeapBytes": 30666117,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 197,
+        "loadMs": 654.4000000059605,
+        "firstVisibleMs": 136.19999998807907,
+        "heap": {
+          "usedHeapBytes": 20942017,
+          "totalHeapBytes": 31042469,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 198,
+        "loadMs": 617.6999999880791,
+        "firstVisibleMs": 93.2999999821186,
+        "heap": {
+          "usedHeapBytes": 21059196,
+          "totalHeapBytes": 31399124,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 199,
+        "loadMs": 607.0999999940395,
+        "firstVisibleMs": 93.19999998807907,
+        "heap": {
+          "usedHeapBytes": 21246077,
+          "totalHeapBytes": 31588773,
+          "heapLimitBytes": 4395630592
+        }
+      }
+    ],
+    "finalVisiblePoints": 72633,
+    "canvasAfterDestroy": 0,
+    "heapAfterDestroy": {
+      "usedHeapBytes": 17523103,
+      "totalHeapBytes": 28661943,
+      "heapLimitBytes": 4395630592
+    }
+  },
+  "environment": {
+    "platform": "linux",
+    "arch": "arm64",
+    "node": "v24.22.3",
+    "browserVersion": "160.0.8195.19",
+    "requireGpu": false
+  }
+}

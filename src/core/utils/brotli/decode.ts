@@ -149,26 +149,6 @@ function BrotliDecodeClosure() {
   }
   /**
    * @param {!State} s
-   * @return {void}
-   */
-  function enableEagerOutput(s) {
-    if (s.runningState != 1) {
-      throw "State MUST be freshly initialized";
-    }
-    s.isEager = 1;
-  }
-  /**
-   * @param {!State} s
-   * @return {void}
-   */
-  function enableLargeWindow(s) {
-    if (s.runningState != 1) {
-      throw "State MUST be freshly initialized";
-    }
-    s.isLargeWindow = 1;
-  }
-  /**
-   * @param {!State} s
    * @param {!InputStream} input
    * @return {void}
    */
@@ -1567,15 +1547,6 @@ function BrotliDecodeClosure() {
   }
   /**
    * @param {!State} s
-   * @return {void}
-   */
-  function assertAccumulatorHealthy(s) {
-    if (s.bitOffset > 32) {
-      throw "Accumulator underloaded: " + s.bitOffset;
-    }
-  }
-  /**
-   * @param {!State} s
    * @param {number} n
    * @return {number}
    */
@@ -1963,13 +1934,13 @@ function BrotliDecodeClosure() {
    * @param {!InputStream} src
    * @return {!number}
    */
-  function closeInput(src) { return 0; }
+  function closeInput(_src) { return 0; }
 
   /**
    * @param {!Int8Array} buffer
    * @return {void}
    */
-  function flipBuffer(buffer) { /* no-op */ }
+  function flipBuffer(_buffer) { /* no-op */ }
 
   /**
    * @param {!string} src

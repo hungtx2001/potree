@@ -282,7 +282,6 @@ export class OrientedImageLoader {
 				hoveredElement = null;
 			}
 
-			const shouldRemoveClipVolume = clipVolume !== null && hoveredElement === null;
 			const shouldAddClipVolume = clipVolume === null && hoveredElement !== null;
 
 			if (clipVolume !== null && (hoveredElement === null || selectionChanged)) {
@@ -306,7 +305,6 @@ export class OrientedImageLoader {
 				const alpha = THREE.MathUtils.degToRad(fov / 2);
 				const d = 0.5 / Math.tan(alpha);
 				const newCamPos = pos.clone().add(dir.clone().multiplyScalar(d));
-				const newCamDir = pos.clone().sub(newCamPos);
 				cam.position.copy(newCamPos);
 
 				const volume = new PolygonClipVolume(cam);

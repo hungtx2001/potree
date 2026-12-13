@@ -48,7 +48,7 @@ class U {
 		try {
 			(proj4 as any)(srs);
 			return srs;
-		} catch (_e) {
+		} catch {
 			return undefined;
 		}
 	}
@@ -93,7 +93,7 @@ class BaseGeometry {
 
 		try {
 			(proj4 as any)(this.projection);
-		} catch (_e) {
+		} catch {
 			this.projection = null;
 		}
 

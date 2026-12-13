@@ -299,7 +299,6 @@ export class Viewer extends EventDispatcher {
 		{
 			let near = 2.5;
 			let far = 10.0;
-			let fov = 90;
 			
 			this.shadowTestCam = new THREE.PerspectiveCamera(90, 1, near, far);
 			this.shadowTestCam.position.set(3.50, -2.80, 8.561);
@@ -880,9 +879,6 @@ export class Viewer extends EventDispatcher {
 		let endPosition = camera.position.clone();
 		let startTarget = view.getPivot();
 		let endTarget = bs.center;
-		let startRadius = view.radius;
-		let endRadius = endPosition.distanceTo(endTarget);
-
 		let easing = TWEEN.Easing.Quartic.Out;
 
 		{ // animate camera position
@@ -1479,7 +1475,7 @@ export class Viewer extends EventDispatcher {
 			let imgMapToggle = document.createElement('img');
 			imgMapToggle.src = new URL(runtime.resourcePath + '/icons/map_icon.png').href;
 			imgMapToggle.style.display = 'none';
-			imgMapToggle.onclick = e => { this.toggleMap(); };
+			imgMapToggle.onclick = _e => { this.toggleMap(); };
 			imgMapToggle.id = 'potree_map_toggle';
 
 			let elButtons = this.quickButtonsContainer || this.renderArea?.querySelector("#potree_quick_buttons");
@@ -1712,10 +1708,9 @@ export class Viewer extends EventDispatcher {
 		this.scene.cameraP.updateMatrixWorld();
 		this.scene.cameraO.updateMatrixWorld();
 		
-		let distances = [];
-
 		let renderAreaSize = this.renderer.getSize(new THREE.Vector2());
 
+		// oxlint-disable-next-line no-this-alias -- annotation traversal callback keeps the viewer that dispatched it
 		let viewer = this;
 
 		let visibleNow = [];
@@ -1975,7 +1970,6 @@ export class Viewer extends EventDispatcher {
 
 			//console.log(lowestDistance.toString(2), duration);
 
-			const tStart = performance.now();
 			const campos = camera.position;
 			let closestImage = Infinity;
 			for(const images of this.scene.orientedImages){
@@ -1985,7 +1979,6 @@ export class Viewer extends EventDispatcher {
 					closestImage = Math.min(closestImage, distance);
 				}
 			}
-			const tEnd = performance.now();
 
 			if(result.lowestSpacing !== Infinity){
 				let near = result.lowestSpacing * 10.0;
@@ -2332,7 +2325,6 @@ export class Viewer extends EventDispatcher {
 			const height = Math.max(1, this.scaleFactor * this.renderArea.clientHeight);
 
 			this.renderer.setSize(width, height);
-			const pixelRatio = this.renderer.getPixelRatio();
 			const aspect = width / height;
 
 			const scene = this.scene;
@@ -2432,7 +2424,7 @@ export class Viewer extends EventDispatcher {
 					names.add(groupname);
 				}
 				
-				for(let [name, group] of groups){
+				for(let [_name, group] of groups){
 					group.mean = group.sum / group.n;
 					group.measures.sort( (a, b) => a.duration - b.duration );
 					

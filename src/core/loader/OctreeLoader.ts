@@ -154,7 +154,7 @@ export class NodeLoader {
 		const numNodes = buffer.byteLength / bytesPerNode;
 
 		const octree = node.octreeGeometry;
-		const nodes: OctreeGeometryNode[] = new Array(numNodes);
+		const nodes: OctreeGeometryNode[] = Array(numNodes);
 		nodes[0] = node;
 		let nodePos = 1;
 

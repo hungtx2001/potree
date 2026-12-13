@@ -159,6 +159,16 @@ const api = {
 		handler.hoveredElements = [{ object: volume, point: { x: 0, y: 0, z: 0 } }];
 		return handler.hoveredElements.length;
 	},
+	volumeTransform(name: string) {
+		const volume = (api.viewer?.scene?.volumes ?? []).find((candidate) => candidate?.name === name) as
+			| { position?: { x: number; y: number; z: number }; scale?: { x: number; y: number; z: number } }
+			| undefined;
+		if (!volume?.position || !volume.scale) return null;
+		return {
+			position: { x: volume.position.x, y: volume.position.y, z: volume.position.z },
+			scale: { x: volume.scale.x, y: volume.scale.y, z: volume.scale.z },
+		};
+	},
 	removeVolumeByName(name: string) {
 		const scene = api.viewer?.scene;
 		const volume = scene?.volumes?.find((candidate) => candidate?.name === name);

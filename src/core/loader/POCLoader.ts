@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { PointCloudOctreeGeometry, PointCloudOctreeGeometryNode } from '../octree/PointCloudOctreeGeometry.js';
 import { Version } from '../utils/Version.js';
-import { XHRFactory } from '../utils/XHRFactory.js';
 import { BinaryLoader } from './BinaryLoader.js';
 import { LasLazLoader, lasLazAttributes } from './LasLazLoader.js';
 import { Utils } from '../utils/Utils.js';

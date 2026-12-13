@@ -1,7 +1,7 @@
 
 
 // @ts-nocheck
-import {PointAttributes, PointAttribute, PointAttributeTypes} from "../core/loader/PointAttributes.js";
+import {PointAttribute, PointAttributeTypes} from "../core/loader/PointAttributes.js";
 import {BrotliDecode} from "../core/utils/brotli/decode.js";
 
 const typedArrayMapping = {
@@ -39,7 +39,7 @@ function dealign24b(mortoncode){
 	//          ................abcdefgh................ijklmnop                     ................abcdefgh................ijklmnop
 	//          ................abcdefgh........................                     ........................................ijklmnop
 	//          ................................abcdefgh........                     ........................................ijklmnop
-	x = ((x & 0b000000000000000000000000) >> 16) | ((x & 0b000000000000000011111111) >> 0);
+	x = ((x & 0b000000000000000011111111) >> 0);
 
 	// sucessfully realigned! 
 	//................................abcdefghijklmnop
@@ -47,11 +47,11 @@ function dealign24b(mortoncode){
 	return x;
 }
 
-let mask_b0 = new Uint8Array([0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3]);
+let _mask_b0 = new Uint8Array([0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3]);
 
 onmessage = function (event) {
 
-	let {pointAttributes, scale, name, min, max, size, offset, numPoints} = event.data;
+	let {pointAttributes, scale, name, min, max: _max, size, offset, numPoints} = event.data;
 
 	let tStart = performance.now();
 
@@ -70,11 +70,11 @@ onmessage = function (event) {
 	let view = new DataView(buffer.buffer);
 	
 	let attributeBuffers = {};
-	let attributeOffset = 0;
+	let _attributeOffset = 0;
 
-	let bytesPerPoint = 0;
+	let _bytesPerPoint = 0;
 	for (let pointAttribute of pointAttributes.attributes) {
-		bytesPerPoint += pointAttribute.byteSize;
+		_bytesPerPoint += pointAttribute.byteSize;
 	}
 
 	let gridSize = 32;
@@ -410,7 +410,7 @@ onmessage = function (event) {
 
 
 	let duration = performance.now() - tStart;
-	let pointsPerMs = numPoints / duration;
+	let _pointsPerMs = numPoints / duration;
 	// console.log(`duration: ${duration.toFixed(1)}ms, #points: ${numPoints}, points/ms: ${pointsPerMs.toFixed(1)}`);
 
 	let message = {

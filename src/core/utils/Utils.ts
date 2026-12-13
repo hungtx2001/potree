@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import * as TWEEN from '@tweenjs/tween.js';
 import proj4 from 'proj4';
 import { XHRFactory } from './XHRFactory.js';
-import { runtime } from '../runtime/runtime.js';
 
 export class ScreenPass {
 	public screenScene: THREE.Scene;

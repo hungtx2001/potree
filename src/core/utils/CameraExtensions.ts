@@ -47,7 +47,7 @@ export function zoomToPerspective(camera: THREE.PerspectiveCamera, node: any, fa
 	camera.position.copy(bs.center.clone().add(offset));
 }
 
-export function zoomToOrthographic(camera: THREE.OrthographicCamera, node: any, factor: number = 1): void {
+export function zoomToOrthographic(camera: THREE.OrthographicCamera, node: any, _factor: number = 1): void {
 	if (!node.geometry && !node.boundingBox) {
 		return;
 	}

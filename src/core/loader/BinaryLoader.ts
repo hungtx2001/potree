@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { Version } from '../utils/Version.js';
-import { XHRFactory } from '../utils/XHRFactory.js';
 import { workerPool, runtime } from '../runtime/runtime.js';
 import { markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
 import { failNodeLoading } from './loadError.js';

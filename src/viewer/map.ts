@@ -70,7 +70,7 @@ export class MapView {
 		this.images360Layer = null;
 		this.enabled = false;
 
-		this.createAnnotationStyle = (text) => {
+		this.createAnnotationStyle = (_text) => {
 			return [
 				new ol.style.Style({
 					image: new ol.style.Circle({
@@ -183,6 +183,7 @@ export class MapView {
 			undefinedHTML: '&nbsp;'
 		});
 
+		// oxlint-disable-next-line no-this-alias -- OpenLayers control constructor is called with a foreign this
 		let _this = this;
 		let DownloadSelectionControl = function (this: any, optOptions?: any) {
 			let options = optOptions || {};
@@ -339,7 +340,7 @@ export class MapView {
 			}
 		});
 
-		dragBox.on('boxend', (e) => {
+		dragBox.on('boxend', (_e) => {
 			// features that intersect the box are added to the collection of
 			// selected features, and their names are displayed in the "info"
 			// div
@@ -350,7 +351,7 @@ export class MapView {
 		});
 
 		// clear selection when drawing a new box and when clicking on the map
-		dragBox.on('boxstart', (e) => {
+		dragBox.on('boxstart', (_e) => {
 			selectedFeatures.clear();
 		});
 		this.map.on('click', () => {
@@ -383,7 +384,7 @@ export class MapView {
 			});
 			feature.setStyle(this.createAnnotationStyle(annotation.title));
 
-			feature.onHover = evt => {
+			feature.onHover = _evt => {
 				let coordinates = feature.getGeometry().getCoordinates();
 				let p = this.map.getPixelFromCoordinate(coordinates);
 
@@ -393,7 +394,7 @@ export class MapView {
 				this.elTooltip.css('top', `${p[1]}px`);
 			};
 
-			feature.onClick = evt => {
+			feature.onClick = _evt => {
 				annotation.clickTitle();
 			};
 
@@ -818,7 +819,7 @@ export class MapView {
 		}
 	}
 
-	update (delta) {
+	update (_delta) {
 		if (!this.sceneProjection) {
 			return;
 		}

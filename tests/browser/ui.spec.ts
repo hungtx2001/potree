@@ -314,17 +314,30 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 	expect(await page.evaluate(() => window.__potreeUi!.removeVolumeByName('Box Volume'))).toBe(true);
 	await expect.poll(async () => (await sceneCounts()).volumes).toBe(volumesBefore);
 
-	// Touch placement: the tool-owned drag must survive touchstart and receive
-	// drop on touchend; otherwise Escape later removes the "completed" volume.
+	// Touch placement: the tool-owned drag must survive touchstart, receive touch
+	// moves (position/scale are only written by the volume's own `drag` listener)
+	// and settle on touchend. Otherwise Escape later removes a "completed" volume.
 	const touchVolumesBefore = (await sceneCounts()).volumes;
 	await startMeasurements('Volume measurement');
 	const touchCanvas = await canvasBox(page);
 	expect(touchCanvas).not.toBeNull();
-	await page.touchscreen.tap(
-		touchCanvas!.x + touchCanvas!.width * 0.55,
-		touchCanvas!.y + touchCanvas!.height * 0.45
-	);
+	const touchX = touchCanvas!.x + touchCanvas!.width * 0.5;
+	const touchY = touchCanvas!.y + touchCanvas!.height * 0.45;
+	const client = await page.context().newCDPSession(page);
+	await client.send('Input.dispatchTouchEvent', {
+		type: 'touchStart',
+		touchPoints: [{ x: touchX, y: touchY, id: 1 }],
+	});
+	await client.send('Input.dispatchTouchEvent', {
+		type: 'touchMove',
+		touchPoints: [{ x: touchX + 40, y: touchY + 25, id: 1 }],
+	});
+	await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await expect.poll(async () => (await sceneCounts()).volumes).toBe(touchVolumesBefore + 1);
+	const touchTransform = await page.evaluate(() => window.__potreeUi!.volumeTransform('Box Volume'));
+	expect(touchTransform).not.toBeNull();
+	expect(Math.abs(touchTransform!.position.x) + Math.abs(touchTransform!.position.y)).toBeGreaterThan(0);
+	expect(touchTransform!.scale.x).toBeGreaterThan(0);
 	await page.keyboard.press('Escape');
 	await expect.poll(async () => (await sceneCounts()).volumes).toBe(touchVolumesBefore + 1);
 	expect(await page.evaluate(() => window.__potreeUi!.removeVolumeByName('Box Volume'))).toBe(true);

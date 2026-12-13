@@ -487,7 +487,7 @@ export class Exporters {
 	static sanitizeLayerName(name: string): string {
 		const sanitized = name
 			.toUpperCase()
-			.replace(/[^A-Z0-9$_\-]/g, '_')
+			.replace(/[^A-Z0-9$_-]/g, '_')
 			.slice(0, 31);
 		return sanitized.length > 0 ? sanitized : 'POTREE_DATA';
 	}

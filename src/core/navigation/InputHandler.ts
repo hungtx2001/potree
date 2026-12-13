@@ -146,13 +146,22 @@ export class InputHandler extends EventDispatcher {
 				this.drag.lastDrag.y = y - this.drag.end.y;
 				this.drag.end.set(x, y);
 
-				if (this.logMessages) console.log(this.constructor.name + ': drag: ');
-				for (const inputListener of this.getSortedListeners()) {
-					inputListener.dispatchEvent({
+				if (this.drag.object) {
+					if (this.logMessages) console.log(this.constructor.name + ': drag: ' + this.drag.object.name);
+					this.drag.object.dispatchEvent({
 						type: 'drag',
 						drag: this.drag,
 						viewer: this.viewer,
 					});
+				} else {
+					if (this.logMessages) console.log(this.constructor.name + ': drag: ');
+					for (const inputListener of this.getSortedListeners()) {
+						inputListener.dispatchEvent({
+							type: 'drag',
+							drag: this.drag,
+							viewer: this.viewer,
+						});
+					}
 				}
 			}
 		}

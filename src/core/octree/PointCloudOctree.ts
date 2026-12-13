@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PointCloudTree, PointCloudTreeNode } from './PointCloudTree.js';
-import { PointCloudOctreeGeometry, PointCloudOctreeGeometryNode } from './PointCloudOctreeGeometry.js';
+import { PointCloudOctreeGeometryNode } from './PointCloudOctreeGeometry.js';
 import { Utils } from '../utils/Utils.js';
 import { PointCloudMaterial } from '../materials/PointCloudMaterial.js';
 import { ProfileRequest } from '../tools/ProfileRequest.js';
@@ -378,7 +378,7 @@ export class PointCloudOctree extends PointCloudTree {
 		});
 
 		const nodeMap = new Map<string, PointCloudOctreeNode>();
-		const offsetsToChild = new Array(sortedNodes.length).fill(Infinity);
+		const offsetsToChild = Array(sortedNodes.length).fill(Infinity);
 
 		for (let i = 0; i < sortedNodes.length; i++) {
 			const node = sortedNodes[i];

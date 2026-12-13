@@ -143,3 +143,36 @@ describe('PointCloudOctree.computeVisibilityTextureData', () => {
 		expect(octree.computeVisibilityTextureData([node]).data[3]).toBe(100);
 	});
 });
+
+describe('updateVisibility cross-viewer cache isolation', () => {
+	it('does not replay one scene visibility result for another scene', () => {
+		const previousBudget = runtime.pointBudget;
+		runtime.pointBudget = 1_000_000;
+		markVisibilityDirty();
+
+		try {
+			const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+			camera.updateMatrixWorld();
+			const renderer = { domElement: { clientHeight: 100, clientWidth: 100 } };
+
+			const first = new PointCloudOctree(octreeGeometry(), new PointCloudMaterial());
+			first.root = treeNode('first', 4);
+			first.visible = true;
+
+			const second = new PointCloudOctree(octreeGeometry(), new PointCloudMaterial());
+			second.root = treeNode('second', 4);
+			second.visible = true;
+
+			const firstResult = updateVisibility([first], camera, renderer);
+			expect(firstResult.visibleNodes[0].name).toBe('first');
+
+			// Same camera, same cloud count, same budget: only the cloud identity differs.
+			const secondResult = updateVisibility([second], camera, renderer);
+			expect(secondResult.visibleNodes).toHaveLength(1);
+			expect(secondResult.visibleNodes[0].name).toBe('second');
+		} finally {
+			runtime.pointBudget = previousBudget;
+			markVisibilityDirty();
+		}
+	});
+});

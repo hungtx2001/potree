@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { PointCloudTreeNode } from './PointCloudTree.js';
-import { XHRFactory } from '../utils/XHRFactory.js';
 import { Utils } from '../utils/Utils.js';
 import { runtime } from '../runtime/runtime.js';
 
@@ -168,6 +167,7 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 	}
 
 	public loadHierachyThenPoints(): void {
+		// oxlint-disable-next-line no-this-alias -- legacy hierarchy callback owns a stable node alias
 		const node = this;
 
 		const callback = (targetNode: PointCloudOctreeGeometryNode, hbuffer: ArrayBuffer) => {

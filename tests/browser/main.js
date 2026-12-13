@@ -176,11 +176,11 @@ async function runLifecycle() {
 	const container = document.getElementById('view');
 	const before = document.querySelectorAll('canvas').length;
 	const errors = [];
-	for (let i = 0; i < 3; i++) {
+	for (let i = 0; i < 100; i++) {
 		try {
 			const viewer = new Viewer(container);
 			viewer.setPointBudget(100_000);
-			await wait(100);
+			await wait(20);
 			viewer.destroy();
 		} catch (error) {
 			errors.push(String(error?.stack || error?.message || error));

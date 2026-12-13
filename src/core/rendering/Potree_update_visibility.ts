@@ -14,6 +14,8 @@ const pointcloudTransformVersion = new WeakMap<object, { number: number; transfo
 export function forgetPointcloud(pointcloud: object): void {
 	pointcloudTransformVersion.delete(pointcloud);
 	_cachedResult = null;
+	_cachedPointcloudRefs.length = 0;
+	_cachedPointcloudCount = 0;
 	visibilityDirty = true;
 }
 
@@ -22,7 +24,19 @@ const _cachedCameraMatrix = new THREE.Matrix4();
 const _cachedProjectionMatrix = new THREE.Matrix4();
 let _cachedPointBudget = 0;
 let _cachedPointcloudCount = 0;
+let _cachedPointcloudRefs: any[] = [];
 let _cachedResult: any = null;
+
+// A camera/budget match is not enough: two Viewers can share the same camera
+// matrices and point count while holding different point clouds. The cached
+// result must never be replayed for another scene's clouds.
+function samePointclouds(pointclouds: any[]): boolean {
+	if (_cachedPointcloudRefs.length !== pointclouds.length) return false;
+	for (let i = 0; i < pointclouds.length; i++) {
+		if (_cachedPointcloudRefs[i] !== pointclouds[i]) return false;
+	}
+	return true;
+}
 export let visibilityDirty: boolean = true;
 
 // Reused child list: updateVisibility runs per frame while the camera moves.
@@ -141,7 +155,8 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 	const cameraChanged = !_cachedCameraMatrix.equals(camera.matrixWorldInverse)
 		|| !_cachedProjectionMatrix.equals(camera.projectionMatrix);
 	const configChanged = _cachedPointBudget !== runtime.pointBudget
-		|| _cachedPointcloudCount !== pointclouds.length;
+		|| _cachedPointcloudCount !== pointclouds.length
+		|| !samePointclouds(pointclouds);
 	const hasPendingLoads = runtime.numNodesLoading > 0;
 
 	if (!cameraChanged && !configChanged && !visibilityDirty && !hasPendingLoads && _cachedResult !== null) {
@@ -166,7 +181,7 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 	const camObjPositions = s.camObjPositions;
 	const priorityQueue = s.priorityQueue;
 
-	let loadedToGPUThisFrame = 0;
+	let _loadedToGPUThisFrame = 0;
 	const uploadStartTime = performance.now();
 	const domHeight = renderer.domElement.clientHeight;
 
@@ -222,7 +237,7 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 			let numIntersecting = 0;
 			const numIntersectionVolumes = clipBoxes.length;
 
-			for (const clipBox of clipBoxes) {
+			for (const _clipBox of clipBoxes) {
 				if (!_cbPcWorldInv) {
 					_cbPcWorldInv = new THREE.Matrix4();
 					_cbPx = new THREE.Vector3(); _cbNx = new THREE.Vector3();
@@ -309,7 +324,7 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 				: null;
 			if (treeNode) {
 				node = treeNode;
-				loadedToGPUThisFrame++;
+				_loadedToGPUThisFrame++;
 			} else {
 				unloadedGeometry.push(node);
 				visibleGeometry.push(node);
@@ -402,6 +417,8 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 	_cachedCameraMatrix.copy(camera.matrixWorldInverse);
 	_cachedProjectionMatrix.copy(camera.projectionMatrix);
 	_cachedPointBudget = runtime.pointBudget;
+	_cachedPointcloudRefs.length = 0;
+	for (let i = 0; i < pointclouds.length; i++) _cachedPointcloudRefs[i] = pointclouds[i];
 	_cachedPointcloudCount = pointclouds.length;
 	visibilityDirty = (unloadedGeometry.length > 0 || runtime.numNodesLoading > 0);
 

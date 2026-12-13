@@ -747,7 +747,7 @@ export class TransformationTool {
 					if (camObjectPos.x > 0 && camObjectPos.y > 0) {
 						x.x = 1 * PI_HALF;
 						y.y = 3 * PI_HALF;
-						z.z = 0 * PI_HALF;
+						z.z = 0;
 					} else if (camObjectPos.x < 0 && camObjectPos.y > 0) {
 						x.x = 1 * PI_HALF;
 						y.y = 2 * PI_HALF;
@@ -763,11 +763,11 @@ export class TransformationTool {
 					}
 				} else if (below) {
 					if (camObjectPos.x > 0 && camObjectPos.y > 0) {
-						x.x = 0 * PI_HALF;
-						y.y = 0 * PI_HALF;
-						z.z = 0 * PI_HALF;
+						x.x = 0;
+						y.y = 0;
+						z.z = 0;
 					} else if (camObjectPos.x < 0 && camObjectPos.y > 0) {
-						x.x = 0 * PI_HALF;
+						x.x = 0;
 						y.y = 1 * PI_HALF;
 						z.z = 1 * PI_HALF;
 					} else if (camObjectPos.x < 0 && camObjectPos.y < 0) {
@@ -776,7 +776,7 @@ export class TransformationTool {
 						z.z = 2 * PI_HALF;
 					} else if (camObjectPos.x > 0 && camObjectPos.y < 0) {
 						x.x = 3 * PI_HALF;
-						y.y = 0 * PI_HALF;
+						y.y = 0;
 						z.z = 3 * PI_HALF;
 					}
 				}

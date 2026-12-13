@@ -1,5 +1,3 @@
-import * as THREE from 'three';
-
 export enum CameraMode {
 	PERSPECTIVE = 0,
 	ORTHOGRAPHIC = 1,
@@ -23,10 +21,12 @@ export enum PointColorType {
 	COLOR = 1,
 	DEPTH = 2,
 	HEIGHT = 3,
+	// oxlint-disable-next-line no-duplicate-enum-values -- legacy name kept for numeric compatibility
 	ELEVATION = 3,
 	INTENSITY = 4,
 	INTENSITY_GRADIENT = 5,
 	LOD = 6,
+	// oxlint-disable-next-line no-duplicate-enum-values -- legacy name kept for numeric compatibility
 	LEVEL_OF_DETAIL = 6,
 	POINT_INDEX = 7,
 	CLASSIFICATION = 8,

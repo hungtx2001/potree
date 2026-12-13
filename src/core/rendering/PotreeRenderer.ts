@@ -1,7 +1,6 @@
 
 import * as THREE from 'three';
 import { PointCloudTree } from '../octree/PointCloudTree.js';
-import { PointCloudOctreeNode } from '../octree/PointCloudOctree.js';
 import { PointSizeType, ClipTask, ElevationGradientRepeat } from '../types.js';
 import { runtime } from '../runtime/runtime.js';
 
@@ -507,6 +506,8 @@ export class Renderer {
 	public buffers: Map<any, any>;
 	public shaders: Map<any, any>;
 	public textures: Map<any, any>;
+	/** Materials already wired to the renderer's cache eviction; no per-frame work. */
+	private _watchedMaterials = new WeakSet<object>();
 	public glTypeMapping: Map<any, any>;
 	public toggle: number = 0;
 
@@ -542,6 +543,44 @@ export class Renderer {
 				}
 			}
 			this.buffers.delete(geometry);
+		}
+	}
+
+	/** Cache the material's shader/textures and release them from both GL and the maps on dispose. */
+	public watchMaterial(material: any): void {
+		if (!material || this._watchedMaterials.has(material)) return;
+		this._watchedMaterials.add(material);
+		material.addEventListener?.('dispose', () => this.releaseMaterial(material));
+	}
+
+	public releaseMaterial(material: any): void {
+		const gl = this.gl;
+		const shader = this.shaders.get(material);
+		if (shader) {
+			try {
+				if (shader.vs) gl.deleteShader(shader.vs);
+				if (shader.fs) gl.deleteShader(shader.fs);
+				if (shader.program) gl.deleteProgram(shader.program);
+			} catch {
+				// Context already lost.
+			}
+			this.shaders.delete(material);
+		}
+
+		for (const texture of [
+			material?.visibleNodesTexture,
+			material?.gradientTexture,
+			material?.classificationTexture,
+			material?.matcapTexture,
+		]) {
+			const webglTexture = texture ? this.textures.get(texture) : null;
+			if (!webglTexture) continue;
+			try {
+				if (webglTexture.id) gl.deleteTexture(webglTexture.id);
+			} catch {
+				// Context already lost.
+			}
+			this.textures.delete(texture);
 		}
 	}
 
@@ -586,7 +625,7 @@ export class Renderer {
 		gl.bindBuffer(gl.ARRAY_BUFFER, null);
 		gl.bindVertexArray(null);
 
-		let disposeHandler = (event) => {
+		let disposeHandler = (_event) => {
 			this.deleteBuffer(geometry);
 			geometry.removeEventListener("dispose", disposeHandler);
 		};
@@ -769,7 +808,7 @@ export class Renderer {
 
 					let flattenedMatrices: any = [].concat(...worldViewProjMatrices.map((m: any) => m.elements));
 
-					let flattenedVertices = new Array(8 * 3 * material.clipPolygons.length);
+					let flattenedVertices = Array(8 * 3 * material.clipPolygons.length);
 					for(let i = 0; i < material.clipPolygons.length; i++){
 						let clipPolygon = material.clipPolygons[i];
 						for(let j = 0; j < clipPolygon.markers.length; j++){
@@ -807,7 +846,7 @@ export class Renderer {
 				shader.setUniform3f("uShadowColor", material.uniforms.uShadowColor.value);
 
 				let bindingStart = 5;
-				let bindingPoints = new Array(shadowMaps.length).fill(bindingStart).map((a, i) => (a + i));
+				let bindingPoints = Array(shadowMaps.length).fill(bindingStart).map((a, i) => (a + i));
 				gl.uniform1iv(lShadowMap, bindingPoints);
 
 				for (let i = 0; i < shadowMaps.length; i++) {
@@ -841,7 +880,7 @@ export class Renderer {
 
 			if (!geometry) console.log('Missing geometry', node)
 			if(geometry.attributes["gps-time"]){
-				const bufferAttribute = geometry.attributes["gps-time"];
+				const _bufferAttribute = geometry.attributes["gps-time"];
 				const attGPS = octree.getAttribute("gps-time");
 
 				let initialRange = attGPS.initialRange;
@@ -938,7 +977,6 @@ export class Renderer {
 				const attributeLocation = attributeLocations["aExtra"].location;
 
 				for(const attributeName in geometry.attributes){
-					const bufferAttribute = geometry.attributes[attributeName];
 					const vbo = webglBuffer.vbos.get(attributeName);
 					if (!vbo || !vbo.handle) continue;
 					
@@ -1066,6 +1104,7 @@ export class Renderer {
 
 		{ // UPDATE SHADER AND TEXTURES
 			if (!this.shaders.has(material)) {
+				this.watchMaterial(material);
 				let [vs, fs] = [material.vertexShader, material.fragmentShader];
 				let shader = new Shader(gl, "pointcloud", vs, fs);
 
@@ -1374,8 +1413,8 @@ export class Renderer {
 					const lSnapshotDepth = shader.uniformLocations["uSnapshotDepth[0]"];
 
 					let bindingStart = currentTextureBindingPoint;
-					let lSnapshotBindingPoints = new Array(5).fill(bindingStart).map((a, i) => (a + i));
-					let lSnapshotDepthBindingPoints = new Array(5)
+					let lSnapshotBindingPoints = Array(5).fill(bindingStart).map((a, i) => (a + i));
+					let lSnapshotDepthBindingPoints = Array(5)
 						.fill(1 + Math.max(...lSnapshotBindingPoints))
 						.map((a, i) => (a + i));
 					currentTextureBindingPoint = 1 + Math.max(...lSnapshotDepthBindingPoints);

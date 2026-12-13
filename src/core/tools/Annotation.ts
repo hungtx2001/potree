@@ -463,7 +463,8 @@ export class Annotation extends EventDispatcher {
 			const descendants: Annotation[] = [];
 			annotation.traverse((a: Annotation) => { descendants.push(a); });
 
-			for (const descendant of descendants) {
+			// oxlint-disable-next-line no-this-alias -- legacy walk keeps the original annotation
+for (const descendant of descendants) {
 				let c: Annotation | null = this;
 				while (c !== null) {
 					c.dispatchEvent({

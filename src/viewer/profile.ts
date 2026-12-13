@@ -8,7 +8,6 @@ import { EventDispatcher } from "../core/EventDispatcher.js";
 import { Renderer } from "../core/rendering/PotreeRenderer.js";
 import { PointCloudMaterial } from "../core/materials/PointCloudMaterial.js";
 import { PointSizeType } from "../core/types.js";
-import { runtime } from "../core/runtime/runtime.js";
 import { Exporters } from "../core/tools/Exporters.js";
 import type { ExportablePoint } from "../core/tools/Exporters.js";
 
@@ -836,10 +835,10 @@ export class ProfileWindow extends EventDispatcher {
 			new THREE.Vector2(mileage - radius, elevation - radius),
 			new THREE.Vector2(mileage + radius, elevation + radius));
 
-		let numTested = 0;
-		let numSkipped = 0;
-		let numTestedPoints = 0;
-		let numSkippedPoints = 0;
+		let _numTested = 0;
+		let _numSkipped = 0;
+		let _numTestedPoints = 0;
+		let _numSkippedPoints = 0;
 
 		for (let [pointcloud, entry] of this.pointclouds) {
 			for(let points of entry.points){
@@ -852,13 +851,13 @@ export class ProfileWindow extends EventDispatcher {
 				let intersects = collisionBox.intersectsBox(pointBox);
 
 				if(!intersects){
-					numSkipped++;
-					numSkippedPoints += points.numPoints;
+					_numSkipped++;
+					_numSkippedPoints += points.numPoints;
 					continue;
 				}
 
-				numTested++;
-				numTestedPoints += points.numPoints
+				_numTested++;
+				_numTestedPoints += points.numPoints
 
 				for (let i = 0; i < points.numPoints; i++) {
 
@@ -893,7 +892,7 @@ export class ProfileWindow extends EventDispatcher {
 		}
 
 
-		//console.log(`nodes: ${numTested}, ${numSkipped} || points: ${numTestedPoints}, ${numSkippedPoints}`);
+		//console.log(`nodes: ${_numTested}, ${_numSkipped} || points: ${_numTestedPoints}, ${_numSkippedPoints}`);
 
 		if (closest.distance < Infinity) {
 			let points = closest.points;
@@ -1100,7 +1099,7 @@ export class ProfileWindow extends EventDispatcher {
 		//console.log(entry);
 
 		let numPoints = 0;
-		for (let [key, value] of this.pointclouds.entries()) {
+		for (let [_key, value] of this.pointclouds.entries()) {
 			numPoints += value.points.reduce( (a, i) => a + i.numPoints, 0);
 		}
 		this.numPoints = numPoints;
@@ -1117,7 +1116,7 @@ export class ProfileWindow extends EventDispatcher {
 		this.autoFit = true;
 		this.projectedBox = new THREE.Box3();
 
-		for(let [key, entry] of this.pointclouds){
+		for(let [_key, entry] of this.pointclouds){
 			entry.dispose();
 		}
 
@@ -1488,7 +1487,7 @@ export class ProfileWindowController {
 						this.finishLevelThenCancel();
 					}
 				},
-				'onFinish': (event) => {
+				'onFinish': (_event) => {
 					if (!this.enabled) {
 
 					}
