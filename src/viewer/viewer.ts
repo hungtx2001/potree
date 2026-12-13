@@ -355,28 +355,33 @@ export class Viewer extends EventDispatcher {
 				this.hqRenderer?.removePointCloud?.(e.pointcloud);
 			};
 
+			// One stable bundle per viewer: a retained old Scene must not keep dispatching
+			// into this viewer after it has been swapped out.
+			const sceneListeners = [
+				['pointcloud_added', onPointcloudAdded],
+				['volume_removed', onVolumeRemoved],
+				['pointcloud_removed', onPointcloudRemoved],
+			];
+			const attachSceneListeners = (scene) => {
+				for (const [type, handler] of sceneListeners) {
+					if (!scene.hasEventListener(type, handler)) scene.addEventListener(type, handler);
+				}
+			};
+			const detachSceneListeners = (scene) => {
+				if (!scene?.removeEventListener) return;
+				for (const [type, handler] of sceneListeners) scene.removeEventListener(type, handler);
+			};
+			this._detachSceneListeners = detachSceneListeners;
+
 			this.addEventListener('scene_changed', (e) => {
 				this.inputHandler.setScene(e.scene);
 				this.clippingTool.setScene(this.scene);
+				detachSceneListeners(e.oldScene);
 				this.hqRenderer?.reset?.();
-
-				if(!e.scene.hasEventListener("pointcloud_added", onPointcloudAdded)){
-					e.scene.addEventListener("pointcloud_added", onPointcloudAdded);
-				}
-
-				if(!e.scene.hasEventListener("volume_removed", onPointcloudAdded)){
-					e.scene.addEventListener("volume_removed", onVolumeRemoved);
-				}
-
-				if(!e.scene.hasEventListener("pointcloud_removed", onPointcloudRemoved)){
-					e.scene.addEventListener("pointcloud_removed", onPointcloudRemoved);
-				}
-
+				attachSceneListeners(e.scene);
 			});
 
-			this.scene.addEventListener("volume_removed", onVolumeRemoved);
-			this.scene.addEventListener('pointcloud_added', onPointcloudAdded);
-			this.scene.addEventListener('pointcloud_removed', onPointcloudRemoved);
+			attachSceneListeners(this.scene);
 		}
 
 		{ // set defaults
@@ -1354,6 +1359,9 @@ export class Viewer extends EventDispatcher {
 		// released; end them before teardown.
 		this.dispatchEvent({ type: 'cancel_insertions' });
 		if (this.inputHandler) this.inputHandler.drag = null;
+
+		this._detachSceneListeners?.(this.scene);
+		this._detachSceneListeners = null;
 
 		if (this.renderer?.setAnimationLoop) {
 			this.renderer.setAnimationLoop(null);

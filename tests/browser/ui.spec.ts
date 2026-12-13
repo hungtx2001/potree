@@ -394,3 +394,37 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 
 	await page.screenshot({ path: '/tmp/potree-ui-mobile.png', fullPage: false });
 });
+
+test('scene swap detaches the viewer from the old scene', async ({ page }) => {
+	await page.goto('/ui.html');
+	await page.waitForFunction(() => window.__potreeUi?.ready === true);
+
+	const calls = await page.evaluate(() => {
+		const api = (window as any).__potreeUi;
+		const viewer = api.viewer;
+		const counts = { removed: 0 };
+		// Stand-in for the HQ renderer keeps the assertion on listener routing.
+		viewer.hqRenderer = {
+			removePointCloud: () => counts.removed++,
+			reset() {},
+			dispose() {},
+		};
+
+		const Scene = viewer.scene.constructor;
+		const oldScene = viewer.scene;
+		const newScene = new Scene();
+		viewer.setScene(newScene);
+
+		oldScene.dispatchEvent({ type: 'pointcloud_removed', pointcloud: {} });
+		newScene.dispatchEvent({ type: 'pointcloud_removed', pointcloud: {} });
+		const beforeDestroy = counts.removed;
+
+		viewer.destroy();
+		newScene.dispatchEvent({ type: 'pointcloud_removed', pointcloud: {} });
+
+		return { beforeDestroy, afterDestroy: counts.removed };
+	});
+
+	expect(calls.beforeDestroy).toBe(1);
+	expect(calls.afterDestroy).toBe(1);
+});
