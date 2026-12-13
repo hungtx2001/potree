@@ -242,3 +242,30 @@ covered by parity:
 - Arena4D, GeoPackage and Shapefile live data fetches have no local fixtures; routing or module
   injection was tested with mocks, not end-to-end dataset parsing.
 - The browser suite passed against `138c6b58` with the local changes and software WebGL.
+
+## Parity delta after `b557c0cd` / `57a9465a`
+
+This section supersedes the rows and unresolved items above that it names. Rows not listed here
+keep their earlier status.
+
+| Feature | Reference | Implementation | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| WebODM touch-to-mouse synthesis + 600 ms right-button long press | `24a7a589` `InputHandler.js` | `InputHandler.ts` (synthesises mouse events, cancels on slop/lift/touchcancel/second finger/scene switch/destroy) | `tests/core/touch-navigation.test.ts` (10), browser touch volume placement | `VERIFIED_PARITY` |
+| WebODM two-finger pan while zooming | `24a7a589` `OrbitControls.js` | `OrbitControls.ts` centroid pan + pinch zoom, gated by `controls.enabled` | `tests/core/touch-navigation.test.ts` | `VERIFIED_PARITY` |
+| WebODM GPU crop vertices (`cropVertices`, `uCropVertices`) | `24a7a589` | `PointCloudMaterial.setCropPolygon`, `pointcloud.vert` model-space crop with double-precision origin, `PotreeRenderer` per-node offset, HQSplat `adoptCropPolygon` | `tests/core/clip-gpu-parity.test.ts` (incl. 5,000,000 m precision), benchmark `features` probe, browser shader compile | `VERIFIED_PARITY` (visual GPU output `PENDING_PC_VERIFICATION`) |
+| WebODM clip selection/highlight | `24a7a589` | `setClipSelected`/`setClipHighlight` uniforms with legacy defaults preserved | `tests/core/clip-gpu-parity.test.ts`, benchmark `features` probe | `VERIFIED_PARITY` (visual GPU output `PENDING_PC_VERIFICATION`) |
+| `max_clippolygon_vertices` 16 | `24a7a589` | `MAX_CLIPPOLYGON_VERTICES = 16` shared by material, shader and renderer; set-time range validation. The interactive clip tool keeps the legacy 8-vertex insertion cap | `tests/core/clip-gpu-parity.test.ts` | `INTENTIONAL_CHANGE` (tool cap kept at legacy 8) |
+| Node fade dither (`uFade`) | `24a7a589` | renderer `WeakMap` per-node fade + hash dither discard | `tests/core/clip-gpu-parity.test.ts` | `VERIFIED_PARITY` |
+| Annotation POV marker/frustum + `viewer.markerScene` | `24a7a589` `viewer.js` | `viewer.ts` builds a `Line2` frustum per annotation with `cameraPosition`/`cameraTarget`, renders through `markerScene`, disposes geometry/material | browser UI adds a POV annotation and renders | `VERIFIED_PARITY` (hardware visuals `PENDING_PC_VERIFICATION`) |
+| Annotation click-to-open description and inline title/description editing | `24a7a589` | `Annotation.ts` dblclick contenteditable title/description, Enter/Escape commit, outside click closes | `tests/core/annotation-editing.test.ts` | `VERIFIED_PARITY` |
+| Point inspector attribute table | `src/viewer/PropertyPanels/PointPanel.js` | `SelectedObjectInspector.tsx` renders world coordinates in the display unit plus read-only attribute rows ordered by `getAttributes` | `tests/react/selected-object-inspector.test.tsx` | `VERIFIED_PARITY` |
+| Profile display units | legacy profile panel | `ProfileViewer.tsx` converts mileage/elevation and relabels axis ticks | `tests/react/profile-units.test.tsx`, `tests/react/display-units.test.ts` | `VERIFIED_PARITY` |
+| Splat-quality UI toggle | legacy `useHQ` | `SettingsPanel.tsx` checkbox reads/writes the real `viewer.useHQ` field and explains unsupported clouds | `tests/react/settings-hq.test.tsx` | `VERIFIED_PARITY` |
+| Synchronous `PointCloudOctree.getProfile`/`getPointsInProfile` | `PointCloudOctree.js` | `sampleProfile` streams loaded nodes via `getChildren()`, Z-up XY mileage with cumulative segment offsets, plus `project()`/`projectedBoundingBox` | `tests/core/profile-sync.test.ts` | `VERIFIED_PARITY` |
+
+Resolved from the unresolved list above: items 1, 2, 3 (except the tool's legacy 8-vertex cap,
+now intentional), 5 (marker/frustum, click-to-open and inline editing; `startLookAt` remains
+missing), 6, 7, 9 and 11. Still open: `AnnotationTool.startLookAt`, roof label/perpendicular
+visual, scene-tree groups for images/geopackages/shapefile/camera nodes,
+`Utils.getMeasurementIcon`, `HierarchicalSlider`, per-kind legacy property panels, and live
+Arena4D `.vpc` end-to-end.

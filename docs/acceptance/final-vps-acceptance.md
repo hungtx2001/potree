@@ -54,10 +54,12 @@ Full matrix: [feature-parity-matrix.md](feature-parity-matrix.md). Six regressio
 | CameraAnimation stop/onPlay | restored stop semantics and callback |
 | Project save/load of measurement kind, display, lat/lon, normal and annotation links | serialized and restored |
 
-Remaining `MISSING` items (documented, not hidden): WebODM touch long-press and two-finger pan,
-GPU crop/clip-highlight/fade, roof/perpendicular visuals, annotation POV marker/`startLookAt`/
-inline editing, profile display units, point-inspector attribute table, legacy scene-tree groups
-and material/filter controls, and the inherited synchronous `getProfile` defect. `.vpc` is
+Remaining `MISSING` items (documented, not hidden): roof/perpendicular visuals,
+`AnnotationTool.startLookAt`, legacy scene-tree groups for images/geopackages/shapefile/camera
+nodes, legacy material/filter sidebar controls, and live Arena4D `.vpc` end-to-end. The parity
+round appended in section 10 implements touch long-press/two-finger pan, GPU crop/clip-highlight/
+fade, annotation POV marker and inline editing, profile display units, the point-inspector
+attribute table and the synchronous `getProfile` path. `.vpc` is
 `NOT_TESTED` end-to-end (routing and handoff are unit-tested; no `.vpc` fixture in-repo).
 
 ## 4. GIS correctness
@@ -161,3 +163,34 @@ large-dataset streaming behaviour) and hardware frame-time comparison with the l
 PENDING_PC_VERIFICATION items: hardware FPS, 1% low, frame-time p50/p95/p99, GPU time/memory,
 hardware shader behaviour, large-dataset hardware performance, visual acceptance, and the
 hardware legacy comparison.
+
+## 10. Post-acceptance parity round (`b557c0cd`, `57a9465a`, docs commit)
+
+Baseline for this round: `af69f1bc`. Deltas are recorded in
+[feature-parity-matrix.md](feature-parity-matrix.md) ("Parity delta after `b557c0cd`").
+`af69f1bc` remains the reference point for the earlier gates; everything below was re-run on the
+new HEAD.
+
+| Area | Verdict | Evidence |
+| :--- | :--- | :--- |
+| VPS software acceptance | PASS | 265/265 unit tests (45 files), typecheck clean, `npm run build` clean |
+| Browser acceptance | PASS | `npm run test:browser` 3/3 (formats/LAZ/dispose, floating React UI, scene swap) |
+| Required feature parity | PASS within documented limits | matrix delta section; remaining `MISSING` listed there |
+| Lifecycle & memory | PASS | 500-cycle stress on `vps-stress500-head`: first-decile 23.88 MB → last-decile 24.71 MB (+0.83 MB), max 25.06 MB, after destroy 20.57 MB, 0 canvases |
+| NPM package readiness | PASS | `npm pack` 4,609,106 B packed / 9,481,840 B unpacked, 544 entries; publint + attw node16/bundler green |
+| Independent consumer acceptance | PASS | `scripts/verify-package.mjs` 23/23 from the fresh tarball |
+| Benchmark harness | PASS (VPS) | `vps-features` run records crop/clip-highlight probe; Windows spawn fixed |
+| PC hardware acceptance | PENDING_PC_VERIFICATION | `benchmarks/README.md` checklist + `npm run acceptance:pc` |
+| Stable release readiness | BLOCKED on PC acceptance | no software blocker left |
+
+Parity features added and unit/browser-verified in this round: touch-to-mouse synthesis with a
+600 ms long press and per-gesture `touchcancel` teardown, two-finger centroid pan, GPU crop
+polygon with double-precision origin, clip selected/highlight uniforms, per-node dither fade,
+annotation POV frustum marker rendered through `markerScene`, inline title/description editing,
+React point-attribute inspector, profile display units, HQ splat toggle, and the synchronous
+`getProfile`/`getPointsInProfile` path (Z-up XY projection, cumulative segment mileage,
+`getChildren()` traversal).
+
+Visual GPU output for crop/highlight/fade/POV is `PENDING_PC_VERIFICATION`; SwiftShader only
+proves the shaders compile and draw. Tarball for hand-off:
+`/tmp/potree2-acceptance/potree2-2.0.0-alpha.1.tgz`.

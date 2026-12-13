@@ -55,6 +55,24 @@ compare a SwiftShader run with a hardware run.
 - WebGL renderer/vendor via `WEBGL_debug_renderer_info`.
 - Canvas count after `viewer.destroy()`.
 
+- `features`: runtime probe of the WebODM-parity GPU state — `setCropPolygon`
+  vertex count, `clipSelected` and `clipHighlight` read back after a render.
+
 GPU memory and draw-call counts are reported as `n/a` when the runtime does not
 expose them. The viewer draws points through raw GL, so three.js
 `renderer.info` is not a reliable draw-call source.
+
+## PC acceptance checklist (visual, not automated by the harness)
+
+The benchmark JSON proves hardware acceleration, timings and heap behaviour. These
+parity features still need a human look on a real GPU; record PASS/FAIL next to the run:
+
+- [ ] Touch: single-finger tap places a volume; 600 ms press opens the context/right-click
+      action; two fingers pan while pinching.
+- [ ] Crop: polygon crop renders a sharp edge at scene scale > 1e6 m (no stair-stepping).
+- [ ] Clip: selected/highlighted clip boxes tint differently; dither fade dissolves nodes.
+- [ ] POV: an annotation with a camera pose draws a frustum marker over the cloud.
+- [ ] Inspector: a picked point lists its attributes with the selected display unit.
+- [ ] Profile: axis labels follow the viewer length unit; the profile fills on open.
+
+Mark any item you cannot check as `NOT_SUPPORTED` in the report instead of PASS.
