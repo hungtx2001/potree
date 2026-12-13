@@ -232,6 +232,39 @@ export class MeasuringTool extends EventDispatcher {
 		if (measure.maxMarkers > 1) {
 			this.viewer.addEventListener('cancel_insertions', cancel.callback);
 			domElement.addEventListener('mouseup', insertionCallback, false);
+		} else {
+			// A single-marker point has no multi-marker insertion loop. Finish on
+			// left click, cancel on right click/Escape, and notify direct consumers.
+			const cancelPoint = () => {
+				if (ended) return;
+				ended = true;
+				if (measure.points.length > 0) measure.removeMarker(measure.points.length - 1);
+				domElement.removeEventListener('mouseup', placePoint, false);
+				this.viewer.removeEventListener('cancel_insertions', cancelPoint);
+				this.viewer.scene?.removeMeasurement?.(measure);
+				measure.dispatchEvent({
+					type: 'insertion_ended',
+					measure,
+					complete: false,
+				});
+			};
+			const placePoint = (e: MouseEvent) => {
+				if (e.button === 0) {
+					if (ended) return;
+					ended = true;
+					domElement.removeEventListener('mouseup', placePoint, false);
+					this.viewer.removeEventListener('cancel_insertions', cancelPoint);
+					measure.dispatchEvent({
+						type: 'insertion_ended',
+						measure,
+						complete: true,
+					});
+				} else if (e.button === 2) {
+					cancelPoint();
+				}
+			};
+			this.viewer.addEventListener('cancel_insertions', cancelPoint);
+			domElement.addEventListener('mouseup', placePoint, false);
 		}
 
 		measure.addMarker(new THREE.Vector3(0, 0, 0));
