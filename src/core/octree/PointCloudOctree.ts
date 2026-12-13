@@ -3,7 +3,8 @@ import { PointCloudTree, PointCloudTreeNode } from './PointCloudTree.js';
 import { PointCloudOctreeGeometryNode } from './PointCloudOctreeGeometry.js';
 import { Utils } from '../utils/Utils.js';
 import { PointCloudMaterial } from '../materials/PointCloudMaterial.js';
-import { ProfileRequest } from '../tools/ProfileRequest.js';
+import { ProfileData, ProfileRequest } from '../tools/ProfileRequest.js';
+import { Points } from './Points.js';
 import { PointShape, ClipTask } from '../types.js';
 import { runtime, lru } from '../runtime/runtime.js';
 import { forgetPointcloud, markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
@@ -546,79 +547,133 @@ export class PointCloudOctree extends PointCloudTree {
 			return request;
 		}
 
-		const points: {
-			segments: any[];
-			boundingBox: THREE.Box3;
-			projectedBoundingBox: THREE.Box2;
-		} = {
-			segments: [],
-			boundingBox: new THREE.Box3(),
-			projectedBoundingBox: new THREE.Box2(),
-		};
+		return this.withProjections(this.sampleProfile(profile, maxDepth ?? Number.MAX_VALUE));
+	}
 
-		for (let i = 0; i < profile.points.length - 1; i++) {
-			const start = profile.points[i];
-			const end = profile.points[i + 1];
-			const ps = (this as any).getProfile(start, end, profile.width, maxDepth);
-
-			const segment = {
-				start: start,
-				end: end,
-				points: ps,
-				project: null as any,
-			};
-
-			points.segments.push(segment);
-			if (ps?.boundingBox) {
-				points.boundingBox.expandByPoint(ps.boundingBox.min);
-				points.boundingBox.expandByPoint(ps.boundingBox.max);
-			}
-		}
-
+	/** Add the legacy `project()` helpers and projected bounding box to sampled profile data. */
+	private withProjections(data: any): any {
 		const mileage = new THREE.Vector3();
-		for (let i = 0; i < points.segments.length; i++) {
-			const segment = points.segments[i];
+		data.projectedBoundingBox = new THREE.Box2();
+		for (const segment of data.segments) {
 			const start = segment.start;
 			const end = segment.end;
+			const startMileage = mileage.clone();
+			const boundingBox = data.boundingBox.clone();
+			const xAxis = new THREE.Vector3(1, 0, 0);
+			const dir = new THREE.Vector3().subVectors(end, start);
+			dir.y = 0;
+			dir.normalize();
+			let alpha = Math.acos(Math.min(1, Math.max(-1, xAxis.dot(dir))));
+			if (dir.z > 0) alpha = -alpha;
 
-			const project = ((_start: THREE.Vector3, _end: THREE.Vector3, _mileage: THREE.Vector3, _boundingBox: THREE.Box3) => {
-				const xAxis = new THREE.Vector3(1, 0, 0);
-				const dir = new THREE.Vector3().subVectors(_end, _start);
-				dir.y = 0;
-				dir.normalize();
-				let alpha = Math.acos(xAxis.dot(dir));
-				if (dir.z > 0) alpha = -alpha;
+			segment.project = (position: THREE.Vector3) => {
+				const p = position.clone();
+				p.applyMatrix4(new THREE.Matrix4().makeTranslation(-start.x, -boundingBox.min.y, -start.z));
+				p.applyMatrix4(new THREE.Matrix4().makeRotationY(-alpha));
+				p.applyMatrix4(new THREE.Matrix4().makeTranslation(startMileage.x, 0, 0));
+				return p;
+			};
 
-				return (pos: THREE.Vector3) => {
-					const toOrigin = new THREE.Matrix4().makeTranslation(-_start.x, -_boundingBox.min.y, -_start.z);
-					const alignWithX = new THREE.Matrix4().makeRotationY(-alpha);
-					const applyMileage = new THREE.Matrix4().makeTranslation(_mileage.x, 0, 0);
-
-					const p = pos.clone();
-					p.applyMatrix4(toOrigin);
-					p.applyMatrix4(alignWithX);
-					p.applyMatrix4(applyMileage);
-					return p;
-				};
-			})(start, end, mileage.clone(), points.boundingBox.clone());
-
-			segment.project = project;
 			mileage.x += new THREE.Vector3(start.x, 0, start.z).distanceTo(new THREE.Vector3(end.x, 0, end.z));
 			mileage.y += end.y - start.y;
 		}
 
-		points.projectedBoundingBox.min.x = 0;
-		points.projectedBoundingBox.min.y = points.boundingBox.min.y;
-		points.projectedBoundingBox.max.x = mileage.x;
-		points.projectedBoundingBox.max.y = points.boundingBox.max.y;
+		data.projectedBoundingBox.min.x = 0;
+		data.projectedBoundingBox.min.y = data.boundingBox.min.y;
+		data.projectedBoundingBox.max.x = mileage.x;
+		data.projectedBoundingBox.max.y = data.boundingBox.max.y;
+		return data;
+	}
 
-		return points;
+	/**
+	 * Sample a profile synchronously from the nodes that are already loaded. Nodes that have
+	 * not been streamed in yet contribute no points; use the callback form to stream them.
+	 */
+	private sampleProfile(profile: any, maxDepth: number): any {
+		const data = new ProfileData(profile);
+		const root = this.pcoGeometry?.root ?? (this as any).root;
+		const stack: any[] = root ? [root] : [];
+		const pos = new THREE.Vector3();
+
+		while (stack.length > 0) {
+			const node = stack.pop();
+			if (!node || node.level > maxDepth) continue;
+			if (!node.loaded || !node.geometry) continue;
+			if (!this.nodeIntersectsProfile(node, profile)) continue;
+
+			const numPoints = node.numPoints ?? node.geometry.attributes.position.count;
+			const rowMatrix = new THREE.Matrix4().makeTranslation(
+				node.boundingBox.min.x,
+				node.boundingBox.min.y,
+				node.boundingBox.min.z
+			);
+			const matrix = new THREE.Matrix4().multiplyMatrices(this.matrixWorld, rowMatrix);
+			const positionArray = node.geometry.attributes.position.array;
+
+			for (const segment of data.segments) {
+				const segmentDir = new THREE.Vector3().subVectors(segment.end, segment.start).setZ(0).normalize();
+				const accepted: number[] = [];
+				const positions = new Float32Array(numPoints * 3);
+				const mileage = new Float64Array(numPoints);
+				const points = new Points();
+
+				for (let i = 0; i < numPoints; i++) {
+					pos.set(positionArray[3 * i + 0], positionArray[3 * i + 1], positionArray[3 * i + 2]);
+					pos.applyMatrix4(matrix);
+
+					const distance = Math.abs(segment.cutPlane.distanceToPoint(pos));
+					const centerDistance = Math.abs(segment.halfPlane.distanceToPoint(pos));
+					if (distance >= profile.width / 2 || centerDistance >= segment.length / 2) continue;
+
+					points.boundingBox.expandByPoint(pos);
+					const svp = new THREE.Vector3().subVectors(pos, segment.start);
+					mileage[accepted.length] = segmentDir.dot(svp);
+					pos.sub(this.position);
+					positions[3 * accepted.length + 0] = pos.x;
+					positions[3 * accepted.length + 1] = pos.y;
+					positions[3 * accepted.length + 2] = pos.z;
+					accepted.push(i);
+				}
+
+				if (accepted.length === 0) continue;
+
+				points.data.position = positions.subarray(0, accepted.length * 3);
+				points.data.mileage = mileage.subarray(0, accepted.length);
+				for (const attributeName of Object.keys(node.geometry.attributes)) {
+					if (attributeName === 'position' || attributeName === 'indices') continue;
+					const attribute = node.geometry.attributes[attributeName];
+					const numElements = attribute.array.length / numPoints;
+					const filtered = new (attribute.array.constructor as any)(numElements * accepted.length);
+					for (let i = 0; i < accepted.length; i++) {
+						const start = accepted[i] * numElements;
+						filtered.set(attribute.array.subarray(start, start + numElements), i * numElements);
+					}
+					points.data[attributeName] = filtered;
+				}
+				points.numPoints = accepted.length;
+				segment.points.add(points);
+			}
+
+			for (const child of node.children ?? []) {
+				if (child) stack.push(child);
+			}
+		}
+
+		for (const segment of data.segments) {
+			data.boundingBox.union(segment.points.boundingBox);
+		}
+		return data;
 	}
 
 	public getProfile(start: any, end: any, width: number, depth: number, callback?: (res: any) => void): any {
-		const request = new (ProfileRequest as any)(start, end, width, depth, callback);
-		this.profileRequests.push(request);
-		return request;
+		const profile = { points: [start, end], width };
+		if (callback) {
+			const request = new ProfileRequest(this, profile, depth, callback);
+			this.profileRequests.push(request);
+			return request;
+		}
+
+		return this.sampleProfile(profile, depth ?? Number.MAX_VALUE);
 	}
 
 	public getVisibleExtent(): THREE.Box3 {

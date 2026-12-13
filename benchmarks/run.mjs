@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -114,14 +116,25 @@ async function compareTo(previousPath, current) {
 async function main() {
 	await mkdir(resultsDir, { recursive: true });
 	const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+	// Run Vite's JavaScript entry with the current Node binary: Windows has no
+	// executable `npx` (only npx.cmd) and a shell wrapper would break process cleanup.
+	// vite 5 does not export its bin path, so derive it from the package root.
+	const require = createRequire(import.meta.url);
+	const viteRoot = dirname(require.resolve('vite/package.json'));
+	const viteCli = join(viteRoot, 'bin', 'vite.js');
+	if (!existsSync(viteCli)) {
+		throw new Error(`Vite CLI not found at ${viteCli}; run npm ci first.`);
+	}
 	const vite = spawn(
-		'npx',
-		['vite', '--config', 'tests/browser/vite.config.ts', '--port', String(port), '--strictPort'],
-		{ cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: true },
+		process.execPath,
+		[viteCli, '--config', 'tests/browser/vite.config.ts', '--port', String(port), '--strictPort'],
+		{ cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' },
 	);
 	let viteLog = '';
 	vite.stdout.on('data', (chunk) => { viteLog += chunk; });
 	vite.stderr.on('data', (chunk) => { viteLog += chunk; });
+	let viteStartupError = null;
+	vite.on('error', (error) => { viteStartupError = error; });
 
 	const browserArgs = ['--enable-precise-memory-info', '--ignore-gpu-blocklist'];
 	if (!requireGpu) {
@@ -129,7 +142,12 @@ async function main() {
 	}
 	let browser;
 	try {
-		await waitForServer(`http://127.0.0.1:${port}/benchmark.html`);
+		const startupExit = new Promise((_, reject) => {
+			vite.once('exit', (code) => reject(new Error(`Vite exited during startup (code ${code})`)));
+		});
+		startupExit.catch(() => {});
+		await Promise.race([waitForServer(`http://127.0.0.1:${port}/benchmark.html`), startupExit]);
+		if (viteStartupError) throw viteStartupError;
 		browser = await chromium.launch({ channel: 'chromium', args: [...browserArgs, '--js-flags=--expose-gc'] });
 		const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 		const consoleErrors = [];
@@ -176,10 +194,14 @@ async function main() {
 		process.exitCode = 1;
 	} finally {
 		await browser?.close().catch(() => {});
-		try {
-			process.kill(-vite.pid, 'SIGTERM');
-		} catch {
+		if (process.platform === 'win32') {
 			vite.kill('SIGTERM');
+		} else {
+			try {
+				process.kill(-vite.pid, 'SIGTERM');
+			} catch {
+				vite.kill('SIGTERM');
+			}
 		}
 	}
 }
