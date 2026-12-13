@@ -3,6 +3,8 @@ precision highp float;
 precision highp int;
 
 #define max_clip_polygons 8
+// Keep in sync with MAX_CLIPPOLYGON_VERTICES in PointCloudMaterial.ts.
+#define max_clippolygon_vertices 16
 #define PI 3.141592653589793
 
 attribute vec3 position;
@@ -48,6 +50,8 @@ uniform int clipTask;
 uniform int clipMethod;
 #if defined(num_clipboxes) && num_clipboxes > 0
 	uniform mat4 clipBoxes[num_clipboxes];
+	uniform vec2 clipSelected;
+	uniform vec2 clipHighlight;
 #endif
 
 #if defined(num_clipspheres) && num_clipspheres > 0
@@ -56,8 +60,14 @@ uniform int clipMethod;
 
 #if defined(num_clippolygons) && num_clippolygons > 0
 	uniform int uClipPolygonVCount[num_clippolygons];
-	uniform vec3 uClipPolygonVertices[num_clippolygons * 8];
+	uniform vec3 uClipPolygonVertices[num_clippolygons * max_clippolygon_vertices];
 	uniform mat4 uClipPolygonWVP[num_clippolygons];
+#endif
+
+#if defined(num_cropvertices) && num_cropvertices > 0
+	uniform vec2 uCropVertices[num_cropvertices];
+	// Node translation minus the double-precision crop origin, computed on the CPU.
+	uniform vec2 uCropOffset;
 #endif
 
 
@@ -66,6 +76,7 @@ uniform float minSize;
 uniform float maxSize;
 
 uniform float uPCIndex;
+uniform float uFade;
 uniform float uOctreeSpacing;
 uniform float uNodeSpacing;
 uniform float uOctreeSize;
@@ -704,6 +715,26 @@ float getPointSize(){
 	return pointSize;
 }
 
+#if defined(num_cropvertices) && num_cropvertices > 0
+bool pointInCropPolygon(vec2 p) {
+	// Crop vertices and p are relative to the CPU-side double crop origin.
+	int j = num_cropvertices - 1;
+	bool c = false;
+	for (int i = 0; i < num_cropvertices; i++) {
+		vec2 verti = uCropVertices[i];
+		vec2 vertj = uCropVertices[j];
+
+		if ( ((verti.y > p.y) != (vertj.y > p.y)) &&
+			(p.x < (vertj.x - verti.x) * (p.y - verti.y) / (vertj.y - verti.y) + verti.x) ) {
+			c = !c;
+		}
+		j = i;
+	}
+
+	return c;
+}
+#endif
+
 #if defined(num_clippolygons) && num_clippolygons > 0
 bool pointInClipPolygon(vec3 point, int polyIdx) {
 
@@ -716,13 +747,13 @@ bool pointInClipPolygon(vec3 point, int polyIdx) {
 
 	int j = uClipPolygonVCount[polyIdx] - 1;
 	bool c = false;
-	for(int i = 0; i < 8; i++) {
+	for(int i = 0; i < max_clippolygon_vertices; i++) {
 		if(i == uClipPolygonVCount[polyIdx]) {
 			break;
 		}
 
-		//vec4 verti = wvp * vec4(uClipPolygonVertices[polyIdx * 8 + i], 1);
-		//vec4 vertj = wvp * vec4(uClipPolygonVertices[polyIdx * 8 + j], 1);
+		//vec4 verti = wvp * vec4(uClipPolygonVertices[polyIdx * max_clippolygon_vertices + i], 1);
+		//vec4 vertj = wvp * vec4(uClipPolygonVertices[polyIdx * max_clippolygon_vertices + j], 1);
 
 		//verti.xy = verti.xy / verti.w;
 		//vertj.xy = vertj.xy / vertj.w;
@@ -730,8 +761,8 @@ bool pointInClipPolygon(vec3 point, int polyIdx) {
 		//verti.xy = verti.xy / verti.w * 0.5 + 0.5;
 		//vertj.xy = vertj.xy / vertj.w * 0.5 + 0.5;
 
-		vec3 verti = uClipPolygonVertices[polyIdx * 8 + i];
-		vec3 vertj = uClipPolygonVertices[polyIdx * 8 + j];
+		vec3 verti = uClipPolygonVertices[polyIdx * max_clippolygon_vertices + i];
+		vec3 vertj = uClipPolygonVertices[polyIdx * max_clippolygon_vertices + j];
 
 		if( ((verti.y > pointNDC.y) != (vertj.y > pointNDC.y)) && 
 			(pointNDC.x < (vertj.x-verti.x) * (pointNDC.y-verti.y) / (vertj.y-verti.y) + verti.x) ) {
@@ -803,6 +834,8 @@ void doClipping(){
 
 	int clipVolumesCount = 0;
 	int insideCount = 0;
+	bool insideSelected = false;
+	bool insideHighlight = false;
 
 	#if defined(num_clipboxes) && num_clipboxes > 0
 		for(int i = 0; i < num_clipboxes; i++){
@@ -811,9 +844,34 @@ void doClipping(){
 			inside = inside && -0.5 <= clipPosition.y && clipPosition.y <= 0.5;
 			inside = inside && -0.5 <= clipPosition.z && clipPosition.z <= 0.5;
 
-			insideCount = insideCount + (inside ? 1 : 0);
-			clipVolumesCount++;
-		}	
+			if(inside && float(i) >= clipSelected.x && float(i) <= clipSelected.y) insideSelected = true;
+			if(float(i) >= clipHighlight.x){
+				if(inside) insideHighlight = true;
+			}else{
+				insideCount = insideCount + (inside ? 1 : 0);
+				clipVolumesCount++;
+			}
+		}
+
+		if(insideHighlight && clipHighlight.y > 0.5){
+			vColor.r += 0.5;
+			if(insideSelected) vColor.g += 0.5;
+		}
+	#endif
+
+	#if defined(num_cropvertices) && num_cropvertices > 0
+		// Keep the per-node linear transform in GLSL, but never add the absolute
+		// model translation: it is float32 and would lose sub-meter precision at
+		// large coordinates. uCropOffset is (node translation - crop origin).
+		vec3 cropLinearPosition =
+			modelMatrix[0].xyz * position.x +
+			modelMatrix[1].xyz * position.y +
+			modelMatrix[2].xyz * position.z;
+		vec2 cropRelativePosition = cropLinearPosition.xy + uCropOffset;
+		if (!pointInCropPolygon(cropRelativePosition)) {
+			gl_Position = vec4(100.0, 100.0, 100.0, 0.0);
+			return;
+		}
 	#endif
 
 	#if defined(num_clippolygons) && num_clippolygons > 0
@@ -918,6 +976,14 @@ void main() {
 			}
 		}
 	#endif
+
+	if(uFade < 1.0){
+		float fadeSeed = fract(sin(dot(position.xyz, vec3(39.346, 11.135, 83.155))) * 43758.5453);
+
+		if(uFade <= fadeSeed){
+			gl_Position = vec4(100.0, 100.0, 100.0, 1.0);
+		}
+	}
 
 	#if defined(num_shadowmaps) && num_shadowmaps > 0
 

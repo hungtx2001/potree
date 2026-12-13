@@ -28,7 +28,15 @@ function fakeOctree(points: number[][], intensities: number[]) {
 				intensity: { array: intensityArray, itemSize: 1 },
 			},
 		},
-		children: [],
+		// Real geometry nodes keep a keyed object here, not an array.
+		children: {} as Record<number, any>,
+		getChildren(target: any[] = []) {
+			target.length = 0;
+			for (const key of Object.keys(this.children)) {
+				target.push(this.children[Number(key)]);
+			}
+			return target;
+		},
 	};
 	octree.pcoGeometry = { root: node };
 	return { octree, node };
@@ -86,6 +94,70 @@ describe('synchronous profile sampling', () => {
 
 		expect(data.segments[0].points.numPoints).toBe(0);
 		expect(data.boundingBox.isEmpty()).toBe(true);
+	});
+
+	const childNode = (points: number[][], level: number) => {
+		const positionArray = new Float32Array(points.length * 3);
+		points.forEach((point, i) => positionArray.set(point, i * 3));
+		return {
+			level,
+			loaded: true,
+			numPoints: points.length,
+			boundingBox: new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 1, 1)),
+			geometry: { attributes: { position: { array: positionArray, itemSize: 3 } } },
+			children: {} as Record<number, any>,
+			getChildren(target: any[] = []) {
+				target.length = 0;
+				for (const key of Object.keys(this.children)) {
+					target.push(this.children[Number(key)]);
+				}
+				return target;
+			},
+		};
+	};
+
+	it('traverses child nodes through getChildren instead of iterating the keyed children object', () => {
+		const { octree, node } = fakeOctree([[5, 5, 5]], [1]);
+		node.children[0] = childNode([[0, 5, 0]], 1);
+
+		const data = octree.getProfile(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 10, 0), 2, 10);
+
+		expect(data.segments[0].points.numPoints).toBe(1);
+	});
+
+	it('projects a northbound segment in the XY ground plane', () => {
+		const { octree } = fakeOctree([[0, 5, 3]], [1]);
+
+		const data = octree.getPointsInProfile(
+			{ points: [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 10, 0)], width: 2 },
+			10
+		);
+		const projected = data.segments[0].project(new THREE.Vector3(0, 5, 3));
+
+		// Mileage follows the segment (north = +y), height is Z relative to the profile's min Z.
+		expect(projected.x).toBeCloseTo(5);
+		expect(projected.z).toBeCloseTo(0);
+		expect(data.projectedBoundingBox.max.x).toBeCloseTo(10);
+	});
+
+	it('adds preceding segment lengths to mileage on later segments', () => {
+		const { octree } = fakeOctree(
+			[
+				[0, 5, 0],
+				[0, 15, 0],
+			],
+			[1, 2]
+		);
+		const chain = {
+			points: [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 10, 0), new THREE.Vector3(0, 20, 0)],
+			width: 2,
+		};
+
+		const twoSegments = octree.getPointsInProfile(chain, 10);
+		expect(twoSegments.segments).toHaveLength(2);
+		const second = twoSegments.segments[1];
+		expect(second.points.numPoints).toBe(1);
+		expect(Array.from(second.points.data.mileage as Float64Array)[0]).toBeCloseTo(15);
 	});
 
 	it('uses a ProfileRequest only when a callback is supplied', () => {

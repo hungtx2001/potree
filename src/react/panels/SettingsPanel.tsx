@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { Viewer } from '../../viewer/viewer.js';
+import { Features } from '../../core/utils/Features.js';
 import { IconClose } from '../icons.js';
 
 export interface SettingsPanelProps {
@@ -21,6 +22,8 @@ interface ViewerSettings {
 	freeze: boolean;
 	moveSpeed: number;
 	minNodeSize: number;
+	hqEnabled: boolean;
+	hqSupported: boolean;
 }
 
 const BACKGROUNDS = ['skybox', 'gradient', 'black', 'white', 'none'] as const;
@@ -58,6 +61,10 @@ function readSettings(viewer: Viewer): ViewerSettings {
 		freeze: call('getFreeze', false),
 		moveSpeed: call('getMoveSpeed', 10),
 		minNodeSize: call('getMinNodeSize', 30),
+		hqEnabled: Boolean(candidate.useHQ),
+		// HQSplatRenderer needs float render targets and fragment depth; the same
+		// capability gate the EDL splat shaders use keeps the control honest.
+		hqSupported: Features.SHADER_SPLATS.isSupported(),
 	};
 }
 
@@ -188,6 +195,33 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ viewer, onClose, c
 						/>
 						<span>Freeze view</span>
 					</label>
+
+					<label className="potree-settings-row potree-settings-check">
+						<input
+							type="checkbox"
+							checked={settings.hqEnabled}
+							disabled={!settings.hqSupported}
+							aria-describedby={settings.hqSupported ? undefined : 'potree-hq-unsupported-reason'}
+							onChange={(event) => {
+								const value = event.target.checked;
+								update({ hqEnabled: value });
+								// `viewer.useHQ` is the renderer switch read by getPRenderer;
+								// the legacy sidebar set the same field.
+								viewer.useHQ = value;
+							}}
+						/>
+						<span>Splat quality (HQ)</span>
+					</label>
+					{!settings.hqSupported && (
+						<p
+							id="potree-hq-unsupported-reason"
+							className="potree-settings-hint"
+							style={{ margin: 0, color: 'var(--potree-text-muted)', fontSize: '11px', lineHeight: 1.4 }}
+						>
+							HQ splat rendering is not supported by this browser build (float render targets or fragment depth
+							unavailable).
+						</p>
+					)}
 				</section>
 
 				<section className="potree-settings-section">

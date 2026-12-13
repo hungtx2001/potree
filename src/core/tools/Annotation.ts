@@ -45,6 +45,7 @@ export class Annotation extends EventDispatcher {
 	public parent: Annotation | null = null;
 	public boundingBox: THREE.Box3 = new THREE.Box3();
 	public domElement: any;
+	public marker?: any;
 	public elTitlebar: any;
 	public elTitle: any;
 	public elDescription: any;
@@ -179,11 +180,57 @@ export class Annotation extends EventDispatcher {
 			}
 		}
 
+		const descriptionContent = this.elDescription?.querySelector('.annotation-description-content');
+		if (descriptionContent && this.elTitle) {
+			const editField = (el: HTMLElement, key: 'title' | 'description') => {
+				el.addEventListener('dblclick', () => {
+					if (el.getAttribute('contenteditable') !== null) return;
+					el.setAttribute('contenteditable', 'plaintext-only');
+					el.focus();
+					window.getSelection?.()?.selectAllChildren(el);
+				});
+				el.addEventListener('input', () => {
+					(this as any)[`_${key}`] = el.textContent ?? '';
+				});
+				el.addEventListener('blur', () => {
+					el.removeAttribute('contenteditable');
+					if (key === 'title' && !String(this._title).trim()) {
+						this.title = 'Annotation';
+						return;
+					}
+					this.dispatchEvent({ type: 'annotation_changed', annotation: this });
+				});
+				el.addEventListener('keyup', (event) => event.stopPropagation());
+				el.addEventListener('keydown', (event) => {
+					event.stopPropagation();
+					if (event.key === 'Escape' || (event.key === 'Enter' && key === 'title')) {
+						event.preventDefault();
+						el.blur();
+					}
+				});
+			};
+			editField(this.elTitle, 'title');
+			editField(descriptionContent, 'description');
+		}
+
 		this.clickTitle = () => {
 			if (this.hasView() && this.scene) {
 				this.moveHere(this.scene.getActiveCamera());
 			}
 			this.dispatchEvent({ type: 'click', target: this });
+
+			if (!this.descriptionVisible && (this._description || this._link) && this.elDescription) {
+				this.descriptionVisible = true;
+				this.elDescription.css('display', 'block');
+				const close = (event: MouseEvent) => {
+					if (this.domElement?.contains(event.target as Node)) return;
+					document.removeEventListener('mousedown', close, true);
+					this.descriptionVisible = false;
+					this.elDescription.css('display', 'none');
+					this.setHighlighted(false);
+				};
+				document.addEventListener('mousedown', close, true);
+			}
 		};
 
 		if (this.elTitle) {
@@ -664,6 +711,12 @@ for (const descendant of descendants) {
 	dispose(): void {
 		if (this.domElement && this.domElement.parentElement) {
 			this.domElement.parentElement.removeChild(this.domElement);
+		}
+		if (this.marker) {
+			this.marker.removeFromParent?.();
+			this.marker.geometry?.dispose?.();
+			this.marker.material?.dispose?.();
+			this.marker = undefined;
 		}
 	}
 

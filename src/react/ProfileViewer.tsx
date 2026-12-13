@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import type { Viewer } from '../viewer/viewer.js';
 import { ProfileWindow, ProfileWindowController } from '../viewer/profile.js';
+import { resolveDisplayUnit, formatLength, applyAxisTickUnits, type ResolvedDisplayUnit } from './displayUnits.js';
 import {
 	IconClose,
 	IconFit,
@@ -65,6 +66,14 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 	const [selectedPoint, setSelectedPoint] = useState<SelectedPointInfo | null>(null);
 	const [copied, setCopied] = useState<boolean>(false);
 	const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
+	const [displayUnit, setDisplayUnit] = useState<ResolvedDisplayUnit>(() => resolveDisplayUnit(viewer ?? null));
+
+	useEffect(() => {
+		if (!viewer) return;
+		const syncUnits = () => setDisplayUnit(resolveDisplayUnit(viewer));
+		viewer.addEventListener?.('length_unit_changed', syncUnits);
+		return () => viewer.removeEventListener?.('length_unit_changed', syncUnits);
+	}, [viewer]);
 
 	// Connect with Potree ProfileWindow, creating it on demand when loadGUI is not used.
 	useEffect(() => {
@@ -78,6 +87,7 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 				addEventListener?: (type: string, listener: (event: unknown) => void) => void;
 				removeEventListener?: (type: string, listener: (event: unknown) => void) => void;
 				render?: () => void;
+				renderAxes?: (this: unknown, ...args: unknown[]) => unknown;
 				destroy?: () => void;
 			};
 			profileWindowController?: {
@@ -117,6 +127,23 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 			profileWindow.svg = svgRef.current;
 		}
 
+		// The profile engine builds the axis ticks from stored units before the
+		// React viewer sees them. Relabel each freshly rendered tick in the scene
+		// display unit without touching the sampled values.
+		const originalRenderAxes = profileWindow.renderAxes;
+		let wrappedRenderAxes: typeof profileWindow.renderAxes;
+		if (typeof originalRenderAxes === 'function') {
+			wrappedRenderAxes = function (this: unknown, ...args: unknown[]) {
+				const result = originalRenderAxes.apply(this, args);
+				applyAxisTickUnits(svgRef.current, resolveDisplayUnit(viewer ?? null).scale);
+				return result;
+			};
+			profileWindow.renderAxes = wrappedRenderAxes;
+		}
+
+		const syncAxesUnits = () => profileWindow.render?.();
+		viewer.addEventListener?.('length_unit_changed', syncAxesUnits);
+
 		// Sync points update
 		const updateHandler = () => {
 			let total = 0;
@@ -149,6 +176,10 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 			profileWindow.removeEventListener?.('points_changed', updateHandler);
 			profileWindow.removeEventListener?.('point_selected', handlePointSelected);
 			profileWindow.removeEventListener?.('point_unselected', handlePointUnselected);
+			viewer.removeEventListener?.('length_unit_changed', syncAxesUnits);
+			if (wrappedRenderAxes && profileWindow.renderAxes === wrappedRenderAxes) {
+				profileWindow.renderAxes = originalRenderAxes;
+			}
 
 			if (previousSvg !== undefined) profileWindow.svg = previousSvg;
 
@@ -293,6 +324,21 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 						}}
 					>
 						{numPoints.toLocaleString()} điểm
+					</span>
+					<span
+						className="potree-profile-unit"
+						data-potree-profile-unit={displayUnit.unit.code}
+						style={{
+							fontSize: '11px',
+							background: 'rgba(255, 255, 255, 0.06)',
+							color: '#cbd5e1',
+							padding: '3px 10px',
+							borderRadius: '12px',
+							fontWeight: 500,
+							border: '1px solid rgba(255, 255, 255, 0.12)',
+						}}
+					>
+						Đơn vị: {displayUnit.unit.code}
 					</span>
 				</div>
 
@@ -581,6 +627,7 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 			<div style={{ flex: 1, position: 'relative', overflow: 'hidden', background: '#090d16' }}>
 				<svg
 					ref={svgRef}
+					className="potree-profile-svg"
 					style={{
 						position: 'absolute',
 						top: 0,
@@ -669,12 +716,12 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 
 							<span style={{ color: 'rgba(255,255,255,0.5)' }}>Cao độ (Z):</span>
 							<span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#38bdf8' }}>
-								{selectedPoint.elevation.toFixed(3)} m
+								{formatLength(selectedPoint.elevation, displayUnit.scale)} {displayUnit.unit.code}
 							</span>
 
 							<span style={{ color: 'rgba(255,255,255,0.5)' }}>Lý trình:</span>
 							<span style={{ fontFamily: 'monospace', fontWeight: 500, color: '#fbbf24' }}>
-								{selectedPoint.mileage.toFixed(3)} m
+								{formatLength(selectedPoint.mileage, displayUnit.scale)} {displayUnit.unit.code}
 							</span>
 
 							{classInfo && (

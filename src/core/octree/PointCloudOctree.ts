@@ -550,7 +550,11 @@ export class PointCloudOctree extends PointCloudTree {
 		return this.withProjections(this.sampleProfile(profile, maxDepth ?? Number.MAX_VALUE));
 	}
 
-	/** Add the legacy `project()` helpers and projected bounding box to sampled profile data. */
+	/**
+	 * Add the legacy `project()` helpers and projected bounding box to sampled profile data.
+	 * Potree scenes are Z-up: mileage runs along the ground XY plane and the profile is
+	 * rotated about Z, matching viewer/profile.ts expectations.
+	 */
 	private withProjections(data: any): any {
 		const mileage = new THREE.Vector3();
 		data.projectedBoundingBox = new THREE.Box2();
@@ -561,21 +565,22 @@ export class PointCloudOctree extends PointCloudTree {
 			const boundingBox = data.boundingBox.clone();
 			const xAxis = new THREE.Vector3(1, 0, 0);
 			const dir = new THREE.Vector3().subVectors(end, start);
-			dir.y = 0;
+			dir.z = 0;
 			dir.normalize();
 			let alpha = Math.acos(Math.min(1, Math.max(-1, xAxis.dot(dir))));
-			if (dir.z > 0) alpha = -alpha;
+			// xAxis.dot(dir) = cos(φ); acos gives |φ|, so restore the sign for clockwise turns.
+			if (dir.y < 0) alpha = -alpha;
 
 			segment.project = (position: THREE.Vector3) => {
 				const p = position.clone();
-				p.applyMatrix4(new THREE.Matrix4().makeTranslation(-start.x, -boundingBox.min.y, -start.z));
-				p.applyMatrix4(new THREE.Matrix4().makeRotationY(-alpha));
+				p.applyMatrix4(new THREE.Matrix4().makeTranslation(-start.x, -start.y, -boundingBox.min.z));
+				p.applyMatrix4(new THREE.Matrix4().makeRotationZ(-alpha));
 				p.applyMatrix4(new THREE.Matrix4().makeTranslation(startMileage.x, 0, 0));
 				return p;
 			};
 
-			mileage.x += new THREE.Vector3(start.x, 0, start.z).distanceTo(new THREE.Vector3(end.x, 0, end.z));
-			mileage.y += end.y - start.y;
+			mileage.x += new THREE.Vector3(start.x, start.y, 0).distanceTo(new THREE.Vector3(end.x, end.y, 0));
+			mileage.y += end.z - start.z;
 		}
 
 		data.projectedBoundingBox.min.x = 0;
@@ -593,7 +598,16 @@ export class PointCloudOctree extends PointCloudTree {
 		const data = new ProfileData(profile);
 		const root = this.pcoGeometry?.root ?? (this as any).root;
 		const stack: any[] = root ? [root] : [];
+		const childrenScratch: any[] = [];
 		const pos = new THREE.Vector3();
+		const segmentOffsets: number[] = [];
+		{
+			let offset = 0;
+			for (const segment of data.segments) {
+				segmentOffsets.push(offset);
+				offset += segment.length;
+			}
+		}
 
 		while (stack.length > 0) {
 			const node = stack.pop();
@@ -610,7 +624,9 @@ export class PointCloudOctree extends PointCloudTree {
 			const matrix = new THREE.Matrix4().multiplyMatrices(this.matrixWorld, rowMatrix);
 			const positionArray = node.geometry.attributes.position.array;
 
-			for (const segment of data.segments) {
+			for (let segIndex = 0; segIndex < data.segments.length; segIndex++) {
+				const segment = data.segments[segIndex];
+				const segmentOffset = segmentOffsets[segIndex];
 				const segmentDir = new THREE.Vector3().subVectors(segment.end, segment.start).setZ(0).normalize();
 				const accepted: number[] = [];
 				const positions = new Float32Array(numPoints * 3);
@@ -627,7 +643,7 @@ export class PointCloudOctree extends PointCloudTree {
 
 					points.boundingBox.expandByPoint(pos);
 					const svp = new THREE.Vector3().subVectors(pos, segment.start);
-					mileage[accepted.length] = segmentDir.dot(svp);
+					mileage[accepted.length] = segmentDir.dot(svp) + segmentOffset;
 					pos.sub(this.position);
 					positions[3 * accepted.length + 0] = pos.x;
 					positions[3 * accepted.length + 1] = pos.y;
@@ -654,8 +670,10 @@ export class PointCloudOctree extends PointCloudTree {
 				segment.points.add(points);
 			}
 
-			for (const child of node.children ?? []) {
-				if (child) stack.push(child);
+			if (node.getChildren) {
+				for (const child of node.getChildren(childrenScratch)) {
+					if (child) stack.push(child);
+				}
 			}
 		}
 

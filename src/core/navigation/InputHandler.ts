@@ -3,11 +3,22 @@ import { KeyCodes } from '../types.js';
 import { Utils } from '../utils/Utils.js';
 import { EventDispatcher } from '../EventDispatcher.js';
 
+const TOUCH_LONG_PRESS_MS = 600;
+const TOUCH_SLOP_PX = 10;
+
+interface TouchPressState {
+	clientX: number;
+	clientY: number;
+	time: number;
+	moved: boolean;
+	longPressed: boolean;
+}
+
 export class InputHandler extends EventDispatcher {
 	public viewer: any;
 	public renderer: THREE.WebGLRenderer;
 	public domElement: HTMLElement;
-	public enabled: boolean = true;
+	private _enabled: boolean = true;
 
 	public scene: any = null;
 	public interactiveScenes: any[] = [];
@@ -28,6 +39,12 @@ export class InputHandler extends EventDispatcher {
 	public speed: number = 1;
 	public logMessages: boolean = false;
 	public viewStart: any = null;
+
+	private touchMouse: boolean = false;
+	private touchPress: TouchPressState | null = null;
+	private touchPressTimer: ReturnType<typeof setTimeout> | null = null;
+	private touchCancelAttached: boolean = false;
+	private readonly onTouchCancelListener: (e: TouchEvent) => void;
 
 	constructor(viewer: any) {
 		super();
@@ -53,6 +70,19 @@ export class InputHandler extends EventDispatcher {
 		this.domElement.addEventListener('touchstart', this.onTouchStart.bind(this));
 		this.domElement.addEventListener('touchend', this.onTouchEnd.bind(this));
 		this.domElement.addEventListener('touchmove', this.onTouchMove.bind(this));
+		this.onTouchCancelListener = (e: TouchEvent) => this.onTouchCancel(e);
+	}
+
+	/** Disabling the handler (including viewer destroy) drops any pending press. */
+	public get enabled(): boolean {
+		return this._enabled;
+	}
+
+	public set enabled(value: boolean) {
+		this._enabled = value;
+		if (!value) {
+			this.cancelTouchPress();
+		}
 	}
 
 	public addInputListener(listener: any): void {
@@ -75,19 +105,31 @@ export class InputHandler extends EventDispatcher {
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchStart');
 		e.preventDefault();
 
-		if (e.touches.length === 1) {
+		this.cancelTouchPress();
+		this.touchMouse = e.touches.length === 1;
+
+		if (this.touchMouse) {
+			const touch = e.touches[0];
 			const rect = this.domElement.getBoundingClientRect();
-			const x = e.touches[0].pageX - rect.left;
-			const y = e.touches[0].pageY - rect.top;
+			const x = touch.pageX - rect.left;
+			const y = touch.pageY - rect.top;
 			this.mouse.set(x, y);
 
-			// A tool may already own the drag (for example VolumeTool starts one
-			// immediately); do not replace it or the object never receives drop.
-			if (this.drag) {
-				this.drag.mouse = 1;
-			} else {
-				this.startDragging(null);
-			}
+			this.touchPress = {
+				clientX: touch.clientX,
+				clientY: touch.clientY,
+				time: e.timeStamp,
+				moved: false,
+				longPressed: false,
+			};
+
+			// Legacy WebODM touch-to-mouse: a single finger drives the normal
+			// left-button flow. A tool may already own the drag; mousedown keeps
+			// it, so the object still receives drag/drop.
+			this.dispatchSyntheticMouse('mousemove', touch.clientX, touch.clientY, 0, 0);
+			this.dispatchSyntheticMouse('mousedown', touch.clientX, touch.clientY, 0, 1);
+			this.attachTouchCancelListener();
+			this.scheduleLongPress();
 		}
 
 		for (const inputListener of this.getSortedListeners()) {
@@ -102,6 +144,41 @@ export class InputHandler extends EventDispatcher {
 	public onTouchEnd(e: TouchEvent): void {
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchEnd');
 		e.preventDefault();
+
+		const press = this.touchPress;
+		this.clearLongPressTimer();
+
+		if (this.touchMouse && press) {
+			this.touchPress = null;
+			this.touchMouse = false;
+			this.detachTouchCancelListener();
+
+			if (e.touches.length === 0) {
+				const changed = e.changedTouches.length > 0 ? e.changedTouches[0] : null;
+				const clientX = press.moved && changed ? changed.clientX : press.clientX;
+				const clientY = press.moved && changed ? changed.clientY : press.clientY;
+				const hold = press.longPressed ||
+					(!press.moved && e.timeStamp - press.time >= TOUCH_LONG_PRESS_MS);
+
+				if (!press.longPressed) {
+					if (hold) {
+						this.dispatchSyntheticMouse('mousedown', clientX, clientY, 2, 2);
+						this.dispatchSyntheticMouse('mouseup', clientX, clientY, 2, 0);
+					} else {
+						this.dispatchSyntheticMouse('mouseup', clientX, clientY, 0, 0);
+					}
+				}
+			}
+
+			for (const inputListener of this.getSortedListeners()) {
+				inputListener.dispatchEvent({
+					type: e.type,
+					touches: e.touches,
+					changedTouches: e.changedTouches,
+				});
+			}
+			return;
+		}
 
 		if (this.drag?.object) {
 			this.drag.object.dispatchEvent({
@@ -134,7 +211,22 @@ export class InputHandler extends EventDispatcher {
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchMove');
 		e.preventDefault();
 
-		if (e.touches.length === 1) {
+		const press = this.touchPress;
+		if (this.touchMouse && press && e.touches.length > 0) {
+			const touch = e.touches[0];
+
+			if (!press.moved && Math.hypot(
+				touch.clientX - press.clientX,
+				touch.clientY - press.clientY
+			) > TOUCH_SLOP_PX) {
+				press.moved = true;
+				this.clearLongPressTimer();
+			}
+
+			if (!press.longPressed) {
+				this.dispatchSyntheticMouse('mousemove', touch.clientX, touch.clientY, 0, 1);
+			}
+		} else if (e.touches.length === 1) {
 			const rect = this.domElement.getBoundingClientRect();
 			const x = e.touches[0].pageX - rect.left;
 			const y = e.touches[0].pageY - rect.top;
@@ -646,8 +738,122 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public setScene(scene: any): void {
+		this.cancelTouchPress();
 		this.deselectAll();
 		this.scene = scene;
+	}
+
+	/**
+	 * Cancels a pending long press and its timer. Called when the gesture ends,
+	 * moves beyond the slop, is cancelled, the scene changes or the handler is
+	 * disabled (viewer destroy).
+	 */
+	public cancelTouchPress(): void {
+		this.clearLongPressTimer();
+		this.detachTouchCancelListener();
+		this.touchPress = null;
+		this.touchMouse = false;
+	}
+
+	/** Removes the touch-cancel listener and pending press timer. */
+	public destroy(): void {
+		this.cancelTouchPress();
+		this._enabled = false;
+	}
+
+	public onTouchCancel(e: TouchEvent): void {
+		if (this.logMessages) console.log(this.constructor.name + ': onTouchCancel');
+		e.preventDefault();
+
+		this.cancelTouchPress();
+
+		if (this.drag) {
+			if (this.drag.object) {
+				this.drag.object.dispatchEvent({
+					type: 'drop',
+					drag: this.drag,
+					viewer: this.viewer,
+				});
+			} else {
+				for (const inputListener of this.getSortedListeners()) {
+					inputListener.dispatchEvent({
+						type: 'drop',
+						drag: this.drag,
+						viewer: this.viewer,
+					});
+				}
+			}
+			this.drag = null;
+		}
+
+		for (const inputListener of this.getSortedListeners()) {
+			inputListener.dispatchEvent({
+				type: e.type,
+				touches: e.touches,
+				changedTouches: e.changedTouches,
+			});
+		}
+	}
+
+	private attachTouchCancelListener(): void {
+		if (!this.touchCancelAttached) {
+			this.domElement.addEventListener('touchcancel', this.onTouchCancelListener);
+			this.touchCancelAttached = true;
+		}
+	}
+
+	private detachTouchCancelListener(): void {
+		if (this.touchCancelAttached) {
+			this.domElement.removeEventListener('touchcancel', this.onTouchCancelListener);
+			this.touchCancelAttached = false;
+		}
+	}
+
+	private clearLongPressTimer(): void {
+		if (this.touchPressTimer !== null) {
+			clearTimeout(this.touchPressTimer);
+			this.touchPressTimer = null;
+		}
+	}
+
+	private scheduleLongPress(): void {
+		const press = this.touchPress;
+		if (!this.enabled || press === null || this.touchPressTimer !== null) {
+			return;
+		}
+
+		this.touchPressTimer = setTimeout(() => {
+			this.touchPressTimer = null;
+			if (this.touchPress !== press || press.moved || !this.enabled) {
+				return;
+			}
+
+			press.longPressed = true;
+			this.dispatchSyntheticMouse('mousedown', press.clientX, press.clientY, 2, 2);
+			this.dispatchSyntheticMouse('mouseup', press.clientX, press.clientY, 2, 0);
+		}, TOUCH_LONG_PRESS_MS);
+	}
+
+	private dispatchSyntheticMouse(
+		type: 'mousedown' | 'mousemove' | 'mouseup',
+		clientX: number,
+		clientY: number,
+		button: number,
+		buttons: number
+	): void {
+		const MouseEventCtor = this.domElement.ownerDocument?.defaultView?.MouseEvent;
+		if (!MouseEventCtor) {
+			return;
+		}
+
+		this.domElement.dispatchEvent(new MouseEventCtor(type, {
+			bubbles: true,
+			cancelable: true,
+			clientX,
+			clientY,
+			button,
+			buttons,
+		}));
 	}
 
 	public update(_delta?: number): void {}

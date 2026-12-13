@@ -16,6 +16,7 @@ export class OrbitControls extends EventDispatcher {
 	public panDelta: THREE.Vector2 = new THREE.Vector2(0, 0);
 	public radiusDelta: number = 0;
 	public doubleClockZoomEnabled: boolean = true;
+	public enabled: boolean = true;
 	public tweens: any[] = [];
 
 	constructor(viewer: any) {
@@ -76,7 +77,12 @@ export class OrbitControls extends EventDispatcher {
 		};
 
 		const touchMove = (e: any) => {
-			if (e.touches.length === 2 && previousTouch.touches.length === 2) {
+			if (!this.enabled) {
+				previousTouch = e;
+				return;
+			}
+
+			if (e.touches.length === 2 && previousTouch?.touches.length === 2) {
 				const prev = previousTouch;
 				const curr = e;
 
@@ -93,8 +99,20 @@ export class OrbitControls extends EventDispatcher {
 				const newRadius = resolvedRadius / delta;
 				this.radiusDelta = newRadius - resolvedRadius;
 
+				// Legacy WebODM two-finger pan: translate by the centroid delta,
+				// accumulated in the same normalized panDelta units as mouse pan
+				// (mouse drag uses lastDrag / clientWidth). The extra half makes
+				// both fingers' symmetric movement pan at mouse speed.
+				const panX = (curr.touches[0].pageX + curr.touches[1].pageX
+					- prev.touches[0].pageX - prev.touches[1].pageX) / 2;
+				const panY = (curr.touches[0].pageY + curr.touches[1].pageY
+					- prev.touches[0].pageY - prev.touches[1].pageY) / 2;
+
+				this.panDelta.x += panX / this.renderer.domElement.clientWidth / 2;
+				this.panDelta.y += panY / this.renderer.domElement.clientHeight / 2;
+
 				this.stopTweens();
-			} else if (e.touches.length === 3 && previousTouch.touches.length === 3) {
+			} else if (e.touches.length === 3 && previousTouch?.touches.length === 3) {
 				const prev = previousTouch;
 				const curr = e;
 

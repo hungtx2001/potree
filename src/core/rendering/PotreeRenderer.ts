@@ -1,6 +1,7 @@
 
 import * as THREE from 'three';
 import { PointCloudTree } from '../octree/PointCloudTree.js';
+import { MAX_CLIPPOLYGON_VERTICES } from '../materials/PointCloudMaterial.js';
 import { PointSizeType, ClipTask, ElevationGradientRepeat } from '../types.js';
 import { runtime } from '../runtime/runtime.js';
 
@@ -513,6 +514,10 @@ export class Renderer {
 	private _materialTextures = new Map<any, Set<any>>();
 	public glTypeMapping: Map<any, any>;
 	public toggle: number = 0;
+	/** Per-node fade-in start; WeakMap keeps node classes untouched and entries collectible. */
+	private _nodeFadeStarts: WeakMap<object, number> = new WeakMap();
+	/** Reused uniform value for (node world translation - crop origin) in double precision. */
+	private _cropNodeOffset: [number, number] = [0, 0];
 
 	constructor(threeRenderer: any) {
 		this.threeRenderer = threeRenderer;
@@ -792,6 +797,8 @@ export class Renderer {
 		let worldView = new THREE.Matrix4();
 
 		let mat4holder = new Float32Array(16);
+		const clipPolygonVertexStride = MAX_CLIPPOLYGON_VERTICES * 3;
+		const fadeDuration = 200;
 
 		let i = 0;
 		for (let node of nodes) {
@@ -872,13 +879,13 @@ export class Renderer {
 
 					let flattenedMatrices: any = [].concat(...worldViewProjMatrices.map((m: any) => m.elements));
 
-					let flattenedVertices = Array(8 * 3 * material.clipPolygons.length);
+					let flattenedVertices = new Float32Array(clipPolygonVertexStride * material.clipPolygons.length);
 					for(let i = 0; i < material.clipPolygons.length; i++){
 						let clipPolygon = material.clipPolygons[i];
 						for(let j = 0; j < clipPolygon.markers.length; j++){
-							flattenedVertices[i * 24 + (j * 3 + 0)] = clipPolygon.markers[j].position.x;
-							flattenedVertices[i * 24 + (j * 3 + 1)] = clipPolygon.markers[j].position.y;
-							flattenedVertices[i * 24 + (j * 3 + 2)] = clipPolygon.markers[j].position.z;
+							flattenedVertices[i * clipPolygonVertexStride + (j * 3 + 0)] = clipPolygon.markers[j].position.x;
+							flattenedVertices[i * clipPolygonVertexStride + (j * 3 + 1)] = clipPolygon.markers[j].position.y;
+							flattenedVertices[i * clipPolygonVertexStride + (j * 3 + 2)] = clipPolygon.markers[j].position.z;
 						}
 					}
 
@@ -895,9 +902,34 @@ export class Renderer {
 			}
 
 
+			{ // GPU crop polygon, relative to the material's double-precision crop origin.
+				if(material.cropVertices && material.cropVertices.length >= 6){
+					const cropOrigin = material.cropOrigin;
+					this._cropNodeOffset[0] = world.elements[12] - (cropOrigin ? cropOrigin[0] : 0);
+					this._cropNodeOffset[1] = world.elements[13] - (cropOrigin ? cropOrigin[1] : 0);
+					shader.setUniform2f("uCropOffset", this._cropNodeOffset);
+
+					const cropUniform = shader.uniforms?.["uCropVertices[0]"];
+					const cropLocation = shader.uniformLocations?.["uCropVertices[0]"];
+					if(cropUniform && cropLocation != null && cropUniform.cropVersion !== material.cropVerticesVersion){
+						gl.uniform2fv(cropLocation, material.cropVertices);
+						cropUniform.cropVersion = material.cropVerticesVersion;
+					}
+				}
+			}
+
 			//shader.setUniformMatrix4("modelMatrix", world);
 			//shader.setUniformMatrix4("modelViewMatrix", worldView);
 			shader.setUniform1f("uLevel", level);
+
+			const now = performance.now();
+			let fadeStart = this._nodeFadeStarts.get(node);
+			if(fadeStart === undefined){
+				fadeStart = now;
+				this._nodeFadeStarts.set(node, fadeStart);
+			}
+			shader.setUniform1f("uFade", Math.min((now - fadeStart) / fadeDuration, 1));
+
 			shader.setUniform1f("uNodeSpacing", node.geometryNode.estimatedSpacing);
 
 			shader.setUniform1f("uPCIndex", i);
@@ -1186,6 +1218,7 @@ export class Renderer {
 				let numClipBoxes = (material.clipBoxes && material.clipBoxes.length) ? material.clipBoxes.length : 0;
 				let numClipSpheres = (params.clipSpheres && params.clipSpheres.length) ? params.clipSpheres.length : 0;
 				let numClipPolygons = (material.clipPolygons && material.clipPolygons.length) ? material.clipPolygons.length : 0;
+				let numCropVertices = (material.cropVertices && material.cropVertices.length) ? (material.cropVertices.length >> 1) : 0;
 
 				let defines = [
 					`#define num_shadowmaps ${shadowMaps.length}`,
@@ -1193,6 +1226,7 @@ export class Renderer {
 					`#define num_clipboxes ${numClipBoxes}`,
 					`#define num_clipspheres ${numClipSpheres}`,
 					`#define num_clippolygons ${numClipPolygons}`,
+					`#define num_cropvertices ${numCropVertices}`,
 				];
 
 
@@ -1343,6 +1377,9 @@ export class Renderer {
 
 				const lClipBoxes = shader.uniformLocations["clipBoxes[0]"];
 				gl.uniformMatrix4fv(lClipBoxes, false, material.uniforms.clipBoxes.value);
+
+				shader.setUniform2f("clipSelected", material.clipSelected);
+				shader.setUniform2f("clipHighlight", material.clipHighlight);
 			}
 
 			// TODO CLIPSPHERES

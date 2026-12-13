@@ -15,6 +15,15 @@ export interface PointCloudMaterialParameters {
 	[key: string]: any;
 }
 
+/**
+ * Hard ceiling for vertices per clip polygon in `pointcloud.vert`
+ * (`max_clippolygon_vertices`). Keep the shader `#define` in sync with this value.
+ * WebODM exposes the same limit as `max_clippolygon_vertices` on material upload.
+ */
+export const MAX_CLIPPOLYGON_VERTICES = 16;
+
+export type CropPolygonVertex = { x: number; y: number };
+
 export class PointCloudMaterial extends THREE.RawShaderMaterial {
 	public visibleNodesTexture: THREE.DataTexture;
 	private _pointSizeType: PointSizeType = PointSizeType.FIXED;
@@ -22,6 +31,21 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 	private _useClipBox: boolean = false;
 	public clipBoxes: any[] = [];
 	public clipPolygons: any[] = [];
+	/**
+	 * Double-precision world-space origin of the crop polygon. Large northing/easting
+	 * values (e.g. 5,000,000 m) cannot be represented in float32 at sub-meter precision,
+	 * so `cropVertices` holds offsets from this origin and the renderer subtracts it
+	 * from each node translation on the CPU.
+	 */
+	public cropOrigin: [number, number] = [0, 0];
+	/**
+	 * Crop polygon vertices relative to `cropOrigin`, flattened as `[x0, y0, x1, y1, ...]`.
+	 * Treated as immutable: `setCropPolygon` replaces the buffer so HQSplat materials can share it.
+	 */
+	public cropVertices: Float32Array = new Float32Array(0);
+	/** Increments on every crop polygon change; renderers cache their upload against it. */
+	public cropVerticesVersion: number = 0;
+	private _clipHighlightExplicit: boolean = false;
 	private _weighted: boolean = false;
 	private _gradient: any = Gradients.SPECTRAL;
 	public gradientTexture: THREE.Texture;
@@ -104,6 +128,10 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 			clipPolygons: { value: [] },
 			clipPolygonVCount: { value: [] },
 			clipPolygonVP: { value: [] },
+			clipSelected: { value: [-1, -2] },
+			clipHighlight: { value: [0, 0] },
+			uCropVertices: { value: this.cropVertices },
+			uFade: { value: 1 },
 			visibleNodes: { value: this.visibleNodesTexture },
 			pcIndex: { value: 0 },
 			gradient: { value: this.gradientTexture },
@@ -289,6 +317,12 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 		this.uniforms.clipBoxCount.value = clipBoxes.length;
 		this.clipBoxes = clipBoxes;
 
+		// Legacy default: every box participates in clipping, nothing is highlighted.
+		if (!this._clipHighlightExplicit) {
+			this.uniforms.clipHighlight.value[0] = clipBoxes.length;
+			this.uniforms.clipHighlight.value[1] = 0;
+		}
+
 		if (doUpdate) {
 			this.updateShaderSource();
 		}
@@ -306,8 +340,24 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 		}
 	}
 
-	setClipPolygons(clipPolygons: any[]): void {
+	setClipPolygons(clipPolygons: any[], maxPolygonVertices: number = MAX_CLIPPOLYGON_VERTICES): void {
 		if (!clipPolygons) return;
+
+		// `maxPolygonVertices` is the caller's configured limit (legacy
+		// `max_clippolygon_vertices`); never exceed what the shader can address.
+		const limit = Math.min(
+			Number.isFinite(maxPolygonVertices) ? Math.floor(maxPolygonVertices) : MAX_CLIPPOLYGON_VERTICES,
+			MAX_CLIPPOLYGON_VERTICES
+		);
+		for (const clipPolygon of clipPolygons) {
+			const vertexCount = clipPolygon?.markers?.length ?? 0;
+			if (vertexCount > limit) {
+				throw new RangeError(
+					`clip polygon has ${vertexCount} vertices, maximum is ${limit} ` +
+					`(shader max_clippolygon_vertices = ${MAX_CLIPPOLYGON_VERTICES})`
+				);
+			}
+		}
 
 		const doUpdate = (this.clipPolygons.length !== clipPolygons.length);
 		this.clipPolygons = clipPolygons;
@@ -315,6 +365,110 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 		if (doUpdate) {
 			this.updateShaderSource();
 		}
+	}
+
+	/**
+	 * Set the GPU crop polygon (world-space XY). Fewer than three vertices or a
+	 * non-finite coordinate disables cropping with a warning. `null`/`[]` disables it.
+	 * Object vertices keep full double precision: the first vertex becomes `cropOrigin`
+	 * and the float32 buffer stores offsets from it. A `Float32Array` is assumed already
+	 * origin-relative and leaves `cropOrigin` at `[0, 0]`.
+	 */
+	setCropPolygon(vertices: ArrayLike<CropPolygonVertex> | Float32Array | null): void {
+		let flat: Float32Array;
+		let originX = 0;
+		let originY = 0;
+
+		if (vertices == null || vertices.length === 0) {
+			flat = new Float32Array(0);
+		} else if (vertices instanceof Float32Array) {
+			flat = new Float32Array(vertices);
+		} else {
+			originX = vertices[0].x;
+			originY = vertices[0].y;
+			flat = new Float32Array(vertices.length * 2);
+			for (let i = 0; i < vertices.length; i++) {
+				flat[2 * i + 0] = vertices[i].x - originX;
+				flat[2 * i + 1] = vertices[i].y - originY;
+			}
+		}
+
+		const vertexCount = flat.length >> 1;
+		if (vertexCount > 0 && vertexCount < 3) {
+			console.warn(`[PointCloudMaterial] crop polygon needs at least 3 vertices, got ${vertexCount}; GPU crop disabled.`);
+			flat = new Float32Array(0);
+		}
+
+		for (let i = 0; i < flat.length; i++) {
+			if (!Number.isFinite(flat[i])) {
+				console.warn('[PointCloudMaterial] crop polygon has a non-finite coordinate; GPU crop disabled.');
+				flat = new Float32Array(0);
+				break;
+			}
+		}
+
+		this.cropVertices = flat;
+		this.cropOrigin[0] = flat.length > 0 ? originX : 0;
+		this.cropOrigin[1] = flat.length > 0 ? originY : 0;
+		this.cropVerticesVersion++;
+		if (this.uniforms?.uCropVertices) {
+			this.uniforms.uCropVertices.value = flat;
+		}
+	}
+
+	get cropVertexCount(): number {
+		return this.cropVertices.length >> 1;
+	}
+
+	/** Share the crop buffer with a derived material (HQSplat depth/attribute passes). */
+	adoptCropPolygon(source: PointCloudMaterial): void {
+		if (this.cropVertices === source.cropVertices && this.cropVerticesVersion === source.cropVerticesVersion) {
+			return;
+		}
+		this.cropVertices = source.cropVertices;
+		this.cropOrigin[0] = source.cropOrigin[0];
+		this.cropOrigin[1] = source.cropOrigin[1];
+		this.cropVerticesVersion = source.cropVerticesVersion;
+		if (this.uniforms?.uCropVertices) {
+			this.uniforms.uCropVertices.value = this.cropVertices;
+		}
+	}
+
+	get clipSelected(): [number, number] {
+		return this.uniforms.clipSelected.value as [number, number];
+	}
+
+	/** Range of clip-box indices tinted as selected; `null` restores the legacy default. */
+	setClipSelected(range: readonly [number, number] | null): void {
+		const value = this.uniforms.clipSelected.value;
+		if (range == null) {
+			value[0] = -1;
+			value[1] = -2;
+			return;
+		}
+		value[0] = range[0];
+		value[1] = range[1];
+	}
+
+	get clipHighlight(): [number, number] {
+		return this.uniforms.clipHighlight.value as [number, number];
+	}
+
+	/**
+	 * `[firstHighlightIndex, enabled]` mirrors the legacy `clipHighlight` uniform:
+	 * boxes from the index on are highlighted instead of counted as clip volumes.
+	 * `null` restores the default where every box clips and nothing highlights.
+	 */
+	setClipHighlight(range: readonly [number, number] | null): void {
+		if (range == null) {
+			this._clipHighlightExplicit = false;
+			this.uniforms.clipHighlight.value[0] = this.clipBoxes.length;
+			this.uniforms.clipHighlight.value[1] = 0;
+			return;
+		}
+		this._clipHighlightExplicit = true;
+		this.uniforms.clipHighlight.value[0] = range[0];
+		this.uniforms.clipHighlight.value[1] = range[1];
 	}
 
 	get gradient(): any {

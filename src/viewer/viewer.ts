@@ -6,6 +6,9 @@ import { Renderer } from "../core/rendering/PotreeRenderer.js";
 import { StandardRenderer as PotreeRenderer } from "../core/rendering/StandardRenderer.js";
 import { EDLRenderer } from "../core/rendering/EDLRenderer.js";
 import { HQSplatRenderer } from "../core/rendering/HQSplatRenderer.js";
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { Scene } from "../core/Scene.js";
 import { ClippingTool } from "../core/tools/ClippingTool.js";
 import { TransformationTool } from "../core/tools/TransformationTool.js";
@@ -1442,6 +1445,15 @@ export class Viewer extends EventDispatcher {
 		this.hqRenderer?.dispose?.();
 		this.hqRenderer = null;
 
+		if (this.markerScene) {
+			for (const child of [...this.markerScene.children]) {
+				child.geometry?.dispose?.();
+				child.material?.dispose?.();
+			}
+			this.markerScene.clear();
+			this.markerScene = null;
+		}
+
 		if (this.scene) {
 			try {
 				this.scene.removeAllPointClouds?.();
@@ -1756,6 +1768,50 @@ export class Viewer extends EventDispatcher {
 
 			if (annotation === this.scene.annotations) {
 				return true;
+			}
+
+			if (annotation.hasView?.() && annotation.cameraPosition && annotation.cameraTarget) {
+				if (!annotation.marker) {
+					const w = 0.6;
+					const h = 0.4;
+					const geometry = new LineGeometry();
+					geometry.setPositions([
+						0, 0, 0, w, -h, 1,
+						0, 0, 0, w, h, 1,
+						0, 0, 0, -w, h, 1,
+						0, 0, 0, -w, -h, 1,
+						-w, h, 1, w, h, 1,
+						w, h, 1, w, -h, 1,
+					]);
+					annotation.marker = new Line2(geometry, new LineMaterial({
+						color: 0xffffff,
+						linewidth: 2,
+						resolution: new THREE.Vector2(1000, 1000),
+					}));
+					annotation.marker.up.set(0, 0, 1);
+
+					if (!this.markerScene) {
+						this.markerScene = new THREE.Scene();
+						this.addEventListener('render.pass.perspective_overlay', () => {
+							this.renderer.clearDepth();
+							this.renderer.render(this.markerScene, this.scene.getActiveCamera());
+						});
+					}
+					this.markerScene.add(annotation.marker);
+				}
+
+				const camera = this.scene.getActiveCamera();
+				const markerDistance = camera.position.distanceTo(annotation.cameraPosition);
+				const perPixel = camera.isPerspectiveCamera
+					? 2 * markerDistance * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / renderAreaSize.y
+					: ((camera.top - camera.bottom) / camera.zoom) / renderAreaSize.y;
+
+				annotation.marker.visible = annotation.visible;
+				annotation.marker.material.color.set(annotation.isHighlighted ? 0xffff00 : 0xffffff);
+				annotation.marker.position.copy(annotation.cameraPosition);
+				annotation.marker.lookAt(annotation.cameraTarget);
+				annotation.marker.scale.setScalar(perPixel * 32);
+				annotation.marker.material.resolution.set(renderAreaSize.x, renderAreaSize.y);
 			}
 
 			if (!annotation.visible) {

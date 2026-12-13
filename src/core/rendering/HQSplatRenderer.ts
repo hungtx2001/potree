@@ -197,6 +197,9 @@ export class HQSplatRenderer {
 			depthMaterial.clipMethod = material.clipMethod;
 			depthMaterial.setClipBoxes(material.clipBoxes);
 			depthMaterial.setClipPolygons(material.clipPolygons);
+			depthMaterial.adoptCropPolygon(material);
+			depthMaterial.setClipSelected(material.clipSelected);
+			depthMaterial.setClipHighlight(material.clipHighlight);
 
 			pointcloud.material = depthMaterial;
 		}
@@ -262,6 +265,9 @@ export class HQSplatRenderer {
 			attributeMaterial.clipMethod = material.clipMethod;
 			attributeMaterial.setClipBoxes(material.clipBoxes);
 			attributeMaterial.setClipPolygons(material.clipPolygons);
+			attributeMaterial.adoptCropPolygon(material);
+			attributeMaterial.setClipSelected(material.clipSelected);
+			attributeMaterial.setClipHighlight(material.clipHighlight);
 
 			pointcloud.material = attributeMaterial;
 		}
