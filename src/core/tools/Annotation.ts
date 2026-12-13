@@ -8,6 +8,7 @@ import { runtime } from '../runtime/runtime.js';
 export interface AnnotationArgs {
 	title?: string;
 	description?: string;
+	link?: string;
 	position?: THREE.Vector3 | number[];
 	cameraPosition?: THREE.Vector3 | number[];
 	cameraTarget?: THREE.Vector3 | number[];
@@ -22,6 +23,7 @@ export class Annotation extends EventDispatcher {
 	public scene: any = null;
 	public _title: string;
 	public _description: string;
+	public _link: string;
 	public offset: THREE.Vector3 = new THREE.Vector3();
 	public uuid: string;
 	public position: THREE.Vector3 | null = null;
@@ -47,6 +49,7 @@ export class Annotation extends EventDispatcher {
 	public elTitle: any;
 	public elDescription: any;
 	public elDescriptionClose: any;
+	public elLink: any;
 	public clickTitle: () => void;
 	public handles?: any;
 
@@ -56,6 +59,7 @@ export class Annotation extends EventDispatcher {
 		this.scene = null;
 		this._title = args.title || 'No Title';
 		this._description = args.description || '';
+		this._link = args.link || '';
 		this.offset = new THREE.Vector3();
 		this.uuid = THREE.MathUtils?.generateUUID?.() || Math.random().toString(36).substring(2);
 
@@ -114,6 +118,7 @@ export class Annotation extends EventDispatcher {
 						<img src="${iconClose}" width="16px">
 					</span>
 					<span class="annotation-description-content">${this._description}</span>
+					<a class="annotation-link" href="javascript:void(0)"></a>
 				</div>
 			`.trim();
 		}
@@ -153,6 +158,25 @@ export class Annotation extends EventDispatcher {
 			if (this.elTitle) this.elTitle.textContent = this._title;
 			this.elDescription = attachElHelpers(this.domElement.querySelector('.annotation-description'));
 			this.elDescriptionClose = attachElHelpers(this.elDescription?.querySelector('.annotation-description-close'));
+			this.elLink = attachElHelpers(this.domElement.querySelector('.annotation-link'));
+			if (this.elLink) {
+				this.elLink.textContent = this._link;
+				this.elLink.addEventListener('click', (event: Event) => {
+					event.preventDefault();
+					if (!this._link || typeof window === 'undefined') return;
+					try {
+						const url = new URL(this._link);
+						if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+						const isExternal = url.hostname !== window.location.hostname;
+						if (isExternal && !window.confirm(`You are leaving this site to go to ${url.hostname}. Do you want to continue?`)) {
+							return;
+						}
+						window.open(url.toString(), '_blank', 'noopener,noreferrer');
+					} catch {
+						// Ignore malformed links instead of navigating to an unexpected target.
+					}
+				});
+			}
 		}
 
 		this.clickTitle = () => {
@@ -426,6 +450,22 @@ export class Annotation extends EventDispatcher {
 		if (this.elTitle) {
 			this.elTitle.empty();
 			this.elTitle.append(this._title);
+		}
+		this.dispatchEvent({
+			type: 'annotation_changed',
+			annotation: this
+		});
+	}
+
+	get link(): string {
+		return this._link;
+	}
+
+	set link(link: string) {
+		if (this._link === link) return;
+		this._link = link || '';
+		if (this.elLink) {
+			this.elLink.textContent = this._link;
 		}
 		this.dispatchEvent({
 			type: 'annotation_changed',

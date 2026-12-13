@@ -232,6 +232,10 @@ export class Measure extends THREE.Object3D {
 
 	public sphereGeometry: THREE.SphereGeometry;
 	public color: THREE.Color = new THREE.Color(0xff0000);
+	// West-of-Sync (origin/feature/webodm-sync) extension fields persisted by Save/LoadProject.
+	public kind?: string;
+	public display?: string;
+	public latlon?: unknown;
 	// Normal of the plane fitted to the two-point perpendicular measurement (reference: Measure.normal).
 	public normal: THREE.Vector3 | null = null;
 	// Scene position the normal was computed at; the normal is reused until the first point moves.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Annotation, type AnnotationArgs } from './tools/Annotation.js';
-import { CameraMode } from './types.js';
+import { CameraMode, LengthUnits } from './types.js';
 import { View } from './navigation/View.js';
 import { Utils } from './utils/Utils.js';
 import { EventDispatcher } from './EventDispatcher.js';
@@ -45,8 +45,8 @@ export class Scene extends EventDispatcher {
 
 	view: View;
 	directionalLight: THREE.DirectionalLight | null;
-	lengthUnit: string = 'm';
-	lengthUnitDisplay: string = 'm';
+	lengthUnit: LengthUnits = LengthUnits.METER;
+	lengthUnitDisplay: LengthUnits = LengthUnits.METER;
 	fov: number = 60;
 
 	constructor() {

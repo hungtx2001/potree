@@ -99,8 +99,27 @@ function loadMeasurement(viewer: any, data: any): void {
 	measure.showCircle = data.showCircle;
 	measure.showAzimuth = data.showAzimuth;
 	measure.showEdges = data.showEdges;
+	if (data.kind) {
+		measure.kind = data.kind;
+	}
+	if (data.display) {
+		measure.display = data.display;
+	}
+	if (data.latlon) {
+		measure.latlon = data.latlon;
+	}
 
-	for (const point of data.points) {
+	let points = data.points;
+	// The perpendicular tool stores its fitted normal as an extra point; restore it separately.
+	if (data.kind === 'perpendicular' && points.length === 3) {
+		measure.normalAt = new THREE.Vector3(points[0][0], points[0][1], points[0][2]);
+		measure.normal = new THREE.Vector3(points[2][0], points[2][1], points[2][2])
+			.sub(measure.normalAt)
+			.normalize();
+		points = points.slice(0, 2);
+	}
+
+	for (const point of points) {
 		const pos = new THREE.Vector3(point[0], point[1], point[2]);
 		measure.addMarker(pos);
 	}
@@ -199,6 +218,7 @@ function loadAnnotationItem(item: any): Annotation {
 	const annotation = new Annotation({
 		position: item.position,
 		title: item.title,
+		link: item.link,
 		cameraPosition: item.cameraPosition,
 		cameraTarget: item.cameraTarget
 	});

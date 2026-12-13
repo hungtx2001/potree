@@ -35,7 +35,7 @@ import * as TWEEN from '@tweenjs/tween.js';
 import JSON5 from 'json5';
 import proj4 from 'proj4';
 import { runtime } from "../core/runtime/runtime.js";
-import { updatePointClouds } from "../core/rendering/Potree_update_visibility.js";
+import { markVisibilityDirty, updatePointClouds } from "../core/rendering/Potree_update_visibility.js";
 import { saveProject } from "./SaveProject.js";
 import { loadProject } from "./LoadProject.js";
 import { GeoPackageLoader } from "../core/loader/GeoPackageLoader.js";
@@ -615,10 +615,12 @@ export class Viewer extends EventDispatcher {
 		if(this.clipTask !== value){
 
 			this.clipTask = value;
+			// SHOW_INSIDE changes which nodes are visible, not just their pixels.
+			markVisibilityDirty();
 
 			this.dispatchEvent({
-				type: "cliptask_changed", 
-				viewer: this});		
+				type: "cliptask_changed",
+				viewer: this});
 		}
 	}
 
@@ -626,7 +628,8 @@ export class Viewer extends EventDispatcher {
 		if(this.clipMethod !== value){
 
 			this.clipMethod = value;
-			
+			markVisibilityDirty();
+
 			this.dispatchEvent({
 				type: "clipmethod_changed",
 				viewer: this});
@@ -831,6 +834,10 @@ export class Viewer extends EventDispatcher {
 				this.lengthUnit = LengthUnits.FEET;
 				this.lengthUnitDisplay = LengthUnits.FEET;
 				break;
+			case 'ft (US)':
+				this.lengthUnit = LengthUnits.FEET_US;
+				this.lengthUnitDisplay = LengthUnits.FEET_US;
+				break;
 			case 'in':
 				this.lengthUnit = LengthUnits.INCH;
 				this.lengthUnitDisplay = LengthUnits.INCH;
@@ -848,6 +855,9 @@ export class Viewer extends EventDispatcher {
 			case 'ft':
 				this.lengthUnit = LengthUnits.FEET;
 				break;
+			case 'ft (US)':
+				this.lengthUnit = LengthUnits.FEET_US;
+				break;
 			case 'in':
 				this.lengthUnit = LengthUnits.INCH;
 				break;
@@ -859,6 +869,9 @@ export class Viewer extends EventDispatcher {
 				break;
 			case 'ft':
 				this.lengthUnitDisplay = LengthUnits.FEET;
+				break;
+			case 'ft (US)':
+				this.lengthUnitDisplay = LengthUnits.FEET_US;
 				break;
 			case 'in':
 				this.lengthUnitDisplay = LengthUnits.INCH;
@@ -927,6 +940,10 @@ export class Viewer extends EventDispatcher {
 
 	moveToGpsTimeVicinity(time){
 		const result = Utils.findClosestGpsTime(time, this);
+
+		if (!result?.node.pointcloud) {
+			return;
+		}
 
 		const box  = result.node.pointcloud.deepestNodeAt(result.position).getBoundingBox();
 		const diameter = box.min.distanceTo(box.max);
@@ -1844,7 +1861,11 @@ export class Viewer extends EventDispatcher {
 
 		const material = pointcloud.material;
 
-		const attIntensity = pointcloud.getAttribute("intensity");
+		// Arena4D (`.vpc`) clouds have no point-attribute table; do not assume the
+		// PointCloudOctree API here or the first visible frame throws.
+		const attIntensity = typeof pointcloud.getAttribute === 'function'
+			? pointcloud.getAttribute('intensity')
+			: null;
 		
 		if(attIntensity != null && material.intensityRange[0] === Infinity){
 			material.intensityRange = [...attIntensity.range];
@@ -2525,8 +2546,12 @@ export class Viewer extends EventDispatcher {
 
 	loadPointCloud(url, name, callback){
 		return loadPointCloud(url, name, callback).then(res => {
-			if(res.pointcloud && this.scene){
+			if(res.pointcloud && !this._isDestroyed && this.scene){
 				this.scene.addPointCloud(res.pointcloud);
+			}else if(res.pointcloud){
+				// The viewer was destroyed (or lost its scene) while loading; nothing
+				// in the scene owns the finished tree, so release it here.
+				res.pointcloud.dispose?.();
 			}
 			return res;
 		});

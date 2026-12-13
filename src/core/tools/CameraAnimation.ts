@@ -36,6 +36,10 @@ export class CameraAnimation extends EventDispatcher {
 	t: number;
 	curveType: 'centripetal' | 'chordal' | 'catmullrom';
 	visible: boolean;
+	/** Update hook installed by `play()`; `stop()` removes exactly this listener. */
+	onPlay: (() => void) | null;
+	/** Visibility captured before playback so `stop()` can restore it. */
+	wasVisible: boolean;
 	line!: Line2;
 	targetLine!: Line2;
 	cameraCurve!: THREE.CatmullRomCurve3;
@@ -61,6 +65,8 @@ export class CameraAnimation extends EventDispatcher {
 		this.t = 0;
 		this.curveType = 'centripetal';
 		this.visible = true;
+		this.onPlay = null;
+		this.wasVisible = true;
 
 		this.createUpdateHook();
 		this.createPath();
@@ -437,13 +443,16 @@ export class CameraAnimation extends EventDispatcher {
 	}
 
 	play(): void {
+		// Restarting must not leave the previous update listener attached.
+		this.stop();
+
 		const tStart = performance.now();
 		const duration = this.duration;
 
-		const originalyVisible = this.visible;
+		this.wasVisible = this.visible;
 		this.setVisible(false);
 
-		const onUpdate = () => {
+		this.onPlay = () => {
 			const tNow = performance.now();
 			const elapsed = (tNow - tStart) / 1000;
 			const t = elapsed / duration;
@@ -456,11 +465,20 @@ export class CameraAnimation extends EventDispatcher {
 			this.viewer.scene.view.lookAt(frame.target);
 
 			if (t > 1) {
-				this.setVisible(originalyVisible);
-				this.viewer.removeEventListener('update', onUpdate);
+				this.stop();
 			}
 		};
 
-		this.viewer.addEventListener('update', onUpdate);
+		this.viewer.addEventListener('update', this.onPlay);
+	}
+
+	stop(): void {
+		if (!this.onPlay) {
+			return;
+		}
+
+		this.viewer.removeEventListener('update', this.onPlay);
+		this.onPlay = null;
+		this.setVisible(this.wasVisible);
 	}
 }

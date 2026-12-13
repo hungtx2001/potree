@@ -3,6 +3,27 @@ import * as TWEEN from '@tweenjs/tween.js';
 import proj4 from 'proj4';
 import { XHRFactory } from './XHRFactory.js';
 
+/** Minimal shape of a loaded octree node used by `Utils.findClosestGpsTime`. */
+interface GpsTimeNode {
+	geometryNode?: {
+		geometry?: { attributes?: Record<string, unknown> };
+	} | null;
+	sceneNode?: { matrixWorld: THREE.Matrix4 } | null;
+	children?: Array<GpsTimeNode | null | undefined>;
+	pointcloud?: { deepestNodeAt(position: THREE.Vector3): { getBoundingBox(): THREE.Box3 } };
+}
+
+interface GpsTimeAttribute {
+	array: ArrayLike<number>;
+	potree?: { range: [number, number] };
+}
+
+function isGpsTimeAttribute(value: unknown): value is GpsTimeAttribute {
+	if (!value || typeof value !== 'object' || !('array' in value)) return false;
+	const array = value.array;
+	return !!array && typeof array === 'object' && 'length' in array;
+}
+
 export class ScreenPass {
 	public screenScene: THREE.Scene;
 	public screenQuad: THREE.Mesh;
@@ -816,6 +837,61 @@ export class Utils {
 
 		svg.appendChild(rect);
 		return svg;
+	}
+
+	/**
+	 * Finds the loaded point whose GPS time is closest to `target`.
+	 * Reference: origin/feature/webodm-sync src/utils.js `findClosestGpsTime`.
+	 * Returns null when no loaded node has a `gps-time` attribute.
+	 */
+	static findClosestGpsTime(
+		target: number,
+		viewer: { scene: { pointclouds: Array<{ root: GpsTimeNode | null }> } }
+	): { node: GpsTimeNode; index: number; position: THREE.Vector3 } | null {
+		const nodes: GpsTimeNode[] = [];
+		for (const pc of viewer.scene.pointclouds) {
+			if (!pc.root) continue;
+			nodes.push(pc.root);
+			for (const child of pc.root.children ?? []) {
+				if (child) nodes.push(child);
+			}
+		}
+
+		let closestNode: GpsTimeNode | null = null;
+		let closestIndex = -1;
+		let closestDistance = Infinity;
+
+		for (const node of nodes) {
+			const attributes = node.geometryNode?.geometry?.attributes;
+			const gpsTime = attributes?.['gps-time'];
+			if (!isGpsTimeAttribute(gpsTime) || !node.sceneNode) continue;
+
+			const range = gpsTime.potree?.range ?? [0, 1];
+			for (let i = 0; i < gpsTime.array.length; i++) {
+				const value = Number(gpsTime.array[i]) * (range[1] - range[0]) + range[0];
+				const distance = Math.abs(target - value);
+				if (distance < closestDistance) {
+					closestIndex = i;
+					closestDistance = distance;
+					closestNode = node;
+				}
+			}
+		}
+
+		if (!closestNode) return null;
+		const attributes = closestNode.geometryNode?.geometry?.attributes;
+		const positionAttribute = attributes?.['position'];
+		if (!isGpsTimeAttribute(positionAttribute) || closestIndex < 0) return null;
+
+		const positions = positionAttribute.array;
+		const position = new THREE.Vector3(
+			Number(positions[3 * closestIndex + 0]),
+			Number(positions[3 * closestIndex + 1]),
+			Number(positions[3 * closestIndex + 2])
+		);
+		position.applyMatrix4(closestNode.sceneNode!.matrixWorld);
+
+		return { node: closestNode, index: closestIndex, position };
 	}
 
 	static async waitAny(promises: Promise<any>[]): Promise<void> {

@@ -125,6 +125,8 @@ import { OctreeLoader } from './loader/OctreeLoader.js';
 import { POCLoader } from './loader/POCLoader.js';
 import { EptLoader, CopcLoader } from './loader/EptLoader.js';
 import { PointCloudOctree } from './octree/PointCloudOctree.js';
+import { PointCloudArena4DGeometry } from './arena4d/PointCloudArena4DGeometry.js';
+import { PointCloudArena4D } from './arena4d/PointCloudArena4D.js';
 import type { LoadPointCloudResult } from './types.js';
 
 export const version = {
@@ -147,18 +149,11 @@ export function loadPointCloud(
 			return;
 		}
 
-		const handleLoaded = (geometry: any) => {
-			if (!geometry) {
-				const err = new Error(`Failed to load point cloud from: ${path}`);
-				if (callback) callback({ type: 'loading_failed', error: err });
-				reject(err);
-				return;
-			}
-			const pointcloud = new PointCloudOctree(geometry);
+		const handlePointCloud = (pointcloud: PointCloudOctree | PointCloudArena4D) => {
 			pointcloud.name = name || 'pointcloud';
 			// PointCloudOctree constructor already copies geometry.offset to pointcloud.position
 
-			const aPosition = pointcloud.getAttribute?.('position');
+			const aPosition = 'getAttribute' in pointcloud ? pointcloud.getAttribute('position') : null;
 			if (aPosition && aPosition.range && pointcloud.material) {
 				pointcloud.material.elevationRange = [
 					aPosition.range[0][2],
@@ -169,6 +164,16 @@ export function loadPointCloud(
 			const result: LoadPointCloudResult = { type: 'pointcloud_loaded', pointcloud };
 			if (callback) callback(result);
 			resolve(result);
+		};
+
+		const handleLoaded = (geometry: unknown) => {
+			if (!geometry) {
+				const err = new Error(`Failed to load point cloud from: ${path}`);
+				if (callback) callback({ type: 'loading_failed', error: err });
+				reject(err);
+				return;
+			}
+			handlePointCloud(new PointCloudOctree(geometry));
 		};
 
 		if (path.includes('ept.json')) {
@@ -185,6 +190,14 @@ export function loadPointCloud(
 					handleLoaded(e.geometry);
 				}
 			}).catch(reject);
+		} else if (path.includes('.vpc')) {
+			PointCloudArena4DGeometry.load(path, (geometry) => {
+				if (!geometry) {
+					handleLoaded(null);
+				} else {
+					handlePointCloud(new PointCloudArena4D(geometry));
+				}
+			});
 		} else {
 			reject(new Error(`Unsupported point cloud format: ${path}`));
 		}

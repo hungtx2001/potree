@@ -86,7 +86,7 @@ function createCameraAnimationData(animation: any): any {
 }
 
 function createMeasurementData(measurement: any): any {
-	return {
+	const data: any = {
 		uuid: measurement.uuid,
 		name: measurement.name,
 		points: measurement.points.map((p: any) => p.position.toArray()),
@@ -101,6 +101,23 @@ function createMeasurementData(measurement: any): any {
 		showEdges: measurement.showEdges,
 		color: measurement.color?.toArray?.() || [1, 1, 1]
 	};
+
+	// Reference origin/feature/webodm-sync SaveProject: measurement kind/display and the
+	// perpendicular tool's fitted normal (stored as a third point) survive a save/load cycle.
+	if (measurement.kind) {
+		data.kind = measurement.kind;
+	}
+	if (measurement.display === 'latlon') {
+		data.display = measurement.display;
+	}
+	if (measurement.latlon) {
+		data.latlon = measurement.latlon;
+	}
+	if (measurement.kind === 'perpendicular' && measurement.normal && measurement.points.length === 2) {
+		data.points.push(measurement.points[0].position.clone().add(measurement.normal).toArray());
+	}
+
+	return data;
 }
 
 function createOrientedImagesData(images: any): any {
@@ -121,6 +138,7 @@ function createAnnotationData(annotation: any): any {
 		uuid: annotation.uuid,
 		title: annotation.title?.toString() || '',
 		description: annotation.description,
+		link: annotation.link || '',
 		position: annotation.position.toArray(),
 		offset: annotation.offset?.toArray?.() || [0, 0, 0],
 		children: []

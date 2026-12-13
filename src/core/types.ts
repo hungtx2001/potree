@@ -46,9 +46,11 @@ export enum ClipTask {
 	SHOW_OUTSIDE = 3,
 }
 
+// Values are the GLSL protocol constants in pointcloud.vert
+// (`CLIPMETHOD_INSIDE_ANY`/`CLIPMETHOD_INSIDE_ALL`).
 export enum ClipMethod {
-	INSIDE_ANY = 1,
-	INSIDE_ALL = 2,
+	INSIDE_ANY = 0,
+	INSIDE_ALL = 1,
 }
 
 export enum ElevationGradientRepeat {
@@ -57,11 +59,20 @@ export enum ElevationGradientRepeat {
 	MIRRORED_REPEAT = 2,
 }
 
-export enum LengthUnits {
-	METER = 'm',
-	FEET = 'ft',
-	INCH = 'in',
+/** Unit definition used by measurement labels: numeric factor and display suffix. */
+export interface LengthUnit {
+	code: string;
+	unitspermeter: number;
 }
+
+/** Reference `src/defines.js` LengthUnits; `FEET_US` is the US survey foot (3937/1200). */
+export const LengthUnits = {
+	METER: { code: 'm', unitspermeter: 1.0 },
+	FEET: { code: 'ft', unitspermeter: 3.28084 },
+	FEET_US: { code: 'ft (US)', unitspermeter: 3937 / 1200 },
+	INCH: { code: '\u2033', unitspermeter: 39.3701 },
+} as const satisfies Record<string, LengthUnit>;
+export type LengthUnits = (typeof LengthUnits)[keyof typeof LengthUnits];
 
 export const MOUSE = {
 	LEFT: 0b0001,
