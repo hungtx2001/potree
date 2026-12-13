@@ -22,6 +22,8 @@ export interface LasDecodedMessage {
 	color: ArrayBuffer;
 	intensity: ArrayBuffer;
 	classification: ArrayBuffer;
+	/** Bit-packed synthetic/key-point/withheld flags (bits 0-2), legacy formats 0-3. */
+	classificationFlags: ArrayBuffer;
 	returnNumber: ArrayBuffer;
 	numberOfReturns: ArrayBuffer;
 	pointSourceID: ArrayBuffer;
@@ -67,6 +69,7 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 	const color = new ArrayBuffer(numPoints * 4);
 	const intensity = new ArrayBuffer(numPoints * 4);
 	const classification = new ArrayBuffer(numPoints);
+	const classificationFlags = new ArrayBuffer(numPoints);
 	const returnNumber = new ArrayBuffer(numPoints);
 	const numberOfReturns = new ArrayBuffer(numPoints);
 	const pointSourceID = new ArrayBuffer(numPoints * 2);
@@ -76,6 +79,7 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 	const colors = new Uint8Array(color);
 	const intensities = new Float32Array(intensity);
 	const classifications = new Uint8Array(classification);
+	const classificationFlagBytes = new Uint8Array(classificationFlags);
 	const returnNumbers = new Uint8Array(returnNumber);
 	const numberOfReturnsArray = new Uint8Array(numberOfReturns);
 	const pointSourceIDs = new Uint16Array(pointSourceID);
@@ -124,7 +128,10 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 		const intensityValue = view.getUint16(base + 12, true);
 		const returnValue = flags & 0b111;
 		const countValue = (flags & 0b111000) >> 3;
-		const classificationValue = view.getUint8(base + 15);
+		const classificationByte = view.getUint8(base + 15);
+		// Legacy formats 0-3: class in bits 0-4, synthetic/key-point/withheld in bits 5-7.
+		const classificationValue = classificationByte & 0b11111;
+		classificationFlagBytes[i] = classificationByte >> 5;
 		const sourceIdValue = view.getUint16(base + 18, true);
 
 		intensities[i] = intensityValue;
@@ -158,6 +165,7 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 		color,
 		intensity,
 		classification,
+		classificationFlags,
 		returnNumber,
 		numberOfReturns,
 		pointSourceID,
@@ -174,6 +182,7 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 			color,
 			intensity,
 			classification,
+			classificationFlags,
 			returnNumber,
 			numberOfReturns,
 			pointSourceID,

@@ -4,36 +4,43 @@ import { XHRFactory } from '../utils/XHRFactory.js';
 import { workerPool, runtime } from '../runtime/runtime.js';
 import { failNodeLoading } from './loadError.js';
 import { PointAttribute, PointAttributes, PointAttributeTypes } from './PointAttributes.js';
+import { decodeLegacyClassificationByte, type LasClassificationFlags } from '../utils/lasClassification.js';
 
 export interface LASPoint {
 	position: [number, number, number];
 	intensity: number;
 	classification: number;
+	classificationFlags?: LasClassificationFlags;
 	color?: [number, number, number];
+}
+
+/** Legacy formats 0-3 keep the class in bits 0-4 and flags in bits 5-7 of byte 15. */
+function readLegacyClassification(dv: DataView): { classification: number; classificationFlags: LasClassificationFlags } {
+	const { classification, flags } = decodeLegacyClassificationByte(dv.getUint8(15));
+	return { classification, classificationFlags: flags };
 }
 
 const pointFormatReaders: Record<number, (dv: DataView) => LASPoint> = {
 	0: (dv: DataView) => ({
 		position: [dv.getInt32(0, true), dv.getInt32(4, true), dv.getInt32(8, true)],
 		intensity: dv.getUint16(12, true),
-		// LAS 1.0-1.2 point formats 0-3: classification is byte 15; byte 16 is scan angle.
-		classification: dv.getUint8(15)
+		...readLegacyClassification(dv)
 	}),
 	1: (dv: DataView) => ({
 		position: [dv.getInt32(0, true), dv.getInt32(4, true), dv.getInt32(8, true)],
 		intensity: dv.getUint16(12, true),
-		classification: dv.getUint8(15)
+		...readLegacyClassification(dv)
 	}),
 	2: (dv: DataView) => ({
 		position: [dv.getInt32(0, true), dv.getInt32(4, true), dv.getInt32(8, true)],
 		intensity: dv.getUint16(12, true),
-		classification: dv.getUint8(15),
+		...readLegacyClassification(dv),
 		color: [dv.getUint16(20, true), dv.getUint16(22, true), dv.getUint16(24, true)]
 	}),
 	3: (dv: DataView) => ({
 		position: [dv.getInt32(0, true), dv.getInt32(4, true), dv.getInt32(8, true)],
 		intensity: dv.getUint16(12, true),
-		classification: dv.getUint8(15),
+		...readLegacyClassification(dv),
 		color: [dv.getUint16(28, true), dv.getUint16(30, true), dv.getUint16(32, true)]
 	})
 };
