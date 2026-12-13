@@ -534,14 +534,14 @@ export class Renderer {
 	deleteBuffer(geometry) {
 
 		let gl = this.gl;
-		let webglBuffer = this.buffers.get(geometry);
+		const webglBuffer = this.buffers.get(geometry);
 		if (webglBuffer != null) {
-			for (let attributeName in geometry.attributes) {
-				const vbo = webglBuffer.vbos.get(attributeName);
-				if (vbo && vbo.handle) {
-					gl.deleteBuffer(vbo.handle);
-				}
+			for (const vbo of webglBuffer.vbos.values()) {
+				if (vbo?.handle) gl.deleteBuffer(vbo.handle);
 			}
+			webglBuffer.vbos.clear();
+			if (webglBuffer.vao) gl.deleteVertexArray(webglBuffer.vao);
+			webglBuffer.vao = null;
 			this.buffers.delete(geometry);
 		}
 	}
@@ -557,13 +557,33 @@ export class Renderer {
 		const gl = this.gl;
 		const shader = this.shaders.get(material);
 		if (shader) {
+			const programs = new Set<any>();
+			const shaders = new Set<any>();
+			const buffers = new Set<any>();
+
+			// A Shader keeps every compiled define variant in its cache, and each
+			// variant owns a program, two shader objects and its uniform-block buffers.
+			const variants = [...(shader.cache?.values?.() ?? []), shader];
+			for (const variant of variants) {
+				if (!variant) continue;
+				if (variant.program) programs.add(variant.program);
+				if (variant.vs) shaders.add(variant.vs);
+				if (variant.fs) shaders.add(variant.fs);
+				for (const blockName of Object.keys(variant.uniformBlocks ?? {})) {
+					const buffer = variant.uniformBlocks[blockName]?.buffer;
+					if (buffer) buffers.add(buffer);
+				}
+			}
+
 			try {
-				if (shader.vs) gl.deleteShader(shader.vs);
-				if (shader.fs) gl.deleteShader(shader.fs);
-				if (shader.program) gl.deleteProgram(shader.program);
+				for (const buffer of buffers) gl.deleteBuffer(buffer);
+				for (const shaderObject of shaders) gl.deleteShader(shaderObject);
+				for (const program of programs) gl.deleteProgram(program);
 			} catch {
 				// Context already lost.
 			}
+			shader.cache?.clear?.();
+			if (shader.uniformBlocks) shader.uniformBlocks = {};
 			this.shaders.delete(material);
 		}
 
