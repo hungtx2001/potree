@@ -109,15 +109,21 @@ export class VolumeTool extends EventDispatcher {
 			removeEventListener(type: string, listener: (event: unknown) => void): void;
 		};
 
-		const drop = () => {
-			interactiveVolume.removeEventListener('drag', drag);
-			cancel.callback();
-		};
-
-		cancel.callback = () => {
+		const teardown = () => {
 			this.viewer.removeEventListener('cancel_insertions', cancel.callback);
 			interactiveVolume.removeEventListener('drop', drop);
 			interactiveVolume.removeEventListener('drag', drag);
+		};
+
+		// A normal drop is dispatched by InputHandler.onMouseUp, which keeps using
+		// `this.drag.object` after the event returns; only explicit cancellation may
+		// clear the drag reference. Listener teardown is shared by both paths.
+		const drop = () => {
+			teardown();
+		};
+
+		cancel.callback = () => {
+			teardown();
 			if (this.viewer.inputHandler?.drag?.object === volume) {
 				this.viewer.inputHandler.drag = null;
 			}

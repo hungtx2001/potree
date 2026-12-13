@@ -300,6 +300,18 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 	// Completed distance and point measurements are preserved.
 	await expect.poll(async () => (await sceneCounts()).measurements).toBe(baselineCounts.measurements + 2);
 
+	// Volume placement completes via InputHandler.onMouseUp, which keeps using
+	// this.drag after dispatching `drop`; the tool's drop listener must not null it.
+	const volumesBefore = (await sceneCounts()).volumes;
+	await startMeasurements('Volume measurement');
+	// The mouseup must run through InputHandler.onMouseUp with a non-empty hover
+	// list, as it does after hovering the cloud before picking the tool.
+	expect(await page.evaluate(() => window.__potreeUi!.seedHoveredVolume())).toBe(1);
+	await clickAt(box!.width * 0.5, box!.height * 0.45);
+	await expect.poll(async () => (await sceneCounts()).volumes).toBe(volumesBefore + 1);
+	expect(await page.evaluate(() => window.__potreeUi!.removeVolumeByName('Box Volume'))).toBe(true);
+	await expect.poll(async () => (await sceneCounts()).volumes).toBe(volumesBefore);
+
 	const pageConsoleErrors = await page.evaluate(() => window.__potreeUi!.consoleErrors);
 	expect(pageConsoleErrors, pageConsoleErrors.join('\n')).toEqual([]);
 	expect(pageErrors, pageErrors.join('\n')).toEqual([]);

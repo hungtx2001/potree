@@ -37,7 +37,7 @@ interface ViewerLike {
 	profileWindow?: { numPoints?: number };
 	profileWindowController?: ProfileControllerLike;
 	setScene?: (scene: Scene) => void;
-	inputHandler?: { drag?: unknown };
+	inputHandler?: { drag?: unknown; hoveredElements?: unknown[] };
 	scene?: {
 		pointclouds?: Array<{
 			visible?: boolean;
@@ -49,6 +49,7 @@ interface ViewerLike {
 		volumes?: Array<{ name?: string }>;
 		annotations?: { children?: unknown[] };
 		addVolume?: (volume: unknown) => void;
+		removeVolume?: (volume: unknown) => void;
 		getBoundingBox?: () => {
 			min: { x: number; y: number; z: number };
 			max: { x: number; y: number; z: number };
@@ -148,6 +149,22 @@ const api = {
 	},
 	hasPresetVolume() {
 		return (api.viewer?.scene?.volumes ?? []).some((volume) => volume?.name === 'Preset volume');
+	},
+	/** Seed InputHandler.hoveredElements as a real hover over the active volume would. */
+	seedHoveredVolume() {
+		const handler = api.viewer?.inputHandler as { hoveredElements?: unknown[] } | undefined;
+		const scene = api.viewer?.scene;
+		const volume = scene?.volumes?.[(scene?.volumes?.length ?? 0) - 1];
+		if (!handler || !volume) return 0;
+		handler.hoveredElements = [{ object: volume, point: { x: 0, y: 0, z: 0 } }];
+		return handler.hoveredElements.length;
+	},
+	removeVolumeByName(name: string) {
+		const scene = api.viewer?.scene;
+		const volume = scene?.volumes?.find((candidate) => candidate?.name === name);
+		if (!scene || !volume) return false;
+		scene.removeVolume?.(volume);
+		return true;
 	},
 	/** Swap scenes while an insertion is active; the old scene must be left clean. */
 	swapScene() {
