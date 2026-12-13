@@ -64,6 +64,9 @@ export class AnnotationTool extends EventDispatcher {
 		callbacks.cancel = () => {
 			if (ended) return;
 			ended = true;
+			if (this.viewer.inputHandler?.drag?.object === this.s) {
+				this.viewer.inputHandler.drag = null;
+			}
 			annotations.remove(annotation);
 			domElement.removeEventListener('mouseup', insertionCallback, true);
 			this.viewer.removeEventListener('cancel_insertions', callbacks.cancel);

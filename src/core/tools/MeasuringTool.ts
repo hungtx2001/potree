@@ -214,6 +214,9 @@ export class MeasuringTool extends EventDispatcher {
 		cancel.callback = () => {
 			if (ended) return;
 			ended = true;
+			if (this.viewer.inputHandler?.drag?.object && measure.spheres.includes(this.viewer.inputHandler.drag.object)) {
+				this.viewer.inputHandler.drag = null;
+			}
 			if (cancel.removeLastMarker) {
 				measure.removeMarker(measure.points.length - 1);
 			}
@@ -238,6 +241,9 @@ export class MeasuringTool extends EventDispatcher {
 			const cancelPoint = () => {
 				if (ended) return;
 				ended = true;
+				if (this.viewer.inputHandler?.drag?.object && measure.spheres.includes(this.viewer.inputHandler.drag.object)) {
+					this.viewer.inputHandler.drag = null;
+				}
 				if (measure.points.length > 0) measure.removeMarker(measure.points.length - 1);
 				domElement.removeEventListener('mouseup', placePoint, false);
 				this.viewer.removeEventListener('cancel_insertions', cancelPoint);

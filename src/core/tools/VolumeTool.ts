@@ -117,6 +117,10 @@ export class VolumeTool extends EventDispatcher {
 		cancel.callback = () => {
 			this.viewer.removeEventListener('cancel_insertions', cancel.callback);
 			interactiveVolume.removeEventListener('drop', drop);
+			interactiveVolume.removeEventListener('drag', drag);
+			if (this.viewer.inputHandler?.drag?.object === volume) {
+				this.viewer.inputHandler.drag = null;
+			}
 		};
 
 		this.viewer.addEventListener('cancel_insertions', cancel.callback);

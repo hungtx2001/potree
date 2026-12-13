@@ -305,6 +305,18 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 	expect(pageErrors, pageErrors.join('\n')).toEqual([]);
 	expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
 
+	// A scene swap during insertion cancels it, clears the owned drag and leaves the
+	// old scene without the placeholder profile.
+	await startMeasurements('Height profile');
+	await clickAt(box!.width * 0.4, box!.height * 0.5);
+	await expect.poll(async () => (await sceneCounts()).profiles).toBe(baselineCounts.profiles + 1);
+	const swapped = await page.evaluate(() => window.__potreeUi!.swapScene());
+	expect(swapped).not.toBeNull();
+	expect(swapped!.oldProfiles).toBe(baselineCounts.profiles);
+	expect(swapped!.newProfiles).toBe(0);
+	expect(swapped!.dragActive).toBe(false);
+	await expect(page.locator('.potree-profile-viewer')).toHaveCount(0);
+
 	await page.getByRole('button', { name: 'Layers and scene' }).click();
 	await page.screenshot({ path: '/tmp/potree-ui-desktop.png', fullPage: false });
 

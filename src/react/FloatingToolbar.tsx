@@ -459,6 +459,15 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 	}, [viewer]);
 
 	useEffect(() => {
+		if (!viewer?.addEventListener) return;
+		// setScene() cancels tools before swapping; this drops the toolbar's own
+		// pending insertion against the scene that owned it.
+		const onSceneChanged = () => cleanupInsertions(viewer);
+		viewer.addEventListener('scene_changed', onSceneChanged);
+		return () => viewer.removeEventListener?.('scene_changed', onSceneChanged);
+	}, [viewer]);
+
+	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key !== 'Escape') return;
 			setOpenGroup(null);

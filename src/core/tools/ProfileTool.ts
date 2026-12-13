@@ -102,6 +102,9 @@ export class ProfileTool extends EventDispatcher {
 		cancel.callback = () => {
 			if (ended) return;
 			ended = true;
+			if (this.viewer.inputHandler?.drag?.object && profile.spheres.includes(this.viewer.inputHandler.drag.object)) {
+				this.viewer.inputHandler.drag = null;
+			}
 			// The trailing marker follows the cursor. Remove it before deciding whether
 			// the insertion is a real profile, so a one-click profile is not reported as
 			// complete just because marker_dropped fired while the placeholder existed.

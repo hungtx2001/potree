@@ -439,6 +439,12 @@ export class Viewer extends EventDispatcher {
 			return;
 		}
 
+		// End any live insertion before its canvas callbacks/drag point at the old
+		// scene, then drop the drag reference so the next input event cannot mutate
+		// an object that no longer belongs to the active scene.
+		this.dispatchEvent({ type: 'cancel_insertions' });
+		if (this.inputHandler) this.inputHandler.drag = null;
+
 		let oldScene = this.scene;
 		this.scene = scene;
 

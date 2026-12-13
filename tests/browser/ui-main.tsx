@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BoxVolume } from 'potree2';
+import { BoxVolume, Scene } from 'potree2';
 import { PotreeViewer } from 'potree2/react';
 import 'potree2/css';
 
@@ -36,6 +36,8 @@ interface ViewerLike {
 	classifications?: Record<number, { visible?: boolean }>;
 	profileWindow?: { numPoints?: number };
 	profileWindowController?: ProfileControllerLike;
+	setScene?: (scene: Scene) => void;
+	inputHandler?: { drag?: unknown };
 	scene?: {
 		pointclouds?: Array<{
 			visible?: boolean;
@@ -146,6 +148,19 @@ const api = {
 	},
 	hasPresetVolume() {
 		return (api.viewer?.scene?.volumes ?? []).some((volume) => volume?.name === 'Preset volume');
+	},
+	/** Swap scenes while an insertion is active; the old scene must be left clean. */
+	swapScene() {
+		const viewer = api.viewer;
+		if (!viewer?.setScene) return null;
+		const previous = viewer.scene;
+		const next = new Scene();
+		viewer.setScene(next);
+		return {
+			oldProfiles: previous?.profiles?.length ?? 0,
+			newProfiles: next.profiles.length,
+			dragActive: Boolean(viewer.inputHandler?.drag),
+		};
 	},
 	pointPixels() {
 		api.capture('point-pixels-probe');
