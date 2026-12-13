@@ -351,10 +351,15 @@ export class Viewer extends EventDispatcher {
 				this.inputHandler.deselect(e.volume);
 			};
 
+			const onPointcloudRemoved = (e) => {
+				this.hqRenderer?.removePointCloud?.(e.pointcloud);
+			};
+
 			this.addEventListener('scene_changed', (e) => {
 				this.inputHandler.setScene(e.scene);
 				this.clippingTool.setScene(this.scene);
-				
+				this.hqRenderer?.reset?.();
+
 				if(!e.scene.hasEventListener("pointcloud_added", onPointcloudAdded)){
 					e.scene.addEventListener("pointcloud_added", onPointcloudAdded);
 				}
@@ -362,11 +367,16 @@ export class Viewer extends EventDispatcher {
 				if(!e.scene.hasEventListener("volume_removed", onPointcloudAdded)){
 					e.scene.addEventListener("volume_removed", onVolumeRemoved);
 				}
-				
+
+				if(!e.scene.hasEventListener("pointcloud_removed", onPointcloudRemoved)){
+					e.scene.addEventListener("pointcloud_removed", onPointcloudRemoved);
+				}
+
 			});
 
 			this.scene.addEventListener("volume_removed", onVolumeRemoved);
 			this.scene.addEventListener('pointcloud_added', onPointcloudAdded);
+			this.scene.addEventListener('pointcloud_removed', onPointcloudRemoved);
 		}
 
 		{ // set defaults
@@ -1403,6 +1413,9 @@ export class Viewer extends EventDispatcher {
 
 		this.floatingToolbar?.destroy?.();
 		this.floatingToolbar = null;
+
+		this.hqRenderer?.dispose?.();
+		this.hqRenderer = null;
 
 		if (this.scene) {
 			try {

@@ -62,6 +62,37 @@ export class HQSplatRenderer {
 		this.initialized = true;
 	}
 
+	/** Drop the materials owned for one cloud; the renderer cache releases their GL programs. */
+	removePointCloud(pointcloud: any): void {
+		for (const map of [this.depthMaterials, this.attributeMaterials]) {
+			const material = map.get(pointcloud);
+			material?.dispose?.();
+			map.delete(pointcloud);
+		}
+	}
+
+	/** Release every per-cloud material; render targets stay warm for the next render. */
+	reset(): void {
+		for (const map of [this.depthMaterials, this.attributeMaterials]) {
+			for (const material of map.values()) {
+				material?.dispose?.();
+			}
+			map.clear();
+		}
+	}
+
+	/** Terminal teardown: owned materials, render targets and normalization materials. */
+	dispose(): void {
+		this.reset();
+		this.normalizationMaterial?.dispose?.();
+		this.normalizationEDLMaterial?.dispose?.();
+		this.normalizationMaterial = null;
+		this.normalizationEDLMaterial = null;
+		this.rtDepth?.dispose?.();
+		this.rtAttribute?.dispose?.();
+		this.initialized = false;
+	}
+
 	resize(width: number, height: number): void {
 		width = Math.max(1, Math.floor(width));
 		height = Math.max(1, Math.floor(height));
