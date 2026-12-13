@@ -250,6 +250,26 @@ describe('DEM rasterization and LAS quantization', () => {
 		expect(data.filter((value) => value !== -Infinity)).toHaveLength(1);
 	});
 
+	it('rejects samples outside the DEM box without overwriting edge cells', () => {
+		const { dem } = computeDem({
+			boundingBox: { min: [10, 0, 0], max: [12, 2, 2] },
+			position: new Float32Array([
+				11, 1, 5, // centre
+				10 - 0.005, 1, 99, // just below min: trunc() would give -0 and hit cell 0
+				12.005, 1, 98, // above max: must not clamp onto the last column
+				1, 11, 97, // far outside both axes
+				12, 2, 7, // exactly on max: valid, last cell
+			]),
+		});
+		const data = new Float32Array(dem.data);
+
+		expect(data[32 + 64 * 32]).toBe(5);
+		expect(data[0]).toBe(-Infinity);
+		expect(data[63 + 64 * 32]).toBe(-Infinity);
+		expect(data[63 + 64 * 63]).toBe(7);
+		expect(data.filter((value) => value !== -Infinity)).toHaveLength(2);
+	});
+
 	it('reads LAS classification from byte 15, not scan angle from byte 16', () => {
 		const buffer = new ArrayBuffer(26);
 		const view = new DataView(buffer);
