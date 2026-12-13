@@ -17,8 +17,9 @@ export class EptBinaryLoader {
 	}
 
 	load(node: any): void {
-		if (node.loaded) return;
+		if (node.disposed || node.loaded || !node.loading) return;
 
+		const request = node.loadRequest;
 		const url = `${node.owner.base}/ept-data/${Key.toString(node.key)}${this.extension()}`;
 		const xhr = XHRFactory.createXMLHttpRequest();
 		xhr.open('GET', url, true);
@@ -26,6 +27,7 @@ export class EptBinaryLoader {
 		xhr.overrideMimeType('text/plain; charset=x-user-defined');
 		xhr.onreadystatechange = () => {
 			if (xhr.readyState === 4) {
+				if (node.disposed || !node.loading || node.loadRequest !== request) return;
 				if (xhr.status === 200) {
 					const buffer = xhr.response as ArrayBuffer;
 					this.parse(node, buffer);
@@ -43,6 +45,9 @@ export class EptBinaryLoader {
 	}
 
 	parse(node: any, buffer: ArrayBuffer): void {
+		if (node.disposed || !node.loading) return;
+		const request = node.loadRequest;
+
 		const workerName = this.workerName();
 		let worker: Worker;
 		try {
@@ -54,10 +59,15 @@ export class EptBinaryLoader {
 
 		worker.onerror = (event: ErrorEvent) => {
 			workerPool.discardWorker(workerName, worker);
+			if (node.disposed || !node.loading || node.loadRequest !== request) return;
 			failNodeLoading(node, event.error ?? new Error(event.message || `${workerName} failed`));
 		};
 
 		worker.onmessage = (e: MessageEvent) => {
+			if (node.disposed || !node.loading || node.loadRequest !== request) {
+				workerPool.returnWorker(workerName, worker);
+				return;
+			}
 			if (e.data?.error) {
 				workerPool.discardWorker(workerName, worker);
 				failNodeLoading(node, new Error(String(e.data.error)));

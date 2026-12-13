@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { runtime } from '../runtime/runtime.js';
+import { nextNodeId } from '../utils/NodeId.js';
 import type { PointAttributes } from './PointAttributes.js';
 
 export class OctreeGeometry {
@@ -27,8 +28,6 @@ export class OctreeGeometry {
 }
 
 export class OctreeGeometryNode {
-	public static IDCount: number = 0;
-
 	public id: number;
 	public name: string;
 	public index: number;
@@ -42,6 +41,10 @@ export class OctreeGeometryNode {
 	public geometry: THREE.BufferGeometry | null = null;
 	public loaded: boolean = false;
 	public loading: boolean = false;
+	/** Set once the tree is removed; late fetch/worker responses must be discarded. */
+	public disposed: boolean = false;
+	/** Monotonic attempt id: a reload invalidates callbacks from the previous attempt. */
+	public loadRequest: number = 0;
 	public parent: OctreeGeometryNode | null = null;
 	public spacing: number = 0;
 	public nodeType: number = 0;
@@ -53,7 +56,7 @@ export class OctreeGeometryNode {
 	public density?: number;
 
 	constructor(name: string, octreeGeometry: OctreeGeometry, boundingBox: THREE.Box3) {
-		this.id = OctreeGeometryNode.IDCount++;
+		this.id = nextNodeId();
 		this.name = name;
 		this.index = parseInt(name.charAt(name.length - 1), 10);
 		this.octreeGeometry = octreeGeometry;
@@ -100,6 +103,9 @@ export class OctreeGeometryNode {
 	}
 
 	load(): void {
+		if (this.disposed || this.loaded || this.loading) {
+			return;
+		}
 		if (runtime.numNodesLoading >= runtime.maxNodesLoading) {
 			return;
 		}
@@ -112,7 +118,16 @@ export class OctreeGeometryNode {
 		return this.numPoints;
 	}
 
+	/** Release the loading slot; the node remains reloadable. */
+	abortLoading(): void {
+		if (this.loading) {
+			this.loading = false;
+			runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+		}
+	}
+
 	dispose(): void {
+		this.abortLoading();
 		if (this.geometry && this.parent != null) {
 			this.geometry.dispose();
 			this.geometry = null;
@@ -124,5 +139,11 @@ export class OctreeGeometryNode {
 			}
 			this.oneTimeDisposeHandlers = [];
 		}
+	}
+
+	/** Terminal teardown: late responses can never mark this node loaded again. */
+	destroy(): void {
+		this.disposed = true;
+		this.dispose();
 	}
 }

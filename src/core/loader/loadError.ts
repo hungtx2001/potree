@@ -7,10 +7,15 @@ import { runtime } from '../runtime/runtime.js';
 export function failNodeLoading(node: { loading?: boolean; loaded?: boolean; name?: string; error?: Error; onLoadError?: (error: Error) => void }, error: unknown): void {
 	const reason = error instanceof Error ? error : new Error(String(error));
 
+	// A node aborted or destroyed while a request was in flight has already released
+	// its slot; an error from that stale request must not release another node's slot.
+	const wasLoading = node.loading === true;
 	node.loading = false;
 	node.loaded = false;
 	node.error = reason;
-	runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+	if (wasLoading) {
+		runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+	}
 
 	try {
 		node.onLoadError?.(reason);

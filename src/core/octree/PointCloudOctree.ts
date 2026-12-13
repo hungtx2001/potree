@@ -6,7 +6,7 @@ import { PointCloudMaterial } from '../materials/PointCloudMaterial.js';
 import { ProfileRequest } from '../tools/ProfileRequest.js';
 import { PointShape, ClipTask } from '../types.js';
 import { runtime, lru } from '../runtime/runtime.js';
-import { forgetPointcloud } from '../rendering/Potree_update_visibility.js';
+import { forgetPointcloud, markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
 
 export class PointCloudOctreeNode extends PointCloudTreeNode {
 	public children: any[] = [];
@@ -214,6 +214,9 @@ export class PointCloudOctree extends PointCloudTree {
 			set: (value: boolean) => {
 				if (value !== this._visible) {
 					this._visible = value;
+					// The cache is keyed by camera/cloud identity, not by per-cloud flags; a
+					// hidden cloud must not replay its previous visibleNodes on the next pass.
+					markVisibilityDirty();
 					this.dispatchEvent({ type: 'visibility_changed', pointcloud: this });
 				}
 			},

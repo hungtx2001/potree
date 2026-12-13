@@ -107,6 +107,7 @@ describe('loadOverlayPointClouds', () => {
 		const viewer = makeViewer();
 		const { promise, resolve } = Promise.withResolvers<{ pointcloud?: unknown }>();
 		let cancelled = false;
+		const dispose = vi.fn();
 
 		const loading = loadOverlayPointClouds({
 			viewer,
@@ -116,11 +117,12 @@ describe('loadOverlayPointClouds', () => {
 		});
 
 		cancelled = true;
-		resolve({ pointcloud: { name: 'stale' } });
+		resolve({ pointcloud: { name: 'stale', dispose } });
 		await loading;
 
 		expect(viewer.scene.addPointCloud).not.toHaveBeenCalled();
 		expect(viewer.fitToScreen).not.toHaveBeenCalled();
+		expect(dispose).toHaveBeenCalledTimes(1);
 	});
 
 	it('adds a current load, derives the name from the URL and fits the screen', async () => {

@@ -17,16 +17,21 @@ export class NodeLoader {
 	}
 
 	async load(node: OctreeGeometryNode): Promise<void> {
-		if (node.loaded || node.loading) {
+		if (node.disposed || node.loaded || node.loading) {
 			return;
 		}
 
+		node.loadRequest++;
+		const request = node.loadRequest;
 		node.loading = true;
 		runtime.numNodesLoading++;
 
 		try {
 			if (node.nodeType === 2) {
-				await this.loadHierarchy(node);
+				await this.loadHierarchy(node, request);
+			}
+			if (node.disposed || node.loadRequest !== request) {
+				return;
 			}
 
 			const { byteOffset, byteSize } = node;
@@ -50,6 +55,10 @@ export class NodeLoader {
 				buffer = await response.arrayBuffer();
 			}
 
+			if (node.disposed || !node.loading || node.loadRequest !== request) {
+				return;
+			}
+
 			const workerName = this.metadata && this.metadata.encoding === 'BROTLI'
 				? 'DecoderWorker_brotli'
 				: 'DecoderWorker';
@@ -65,12 +74,18 @@ export class NodeLoader {
 
 			worker.onerror = function (event: ErrorEvent) {
 				workerPool.discardWorker(workerName, worker);
+				if (node.disposed || !node.loading || node.loadRequest !== request) return;
 				failNodeLoading(node, event.error ?? new Error(event.message || 'DecoderWorker failed'));
 				markVisibilityDirty();
 			};
 
 			worker.onmessage = function (e: any) {
 				const data = e.data;
+				// The tree may be removed, evicted or reloaded while the worker decodes.
+				if (node.disposed || !node.loading || node.loadRequest !== request) {
+					workerPool.returnWorker(workerName, worker);
+					return;
+				}
 				if (data?.error) {
 					workerPool.discardWorker(workerName, worker);
 					failNodeLoading(node, new Error(String(data.error)));
@@ -143,6 +158,7 @@ export class NodeLoader {
 
 			worker.postMessage(message, [message.buffer]);
 		} catch (e) {
+			if (node.disposed || node.loadRequest !== request) return;
 			failNodeLoading(node, e);
 			markVisibilityDirty();
 		}
@@ -212,7 +228,7 @@ export class NodeLoader {
 		}
 	}
 
-	async loadHierarchy(node: OctreeGeometryNode): Promise<void> {
+	async loadHierarchy(node: OctreeGeometryNode, request: number = node.loadRequest): Promise<void> {
 		const { hierarchyByteOffset, hierarchyByteSize } = node;
 		const hierarchyPath = `${this.url}/../hierarchy.bin`;
 
@@ -227,6 +243,7 @@ export class NodeLoader {
 		});
 
 		const buffer = await response.arrayBuffer();
+		if (node.disposed || node.loadRequest !== request) return;
 		this.parseHierarchy(node, buffer);
 	}
 }

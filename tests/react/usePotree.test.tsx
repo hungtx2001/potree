@@ -128,6 +128,8 @@ describe('usePotree under React 19 StrictMode', () => {
 	it('cancels a pending load on URL change and unmount', async () => {
 		const first = vi.fn();
 		const second = vi.fn();
+		const staleDispose = vi.fn();
+		const lateDispose = vi.fn();
 		const { hook } = setup('a/cloud.js');
 		hook.rerender({ url: 'a/cloud.js', onPointcloudLoaded: first });
 		await waitFor(() => expect(mocks.loads).toHaveLength(1));
@@ -135,16 +137,18 @@ describe('usePotree under React 19 StrictMode', () => {
 		hook.rerender({ url: 'b/cloud.js', onPointcloudLoaded: second });
 		await waitFor(() => expect(mocks.loads).toHaveLength(2));
 
-		act(() => {
-			mocks.loads[0].resolve({ pointcloud: { name: 'stale' } });
+		await act(async () => {
+			mocks.loads[0].resolve({ pointcloud: { name: 'stale', dispose: staleDispose } });
 		});
 		expect(first).not.toHaveBeenCalled();
+		expect(staleDispose).toHaveBeenCalledTimes(1);
 
 		hook.unmount();
-		act(() => {
-			mocks.loads[1].resolve({ pointcloud: { name: 'late' } });
+		await act(async () => {
+			mocks.loads[1].resolve({ pointcloud: { name: 'late', dispose: lateDispose } });
 		});
 		expect(second).not.toHaveBeenCalled();
+		expect(lateDispose).toHaveBeenCalledTimes(1);
 	});
 
 	it('destroys the viewer on unmount and exposes a stable destroy', () => {

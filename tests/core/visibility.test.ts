@@ -144,6 +144,34 @@ describe('PointCloudOctree.computeVisibilityTextureData', () => {
 	});
 });
 
+describe('updateVisibility cache invalidation', () => {
+	it('recomputes after a point cloud is hidden instead of replaying visible nodes', () => {
+		const previousBudget = runtime.pointBudget;
+		runtime.pointBudget = 1_000_000;
+		markVisibilityDirty();
+
+		try {
+			const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+			camera.updateMatrixWorld();
+			const renderer = { domElement: { clientHeight: 100, clientWidth: 100 } };
+
+			const octree = new PointCloudOctree(octreeGeometry(), new PointCloudMaterial());
+			octree.root = treeNode('r', 4);
+			octree.visible = true;
+
+			const first = updateVisibility([octree], camera, renderer);
+			expect(first.visibleNodes).toHaveLength(1);
+
+			octree.visible = false;
+			const hidden = updateVisibility([octree], camera, renderer);
+			expect(hidden.visibleNodes).toHaveLength(0);
+		} finally {
+			runtime.pointBudget = previousBudget;
+			markVisibilityDirty();
+		}
+	});
+});
+
 describe('updateVisibility cross-viewer cache isolation', () => {
 	it('does not replay one scene visibility result for another scene', () => {
 		const previousBudget = runtime.pointBudget;

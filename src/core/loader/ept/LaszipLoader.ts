@@ -7,13 +7,16 @@ const WORKER_NAME = 'EptLaszipDecoderWorker';
 
 export class EptLazBatcher {
 	node: any;
+	request: number;
 
 	constructor(node: any) {
 		this.node = node;
+		this.request = node.loadRequest;
 	}
 
 	push(las: any): void {
 		const { isFullFile, compressed, header, eb, pointCount, nodemin } = las;
+		if (this.node.disposed || !this.node.loading || this.node.loadRequest !== this.request) return;
 
 		let worker: Worker;
 		try {
@@ -24,12 +27,18 @@ export class EptLazBatcher {
 		}
 		const pointAttributes = this.node.owner.pointAttributes;
 
+		const request = this.request;
 		worker.onerror = (event: ErrorEvent) => {
 			workerPool.discardWorker(WORKER_NAME, worker);
+			if (this.node.disposed || !this.node.loading || this.node.loadRequest !== request) return;
 			failNodeLoading(this.node, event.error ?? new Error(event.message || `${WORKER_NAME} failed`));
 		};
 
 		worker.onmessage = (e: MessageEvent) => {
+			if (this.node.disposed || !this.node.loading || this.node.loadRequest !== request) {
+				workerPool.returnWorker(WORKER_NAME, worker);
+				return;
+			}
 			if (e.data?.error) {
 				workerPool.discardWorker(WORKER_NAME, worker);
 				failNodeLoading(this.node, new Error(String(e.data.error)));
@@ -94,20 +103,25 @@ export class EptLazBatcher {
 
 export class EptLaszipLoader {
 	async load(node: any): Promise<void> {
-		if (node.loaded) return;
+		if (node.disposed || node.loaded || !node.loading) return;
 
+		const request = node.loadRequest;
 		const url = `${node.owner.base}/ept-data/${Key.toString(node.key)}.laz`;
 		try {
 			const response = await fetch(url);
 			if (!response.ok) throw new Error(`Failed to load ${url}: HTTP ${response.status}`);
 			const buffer = await response.arrayBuffer();
+			if (node.disposed || !node.loading || node.loadRequest !== request) return;
 			await this.parse(node, buffer);
 		} catch (e) {
+			if (node.disposed || node.loadRequest !== request) return;
 			failNodeLoading(node, e);
 		}
 	}
 
 	async parse(node: any, compressed: ArrayBuffer): Promise<void> {
+		if (node.disposed || !node.loading) return;
+		const request = node.loadRequest;
 		const handler = new EptLazBatcher(node);
 
 		try {
@@ -128,6 +142,7 @@ export class EptLaszipLoader {
 			};
 			handler.push(message);
 		} catch (e) {
+			if (node.disposed || node.loadRequest !== request) return;
 			failNodeLoading(node, e);
 		}
 	}
@@ -135,8 +150,9 @@ export class EptLaszipLoader {
 
 export class CopcLaszipLoader {
 	async load(node: any): Promise<void> {
-		if (node.loaded) return;
+		if (node.disposed || node.loaded || !node.loading) return;
 
+		const request = node.loadRequest;
 		try {
 			const { pointCount, pointDataOffset, pointDataLength } = node.nodeinfo;
 			if (!pointCount) {
@@ -145,13 +161,17 @@ export class CopcLaszipLoader {
 			}
 
 			const compressed = await node.owner.getter(pointDataOffset, pointDataOffset + pointDataLength);
+			if (node.disposed || !node.loading || node.loadRequest !== request) return;
 			await this.parse(node, compressed.buffer);
 		} catch (e) {
+			if (node.disposed || node.loadRequest !== request) return;
 			failNodeLoading(node, e);
 		}
 	}
 
 	async parse(node: any, compressed: ArrayBuffer): Promise<void> {
+		if (node.disposed || !node.loading) return;
+		const request = node.loadRequest;
 		const handler = new EptLazBatcher(node);
 
 		try {
@@ -164,6 +184,7 @@ export class CopcLaszipLoader {
 				nodemin: node.bounds.slice(0, 3)
 			});
 		} catch (e) {
+			if (node.disposed || node.loadRequest !== request) return;
 			failNodeLoading(node, e);
 		}
 	}

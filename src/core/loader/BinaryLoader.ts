@@ -21,10 +21,11 @@ export class BinaryLoader {
 	}
 
 	load(node: any): void {
-		if (node.loaded) {
+		if (node.disposed || node.loaded || !node.loading) {
 			return;
 		}
 
+		const request = node.loadRequest;
 		let url = node.getURL();
 
 		if (this.version.equalOrHigher('1.4')) {
@@ -39,15 +40,20 @@ export class BinaryLoader {
 				return response.arrayBuffer();
 			})
 			.then(buffer => {
-				this.parse(node, buffer);
+				if (!node.disposed && node.loading && node.loadRequest === request) {
+					this.parse(node, buffer);
+				}
 			})
 			.catch(e => {
+				if (node.disposed || node.loadRequest !== request) return;
 				failNodeLoading(node, e);
 				markVisibilityDirty();
 			});
 	}
 
 	parse(node: any, buffer: ArrayBuffer): void {
+		if (node.disposed || !node.loading) return;
+		const request = node.loadRequest;
 		const pointAttributes = node.pcoGeometry.pointAttributes;
 		const numPoints = buffer.byteLength / node.pcoGeometry.pointAttributes.byteSize;
 
@@ -67,12 +73,18 @@ export class BinaryLoader {
 
 		worker.onerror = function (event: ErrorEvent) {
 			workerPool.discardWorker(workerName, worker);
+			if (node.disposed || !node.loading || node.loadRequest !== request) return;
 			failNodeLoading(node, event.error ?? new Error(event.message || 'BinaryDecoderWorker failed'));
 			markVisibilityDirty();
 		};
 
 		worker.onmessage = function (e: any) {
 			const data = e.data;
+			// The tree may be removed, evicted or reloaded while the fetch/worker runs.
+			if (node.disposed || !node.loading || node.loadRequest !== request) {
+				workerPool.returnWorker(workerName, worker);
+				return;
+			}
 			if (data?.error) {
 				workerPool.discardWorker(workerName, worker);
 				failNodeLoading(node, new Error(String(data.error)));

@@ -400,12 +400,15 @@ export interface LasBatchBuffer {
 
 export class LasLazBatcher {
 	node: any;
+	request: number;
 
 	constructor(node: any) {
 		this.node = node;
+		this.request = node.loadRequest;
 	}
 
 	push(lasBuffer: LasBatchBuffer | LASDecoder): void {
+		if (this.node.disposed || !this.node.loading || this.node.loadRequest !== this.request) return;
 		const sourceBuffer = 'buffer' in lasBuffer ? lasBuffer.buffer : lasBuffer.arrayb;
 		if (!(sourceBuffer instanceof ArrayBuffer)) {
 			failNodeLoading(this.node, new Error('LasLazBatcher: point buffer is missing'));
@@ -420,14 +423,20 @@ export class LasLazBatcher {
 			return;
 		}
 		const node = this.node;
+		const request = this.request;
 		const pointAttributes = node.pcoGeometry.pointAttributes;
 
 		worker.onerror = (event: ErrorEvent) => {
 			workerPool.discardWorker(LAS_DECODER_WORKER, worker);
+			if (node.disposed || !node.loading || node.loadRequest !== request) return;
 			failNodeLoading(node, event.error ?? new Error(event.message || 'LASDecoderWorker failed'));
 		};
 
 		worker.onmessage = (e: MessageEvent) => {
+			if (node.disposed || !node.loading || node.loadRequest !== request) {
+				workerPool.returnWorker(LAS_DECODER_WORKER, worker);
+				return;
+			}
 			if (e.data?.error) {
 				workerPool.discardWorker(LAS_DECODER_WORKER, worker);
 				failNodeLoading(node, new Error(String(e.data.error)));
@@ -513,8 +522,9 @@ export class LasLazLoader {
 	static progressCB = (_progress: number) => {};
 
 	load(node: any): void {
-		if (node.loaded) return;
+		if (node.disposed || node.loaded || !node.loading) return;
 
+		const request = node.loadRequest;
 		let url = typeof node.getURL === 'function' ? node.getURL() : `${node.pcoGeometry.octreeDir}/${node.name}`;
 		if (this.version.equalOrHigher('1.4')) {
 			url += `.${this.extension}`;
@@ -526,9 +536,13 @@ export class LasLazLoader {
 
 		xhr.onreadystatechange = () => {
 			if (xhr.readyState === 4) {
+				if (node.disposed || !node.loading || node.loadRequest !== request) return;
 				if (xhr.status === 200 || xhr.status === 0) {
 					const buffer = xhr.response;
-					this.parse(node, buffer).catch((error) => failNodeLoading(node, error));
+					this.parse(node, buffer).catch((error) => {
+						if (node.disposed || node.loadRequest !== request) return;
+						failNodeLoading(node, error);
+					});
 				} else {
 					failNodeLoading(node, new Error(`Failed to load ${url}: HTTP ${xhr.status}`));
 				}
@@ -538,11 +552,13 @@ export class LasLazLoader {
 		try {
 			xhr.send(null);
 		} catch (error) {
+			if (node.disposed || node.loadRequest !== request) return;
 			failNodeLoading(node, error);
 		}
 	}
 
 	async parse(node: any, buffer: ArrayBuffer): Promise<void> {
+		if (node.disposed || !node.loading) return;
 		const lf = new LASFile(buffer);
 		const handler = new LasLazBatcher(node);
 

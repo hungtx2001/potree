@@ -94,7 +94,14 @@ export async function loadOverlayPointClouds(options: LoadOverlayPointCloudsOpti
 		try {
 			const name = url.split('/').filter(Boolean).pop() || 'pointcloud';
 			const result = await options.loader(url, name);
-			if (options.isCancelled()) return;
+			if (options.isCancelled()) {
+				// The overlay was detached while loading; release the unowned tree.
+				const pointcloud = result?.pointcloud;
+				if (pointcloud && typeof pointcloud === 'object' && 'dispose' in pointcloud && typeof pointcloud.dispose === 'function') {
+					pointcloud.dispose();
+				}
+				return;
+			}
 			if (!result?.pointcloud) continue;
 
 			options.viewer.scene.addPointCloud(result.pointcloud);

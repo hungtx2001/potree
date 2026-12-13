@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PointCloudTreeNode } from './PointCloudTree.js';
 import { Utils } from '../utils/Utils.js';
+import { nextNodeId } from '../utils/NodeId.js';
 import { runtime } from '../runtime/runtime.js';
 
 export class PointCloudOctreeGeometry {
@@ -33,7 +34,6 @@ export class PointCloudOctreeGeometry {
 }
 
 export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
-	public static IDCount: number = 0;
 
 	public id: number;
 	public name: string;
@@ -55,12 +55,14 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 	public byteSize?: number;
 	/** Set once the node (or its whole tree) has been disposed; late loads must not upload. */
 	public disposed: boolean = false;
+	/** Monotonic attempt id: a reload invalidates callbacks from the previous attempt. */
+	public loadRequest: number = 0;
 	private hierarchyAbort: AbortController | null = null;
 
 	constructor(name: string, pcoGeometry: PointCloudOctreeGeometry, boundingBox: THREE.Box3) {
 		super();
 
-		this.id = PointCloudOctreeGeometryNode.IDCount++;
+		this.id = nextNodeId();
 		this.name = name;
 		this.index = parseInt(name.charAt(name.length - 1), 10) || 0;
 		this.pcoGeometry = pcoGeometry;
@@ -148,6 +150,7 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 			return;
 		}
 
+		this.loadRequest++;
 		this.loading = true;
 		runtime.numNodesLoading++;
 
@@ -231,6 +234,7 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 		if ((node.level % node.pcoGeometry.hierarchyStepSize) === 0) {
 			const hurl = `${node.pcoGeometry.octreeDir}/${node.getHierarchyPath()}/${node.name}.hrc`;
 
+			const request = node.loadRequest;
 			const abort = new AbortController();
 			node.hierarchyAbort = abort;
 
@@ -242,14 +246,20 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 					return response.arrayBuffer();
 				})
 				.then(hbuffer => {
-					node.hierarchyAbort = null;
-					if (node.disposed) return;
+					if (node.hierarchyAbort === abort) node.hierarchyAbort = null;
+					// A reload after abort must own the response, not the previous attempt.
+					if (node.disposed || node.loadRequest !== request) return;
 					callback(node, hbuffer);
 				})
 				.catch((e: unknown) => {
-					node.hierarchyAbort = null;
-					node.loading = false;
-					runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+					if (node.hierarchyAbort === abort) node.hierarchyAbort = null;
+					if (node.disposed || node.loadRequest !== request) return;
+					// `abortLoading()` may have released the slot already; only release it
+					// here when this request still owns it.
+					if (node.loading) {
+						node.loading = false;
+						runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+					}
 					if (isAbortError(e)) {
 						return;
 					}
@@ -269,7 +279,12 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 	public abortLoading(): void {
 		this.hierarchyAbort?.abort();
 		this.hierarchyAbort = null;
-		this.loading = false;
+		// Release the global loading slot exactly once. A later worker response sees
+		// `loading === false` and must not decrement it again.
+		if (this.loading) {
+			this.loading = false;
+			runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+		}
 	}
 
 	/**

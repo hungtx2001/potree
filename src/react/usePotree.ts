@@ -148,7 +148,12 @@ export function usePotree(
 
 		loadPointCloud(url, name)
 			.then((result) => {
-				if (cancelled || viewerRef.current !== viewer) return;
+				if (cancelled || viewerRef.current !== viewer) {
+					// The load outlived this effect/viewer; no scene owns the cloud, so
+					// release its tree instead of leaking the fetched nodes.
+					result.pointcloud?.dispose?.();
+					return;
+				}
 				if (!result.pointcloud) return;
 
 				scene.addPointCloud(result.pointcloud);

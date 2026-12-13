@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import proj4 from 'proj4';
 import { Copc, Key, Bounds, Ept } from 'copc';
 import { Version } from '../utils/Version.js';
+import { nextNodeId } from '../utils/NodeId.js';
 import { CopcLaszipLoader, EptLaszipLoader } from '../loader/ept/LaszipLoader.js';
 import { EptBinaryLoader } from '../loader/ept/BinaryLoader.js';
 import { EptZstandardLoader } from '../loader/ept/ZstandardLoader.js';
 import { runtime } from '../runtime/runtime.js';
+import { failNodeLoading } from '../loader/loadError.js';
 
 class U {
 	static toVector3(v: number[], offset: number = 0): THREE.Vector3 {
@@ -189,8 +191,6 @@ export class PointCloudEptGeometry extends BaseGeometry {
 }
 
 export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
-	public static IDCount: number = 0;
-
 	public owner: any;
 	public key: any;
 	public bounds: any;
@@ -207,6 +207,10 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 	public level: number;
 	public loaded: boolean = false;
 	public loading: boolean = false;
+	/** Set once the tree is removed; late hierarchy/worker responses must be discarded. */
+	public disposed: boolean = false;
+	/** Monotonic attempt id: a reload invalidates callbacks from the previous attempt. */
+	public loadRequest: number = 0;
 	public oneTimeDisposeHandlers: (() => void)[] = [];
 	public name: string;
 	public index: number;
@@ -220,7 +224,7 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 		this.key = key || Key.create(0, 0, 0, 0);
 		this.bounds = bounds || owner.cube;
 
-		this.id = PointCloudCopcGeometryNode.IDCount++;
+		this.id = nextNodeId();
 		this.geometry = null;
 		this.boundingBox = U.toBox3(this.bounds);
 		this.tightBoundingBox = this.boundingBox;
@@ -267,13 +271,26 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 	}
 
 	async load(): Promise<void> {
-		if (this.loaded || this.loading) return;
+		if (this.disposed || this.loaded || this.loading) return;
 		if (runtime.numNodesLoading >= runtime.maxNodesLoading) return;
 
+		this.loadRequest++;
+		const request = this.loadRequest;
 		this.loading = true;
 		++runtime.numNodesLoading;
 
-		if (!this.nodeinfo) await this.loadHierarchy();
+		if (!this.nodeinfo) {
+			try {
+				await this.loadHierarchy(request);
+			} catch (error) {
+				// A rejected hierarchy page must release the slot like a decode failure;
+				// a stale attempt leaves the slot to the run that superseded it.
+				if (this.disposed || this.loadRequest !== request) return;
+				failNodeLoading(this, error);
+				return;
+			}
+		}
+		if (this.disposed || this.loadRequest !== request) return;
 		this.loadPoints();
 	}
 
@@ -281,13 +298,14 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 		this.owner.loader.load(this);
 	}
 
-	async loadHierarchy(): Promise<void> {
+	async loadHierarchy(request: number = this.loadRequest): Promise<void> {
 		const ourkeyname = Key.toString(this.key);
 		const nodemap: Record<string, any> = {};
 		nodemap[ourkeyname] = this;
 		this.hasChildren = false;
 
 		const { nodes, pages } = await this.owner.loadHierarchyPage(this.key);
+		if (this.disposed || this.loadRequest !== request) return;
 		const keys = Object.keys({ ...nodes, ...pages })
 			.map(k => Key.create(k as any))
 			.sort(Key.compare);
@@ -323,6 +341,11 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 	}
 
 	doneLoading(bufferGeometry: any, tightBoundingBox: any, np: number, mean: any): void {
+		if (this.disposed || !this.loading) {
+			// Removed evicted while decoding: free the result instead of resurrecting the node.
+			bufferGeometry?.dispose?.();
+			return;
+		}
 		bufferGeometry.boundingBox = this.boundingBox;
 		this.geometry = bufferGeometry;
 		this.tightBoundingBox = tightBoundingBox;
@@ -330,10 +353,19 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 		this.mean = mean;
 		this.loaded = true;
 		this.loading = false;
-		--runtime.numNodesLoading;
+		runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+	}
+
+	/** Release the loading slot; the node remains reloadable. */
+	abortLoading(): void {
+		if (this.loading) {
+			this.loading = false;
+			runtime.numNodesLoading = Math.max(0, runtime.numNodesLoading - 1);
+		}
 	}
 
 	dispose(): void {
+		this.abortLoading();
 		if (this.geometry && this.parent) {
 			this.geometry.dispose();
 			this.geometry = null;
@@ -345,5 +377,11 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 			}
 			this.oneTimeDisposeHandlers = [];
 		}
+	}
+
+	/** Terminal teardown: late responses can never mark this node loaded again. */
+	destroy(): void {
+		this.disposed = true;
+		this.dispose();
 	}
 }
