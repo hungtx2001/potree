@@ -1,11 +1,8 @@
-#if defined(GL_EXT_frag_depth)
-#extension GL_EXT_frag_depth : enable
-#define gl_FragDepthCompat gl_FragDepthEXT
-#elif !defined(GL_ES) || __VERSION__ >= 300
+#if !defined(GL_ES) || __VERSION__ >= 300
 #define gl_FragDepthCompat gl_FragDepth
 #else
-#extension GL_EXT_frag_depth : enable
-#define gl_FragDepthCompat gl_FragDepthEXT
+#define gl_FragDepthCompat potreeFragDepth
+mediump float potreeFragDepth;
 #endif
 
 precision mediump float;

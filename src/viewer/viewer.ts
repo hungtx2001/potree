@@ -1226,7 +1226,6 @@ export class Viewer extends EventDispatcher {
 		const open = this.store.getState().activePanel !== 'layers';
 		this.store.setState({
 			activePanel: open ? 'layers' : null,
-			sidebarOpen: open,
 			layersTab: this.store.getState().layersTab || 'scene',
 		});
 	};

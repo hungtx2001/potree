@@ -13,7 +13,6 @@ export interface PotreeState {
 	activeTool: string | null;
 	background: string;
 	theme: string;
-	sidebarOpen: boolean;
 	/** Single floating drawer slot: layers, settings, or none. */
 	activePanel: 'layers' | 'settings' | null;
 	/** Selected tab inside the layers drawer. */
@@ -48,7 +47,6 @@ export class PotreeStore {
 			activeTool: null,
 			background: 'skybox',
 			theme: 'dark',
-			sidebarOpen: false,
 			activePanel: null,
 			layersTab: 'scene',
 			profileOpen: false,

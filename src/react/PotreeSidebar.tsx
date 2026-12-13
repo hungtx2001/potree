@@ -1,7 +1,6 @@
 import React from 'react';
 import type { Viewer } from '../viewer/viewer.js';
 import { LayersPanel, type LayersTab } from './panels/LayersPanel.js';
-import '../styles/potree.css';
 
 export interface PotreeSidebarProps {
 	viewer?: Viewer | null;

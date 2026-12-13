@@ -73,6 +73,7 @@ export class ProfileTool extends EventDispatcher {
 		const cancel: { callback: ((e?: any) => void) | null } = {
 			callback: null
 		};
+		let ended = false;
 
 		const insertionCallback = (e: MouseEvent) => {
 			if (e.button === 0) { // MOUSE.LEFT
@@ -99,11 +100,21 @@ export class ProfileTool extends EventDispatcher {
 		};
 
 		cancel.callback = () => {
+			if (ended) return;
+			ended = true;
+			// The trailing marker follows the cursor. Remove it before deciding whether
+			// the insertion is a real profile, so a one-click profile is not reported as
+			// complete just because marker_dropped fired while the placeholder existed.
 			profile.removeMarker(profile.points.length - 1);
 			domElement.removeEventListener('mouseup', insertionCallback, false);
 			if (cancel.callback) {
 				this.viewer.removeEventListener('cancel_insertions', cancel.callback);
 			}
+			profile.dispatchEvent({
+				type: 'insertion_ended',
+				profile,
+				complete: profile.points.length >= 2,
+			});
 		};
 
 		this.viewer.addEventListener('cancel_insertions', cancel.callback);

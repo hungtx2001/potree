@@ -1,13 +1,14 @@
 
 #if defined paraboloid_point_shape
-	#if defined(GL_EXT_frag_depth)
-		#extension GL_EXT_frag_depth : enable
-		#define gl_FragDepthCompat gl_FragDepthEXT
-	#elif !defined(GL_ES) || __VERSION__ >= 300
+	#if !defined(GL_ES) || __VERSION__ >= 300
+		// WebGL2 (GLSL 300 es) has gl_FragDepth built in.
 		#define gl_FragDepthCompat gl_FragDepth
 	#else
-		#extension GL_EXT_frag_depth : enable
-		#define gl_FragDepthCompat gl_FragDepthEXT
+		// WebGL2 rejects GL_EXT_frag_depth for GLSL 1.00 programs. Keep the
+		// paraboloid shape compiling by writing a local depth instead of crashing
+		// the whole viewer on software GL stacks.
+		#define gl_FragDepthCompat potreeFragDepth
+		mediump float potreeFragDepth;
 	#endif
 #endif
 

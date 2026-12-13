@@ -129,6 +129,14 @@ const api = {
 			annotations: scene?.annotations?.children?.length ?? 0,
 		};
 	},
+	profilePoints() {
+		return (api.viewer?.scene?.profiles ?? []).map((profile) => profile.points.length);
+	},
+	measurementPoints() {
+		return ((api.viewer?.scene?.measurements ?? []) as Array<{ points?: unknown[] }>).map(
+			(measure) => measure.points?.length ?? 0
+		);
+	},
 	/** Insert a valid, completed box at origin/unit scale (regression for cleanup heuristics). */
 	addPresetVolume() {
 		const volume = new BoxVolume();

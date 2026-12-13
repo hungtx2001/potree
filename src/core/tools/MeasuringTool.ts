@@ -193,6 +193,7 @@ export class MeasuringTool extends EventDispatcher {
 			removeLastMarker: measure.maxMarkers > 3,
 			callback: null
 		};
+		let ended = false;
 
 		const insertionCallback = (e: MouseEvent) => {
 			if (e.button === 0) {
@@ -211,11 +212,21 @@ export class MeasuringTool extends EventDispatcher {
 		};
 
 		cancel.callback = () => {
+			if (ended) return;
+			ended = true;
 			if (cancel.removeLastMarker) {
 				measure.removeMarker(measure.points.length - 1);
 			}
 			domElement.removeEventListener('mouseup', insertionCallback, false);
 			this.viewer.removeEventListener('cancel_insertions', cancel.callback);
+
+			const maxMarkers = Number.isFinite(measure.maxMarkers) ? measure.maxMarkers : Infinity;
+			const required = maxMarkers === 1 ? 1 : maxMarkers !== Infinity ? maxMarkers : (measure.closed ? 3 : 2);
+			measure.dispatchEvent({
+				type: 'insertion_ended',
+				measure,
+				complete: measure.points.length >= required,
+			});
 		};
 
 		if (measure.maxMarkers > 1) {

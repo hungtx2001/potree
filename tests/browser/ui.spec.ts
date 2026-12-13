@@ -218,6 +218,88 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 
 	expect(await page.evaluate(() => window.__potreeUi!.hasPresetVolume())).toBe(true);
 
+	// Real canvas insertion lifecycle: the trailing "cursor" marker must be removed
+	// before a profile reports completion, otherwise a one-click profile survives.
+	const box = await canvasBox(page);
+	expect(box).not.toBeNull();
+	const clickAt = async (x: number, y: number, button: 'left' | 'right' = 'left') => {
+		await page.mouse.click(box!.x + x, box!.y + y, { button });
+	};
+	const startMeasurements = async (name: string) => {
+		const group = page.getByRole('button', { name: 'Measurements', exact: true });
+		if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
+		await page.getByRole('button', { name, exact: true }).click();
+	};
+
+	await startMeasurements('Height profile');
+	await expect(page.locator('.potree-profile-viewer')).toBeVisible();
+	await clickAt(box!.width * 0.42, box!.height * 0.55);
+	await clickAt(box!.width * 0.42, box!.height * 0.55, 'right');
+	await expect.poll(async () => (await sceneCounts()).profiles).toBe(baselineCounts.profiles);
+	await expect(page.locator('.potree-profile-viewer')).toHaveCount(0);
+
+	await startMeasurements('Height profile');
+	await clickAt(box!.width * 0.4, box!.height * 0.54);
+	await clickAt(box!.width * 0.5, box!.height * 0.56);
+	await clickAt(box!.width * 0.5, box!.height * 0.56, 'right');
+	await expect.poll(async () => (await sceneCounts()).profiles).toBe(baselineCounts.profiles + 1);
+	expect(await page.evaluate(() => window.__potreeUi!.profilePoints())).toEqual([2]);
+	// A finished profile is not touched by Escape or by starting another tool.
+	await page.keyboard.press('Escape');
+	await expect.poll(async () => (await sceneCounts()).profiles).toBe(baselineCounts.profiles + 1);
+	// Clear must also close the profile window bound to the removed profile.
+	const measurementsGroup = page.getByRole('button', { name: 'Measurements', exact: true });
+	if ((await measurementsGroup.getAttribute('aria-expanded')) !== 'true') await measurementsGroup.click();
+	await page.getByRole('button', { name: 'Remove all measurements', exact: true }).click();
+	await expect.poll(async () => (await sceneCounts()).profiles).toBe(baselineCounts.profiles);
+	await expect(page.locator('.potree-profile-viewer')).toHaveCount(0);
+	await startMeasurements('Distance measurement');
+	await expect.poll(async () => (await sceneCounts()).profiles).toBe(baselineCounts.profiles);
+	await page.keyboard.press('Escape');
+
+	await startMeasurements('Distance measurement');
+	await clickAt(box!.width * 0.4, box!.height * 0.5);
+	await clickAt(box!.width * 0.55, box!.height * 0.5);
+	await clickAt(box!.width * 0.55, box!.height * 0.5, 'right');
+	await expect.poll(async () => (await sceneCounts()).measurements).toBe(baselineCounts.measurements + 1);
+	expect(await page.evaluate(() => window.__potreeUi!.measurementPoints())).toEqual([2]);
+	await page.keyboard.press('Escape');
+	await expect.poll(async () => (await sceneCounts()).measurements).toBe(baselineCounts.measurements + 1);
+
+	// Point insertion: right-click cancels the placeholder, left-click keeps the point.
+	await startMeasurements('Point coordinates');
+	await clickAt(box!.width * 0.6, box!.height * 0.6, 'right');
+	await expect.poll(async () => (await sceneCounts()).measurements).toBe(baselineCounts.measurements + 1);
+	await startMeasurements('Point coordinates');
+	await clickAt(box!.width * 0.6, box!.height * 0.6);
+	await expect.poll(async () => (await sceneCounts()).measurements).toBe(baselineCounts.measurements + 2);
+	await page.keyboard.press('Escape');
+	await expect.poll(async () => (await sceneCounts()).measurements).toBe(baselineCounts.measurements + 2);
+
+	// A completed annotation survives Escape.
+	await page.getByRole('button', { name: 'Add annotation', exact: true }).click();
+	await clickAt(box!.width * 0.58, box!.height * 0.66);
+	await expect.poll(async () => (await sceneCounts()).annotations).toBe(baselineCounts.annotations + 1);
+	await page.keyboard.press('Escape');
+	await expect.poll(async () => (await sceneCounts()).annotations).toBe(baselineCounts.annotations + 1);
+
+	// Switching tools mid-insertion cleans only the abandoned insertion.
+	await startMeasurements('Height profile');
+	await clickAt(box!.width * 0.42, box!.height * 0.5);
+	await page.getByRole('button', { name: 'Display', exact: true }).click();
+	// Only the abandoned profile is removed; the earlier completed profile was cleared explicitly.
+	await expect.poll(async () => (await sceneCounts()).profiles).toBe(baselineCounts.profiles);
+	await expect(page.locator('.potree-profile-viewer')).toHaveCount(0);
+
+	await startMeasurements('Distance measurement');
+	await clickAt(box!.width * 0.45, box!.height * 0.48);
+	await page.getByRole('button', { name: 'Display', exact: true }).click();
+	await page.getByRole('button', { name: 'Measurements', exact: true }).click();
+	await page.getByRole('button', { name: 'Area measurement', exact: true }).click();
+	await page.keyboard.press('Escape');
+	// Completed distance and point measurements are preserved.
+	await expect.poll(async () => (await sceneCounts()).measurements).toBe(baselineCounts.measurements + 2);
+
 	const pageConsoleErrors = await page.evaluate(() => window.__potreeUi!.consoleErrors);
 	expect(pageConsoleErrors, pageConsoleErrors.join('\n')).toEqual([]);
 	expect(pageErrors, pageErrors.join('\n')).toEqual([]);

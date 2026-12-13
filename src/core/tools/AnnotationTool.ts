@@ -19,6 +19,12 @@ export class AnnotationTool extends EventDispatcher {
 		this.sg = new THREE.SphereGeometry(0.1);
 		this.sm = new THREE.MeshNormalMaterial();
 		this.s = new THREE.Mesh(this.sg, this.sm);
+
+		this.addEventListener('start_inserting_annotation', () => {
+			this.viewer.dispatchEvent({
+				type: 'cancel_insertions'
+			});
+		});
 	}
 
 	startInsertion(args: AnnotationArgs = {}): Annotation {
@@ -39,6 +45,13 @@ export class AnnotationTool extends EventDispatcher {
 			cancel: null,
 			finish: null,
 		};
+		let ended = false;
+		// three's Mesh does not declare EventDispatcher, but InputHandler dispatches
+		// onto this marker object at runtime.
+		const marker = this.s as unknown as THREE.Mesh & {
+			addEventListener(type: string, listener: (event: unknown) => void): void;
+			removeEventListener(type: string, listener: (event: unknown) => void): void;
+		};
 
 		const insertionCallback = (e: MouseEvent) => {
 			if (e.button === 0) {
@@ -49,15 +62,26 @@ export class AnnotationTool extends EventDispatcher {
 		};
 
 		callbacks.cancel = () => {
+			if (ended) return;
+			ended = true;
 			annotations.remove(annotation);
 			domElement.removeEventListener('mouseup', insertionCallback, true);
+			this.viewer.removeEventListener('cancel_insertions', callbacks.cancel);
+			// The viewer may already be destroyed during cleanup.
+			this.viewer?.scene?.scene?.remove?.(this.s);
+			marker.removeEventListener('drag', drag);
+			marker.removeEventListener('drop', drop);
 		};
 
 		callbacks.finish = () => {
+			if (ended) return;
+			ended = true;
 			domElement.removeEventListener('mouseup', insertionCallback, true);
+			this.viewer.removeEventListener('cancel_insertions', callbacks.cancel);
 		};
 
 		domElement.addEventListener('mouseup', insertionCallback, true);
+		this.viewer.addEventListener('cancel_insertions', callbacks.cancel);
 
 		const drag = (e: any) => {
 			const I = Utils.getMousePointCloudIntersection(
@@ -80,12 +104,12 @@ export class AnnotationTool extends EventDispatcher {
 
 		const drop = () => {
 			this.viewer.scene.scene.remove(this.s);
-			(this.s as any).removeEventListener('drag', drag);
-			(this.s as any).removeEventListener('drop', drop);
+			marker.removeEventListener('drag', drag);
+			marker.removeEventListener('drop', drop);
 		};
 
-		(this.s as any).addEventListener('drag', drag);
-		(this.s as any).addEventListener('drop', drop);
+		marker.addEventListener('drag', drag);
+		marker.addEventListener('drop', drop);
 
 		this.viewer.scene.scene.add(this.s);
 		this.viewer.inputHandler.startDragging(this.s);

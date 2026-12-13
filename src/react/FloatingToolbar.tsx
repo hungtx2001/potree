@@ -45,22 +45,23 @@ type PendingInsertionType = 'measure' | 'point' | 'profile' | 'annotation' | 'vo
 interface PendingInsertion {
 	type: PendingInsertionType;
 	object: any;
+	scene: any;
 	detach: () => void;
 }
 
 interface CompletionSource {
 	target: any;
-	event: 'drop' | 'mouseup' | 'marker_dropped' | 'marker_removed';
+	event: 'drop' | 'mouseup' | 'insertion_ended';
 	capture?: boolean;
-	isComplete?: () => boolean;
+	isComplete?: (event?: Event) => boolean;
+	onEnd?: (complete: boolean) => void;
 }
 
 const pendingInsertions = new WeakMap<any, PendingInsertion>();
 
 /**
  * Mark the object created by the current insertion. The pending flag clears only on
- * that object's own completion (volume drop or canvas mouseup), never on unrelated
- * scene objects or any window mouseup.
+ * that object's own end event, never on unrelated scene objects or any window mouseup.
  */
 function trackPendingInsertion(
 	viewer: any,
@@ -69,25 +70,26 @@ function trackPendingInsertion(
 	source: CompletionSource
 ): void {
 	if (!viewer || !object || !source?.target?.addEventListener) return;
+	pendingInsertions.get(viewer)?.detach();
 	let detach = () => {};
-	const finish = () => {
-		// A multi-marker insertion is still pending until it has enough markers.
-		if (source.isComplete && !source.isComplete()) return;
+	const finish = (event?: Event) => {
+		const complete = source.isComplete ? source.isComplete(event) : true;
 		detach();
 		const pending = pendingInsertions.get(viewer);
 		if (pending?.object === object) pendingInsertions.delete(viewer);
+		source.onEnd?.(complete);
 	};
 	const options = source.capture ?? false;
 	source.target.addEventListener(source.event, finish, options);
 	detach = () => source.target.removeEventListener(source.event, finish, options);
-	pendingInsertions.set(viewer, { type, object, detach });
+	pendingInsertions.set(viewer, { type, object, scene: viewer.scene, detach });
 }
 
 function isMeasureIncomplete(measure: any): boolean {
 	const points = measure?.points?.length ?? 0;
 	if (points === 0) return true;
-	// A point measurement is complete at its single marker.
-	const required = measure?.maxMarkers === 1 ? 1 : measure?.closed ? 3 : 2;
+	const maxMarkers = Number.isFinite(measure?.maxMarkers) ? measure.maxMarkers : Infinity;
+	const required = maxMarkers === 1 ? 1 : maxMarkers !== Infinity ? maxMarkers : (measure?.closed ? 3 : 2);
 	return points < required;
 }
 
@@ -96,13 +98,12 @@ function isMeasureIncomplete(measure: any): boolean {
  * preserved; only the object owned by the active insertion is removed.
  */
 export function cleanupInsertions(viewer: any): void {
-	const scene = viewer?.scene;
-	if (!scene) return;
-
 	// Only the object created by the active insertion may be removed. Pre-existing
 	// short measurements/profiles in the scene are never touched by Escape.
 	const pending = pendingInsertions.get(viewer);
 	if (!pending) return;
+	const scene = pending.scene ?? viewer?.scene;
+	if (!scene) return;
 	pending.detach();
 	if (pending.type === 'point') {
 		// Point insertion owns a marker from the start but is only final on click.
@@ -145,6 +146,7 @@ const MEASUREMENT_OPTIONS: Record<string, { args: Record<string, unknown>; name:
 export function startTool(viewer: any, type: string): void {
 	if (!viewer) return;
 	const store = getStore(viewer);
+	cancelInsertions(viewer);
 
 	switch (type) {
 		case 'volume': {
@@ -153,17 +155,24 @@ export function startTool(viewer: any, type: string): void {
 			break;
 		}
 		case 'profile': {
+			const scene = viewer.scene;
 			const profile = viewer.profileTool?.startInsertion?.({ name: 'Height Profile' });
 			store?.setState({ profileOpen: true, profileTarget: profile ?? null });
 			trackPendingInsertion(viewer, 'profile', profile, {
 				target: profile,
-				event: 'marker_dropped',
+				event: 'insertion_ended',
 				isComplete: () => (profile?.points?.length ?? 0) >= 2,
+				onEnd: (complete) => {
+					if (complete) return;
+					scene?.removeProfile?.(profile);
+					store?.setState({ profileOpen: false, profileTarget: null });
+				},
 			});
 			break;
 		}
 		case 'clear':
 			viewer.scene?.removeAllMeasurements?.();
+			store?.setState({ profileOpen: false, profileTarget: null });
 			break;
 		case 'clip-volume': {
 			const volume = viewer.volumeTool?.startInsertion?.({ clip: true, name: 'Clip Volume' });
@@ -201,18 +210,26 @@ export function startTool(viewer: any, type: string): void {
 			const measurement = MEASUREMENT_OPTIONS[type];
 			const tool = viewer.measuringTool;
 			if (!measurement || !tool) return;
+			const scene = viewer.scene;
 			const measure = tool.startInsertion({ ...measurement.args, name: measurement.name });
 			if (type === 'point') {
 				trackPendingInsertion(viewer, 'point', measure, {
 					target: viewer.renderer?.domElement,
 					event: 'mouseup',
 					capture: true,
+					isComplete: (event) => (event as MouseEvent | undefined)?.button === 0,
+					onEnd: (complete) => {
+						if (!complete) scene?.removeMeasurement?.(measure);
+					},
 				});
 			} else {
 				trackPendingInsertion(viewer, 'measure', measure, {
 					target: measure,
-					event: 'marker_dropped',
+					event: 'insertion_ended',
 					isComplete: () => !isMeasureIncomplete(measure),
+					onEnd: (complete) => {
+						if (!complete) scene?.removeMeasurement?.(measure);
+					},
 				});
 			}
 		}
@@ -434,6 +451,11 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 			for (const event of VIEWER_EVENTS) viewer.removeEventListener?.(event, bump);
 			document.removeEventListener('fullscreenchange', onFullscreenChange);
 		};
+	}, [viewer]);
+
+	useEffect(() => {
+		if (!viewer) return;
+		return () => cancelInsertions(viewer);
 	}, [viewer]);
 
 	useEffect(() => {

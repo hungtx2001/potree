@@ -102,19 +102,26 @@ export class VolumeTool extends EventDispatcher {
 			}
 		};
 
+		// InputHandler dispatches drop to the dragged object, not to its input
+		// listeners, so the drop must be observed on the volume itself.
+		const interactiveVolume = volume as unknown as THREE.Object3D & {
+			addEventListener(type: string, listener: (event: unknown) => void): void;
+			removeEventListener(type: string, listener: (event: unknown) => void): void;
+		};
+
 		const drop = () => {
-			(volume as any).removeEventListener('drag', drag);
+			interactiveVolume.removeEventListener('drag', drag);
 			cancel.callback();
 		};
 
 		cancel.callback = () => {
 			this.viewer.removeEventListener('cancel_insertions', cancel.callback);
-			this.viewer.inputHandler.removeEventListener('drop', drop);
+			interactiveVolume.removeEventListener('drop', drop);
 		};
 
 		this.viewer.addEventListener('cancel_insertions', cancel.callback);
-		this.viewer.inputHandler.addEventListener('drop', drop);
-		(volume as any).addEventListener('drag', drag);
+		interactiveVolume.addEventListener('drop', drop);
+		interactiveVolume.addEventListener('drag', drag);
 
 		this.viewer.inputHandler.startDragging(volume);
 		return volume;
