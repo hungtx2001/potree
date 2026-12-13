@@ -144,6 +144,34 @@ async function main() {
 	state.metrics.renderCalls = viewer?.renderer?.info?.render?.calls ?? null;
 	state.metrics.sceneMemory = viewer?.renderer?.info?.memory ?? null;
 
+	state.stage = 'features';
+	try {
+		const material = pointcloud.material;
+		const box = pointcloud.getBoundingBoxWorld ? pointcloud.getBoundingBoxWorld() : pointcloud.boundingBox;
+		const centerX = (box.min.x + box.max.x) / 2;
+		const centerY = (box.min.y + box.max.y) / 2;
+		const half = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 4 || 1;
+		material.setCropPolygon([
+			{ x: centerX - half, y: centerY - half },
+			{ x: centerX + half, y: centerY - half },
+			{ x: centerX + half, y: centerY + half },
+			{ x: centerX - half, y: centerY + half },
+		]);
+		material.setClipSelected([0, 1]);
+		material.setClipHighlight([0, 1]);
+		await wait(500);
+		state.metrics.features = {
+			cropVertexCount: material.cropVertexCount,
+			clipSelected: Array.from(material.clipSelected),
+			clipHighlight: Array.from(material.clipHighlight),
+		};
+		material.setCropPolygon(null);
+		material.setClipSelected(null);
+		material.setClipHighlight(null);
+	} catch (error) {
+		state.errors.push(`features: ${error?.stack || error?.message || error}`);
+	}
+
 	state.stage = 'cycles';
 	state.metrics.cycleHeaps = [];
 	for (let index = 0; index < cycles; index += 1) {
