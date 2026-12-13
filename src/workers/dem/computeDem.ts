@@ -39,11 +39,12 @@ export function computeDem(input: DemDecodeInput): DemResult {
 		const y = position[3 * i + 1];
 		const z = position[3 * i + 2];
 
-		const dx = boxSize.x === 0 ? 0 : x / boxSize.x;
-		const dy = boxSize.y === 0 ? 0 : y / boxSize.y;
+		const dx = boxSize.x === 0 ? 0 : (x - boundingBox.min[0]) / boxSize.x;
+		const dy = boxSize.y === 0 ? 0 : (y - boundingBox.min[1]) / boxSize.y;
 
 		const ix = Math.trunc(Math.min(width * dx, width - 1));
 		const iy = Math.trunc(Math.min(height * dy, height - 1));
+		if (ix < 0 || iy < 0) continue; // Points outside the box are not rasterized.
 		dem[ix + width * iy] = z;
 	}
 

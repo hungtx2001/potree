@@ -113,9 +113,16 @@ export class MeasurementEngine {
 		b: THREE.Vector3 | MeasurementPoint,
 		c: THREE.Vector3 | MeasurementPoint
 	): AngleResult {
-		const vBA = new THREE.Vector3(a.x - b.x, a.y - b.y, a.z - b.z).normalize();
-		const vBC = new THREE.Vector3(c.x - b.x, c.y - b.y, c.z - b.z).normalize();
+		const vBA = new THREE.Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+		const vBC = new THREE.Vector3(c.x - b.x, c.y - b.y, c.z - b.z);
 
+		// The angle is undefined when a ray has zero length; match Measure.getAngleBetweenLines().
+		if (vBA.lengthSq() === 0 || vBC.lengthSq() === 0) {
+			return { degrees: 0, radians: 0 };
+		}
+
+		vBA.normalize();
+		vBC.normalize();
 		const dot = Math.max(-1, Math.min(1, vBA.dot(vBC)));
 		const radians = Math.acos(dot);
 		const degrees = (radians * 180) / Math.PI;

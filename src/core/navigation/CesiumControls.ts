@@ -238,6 +238,8 @@ export function verticalFovDegrees(frustum: CesiumFrustumLike | null | undefined
 	if (frustum.fovy !== undefined) {
 		vFov = frustum.fovy;
 	} else if (frustum.fov !== undefined) {
+		// Cesium's PerspectiveFrustum.fov is horizontal when width >= height, otherwise
+		// vertical. Only derive a vertical FOV in the landscape case.
 		const aspect = frustum.aspectRatio || 1;
 		vFov = aspect >= 1
 			? 2 * Math.atan(Math.tan(frustum.fov * 0.5) / aspect)
@@ -262,8 +264,11 @@ export function headingPitchBetween(
 	if (dLon > 180) dLon -= 360;
 	else if (dLon < -180) dLon += 360;
 
-	const east = dLon * Math.cos(latRad);
-	const north = to[1] - from[1];
+	// Local equirectangular approximation, converted to metres so it is the same
+	// unit as `vertical`. Without this conversion pitch is atan2(metres, degrees).
+	const metresPerDegree = (Math.PI / 180) * 6378137;
+	const east = dLon * Math.cos(latRad) * metresPerDegree;
+	const north = (to[1] - from[1]) * metresPerDegree;
 	const vertical = to[2] - from[2];
 	const horizontal = Math.sqrt(east * east + north * north);
 

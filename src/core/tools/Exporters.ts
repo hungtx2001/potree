@@ -88,6 +88,9 @@ const WGS84_BOUNDS = {
 	lat: 90,
 };
 
+const INT32_MIN = -2147483648;
+const INT32_MAX = 2147483647;
+
 /** RFC 4180 field escaping. */
 export function escapeCSVField(value: string, delimiter: string): string {
 	const needsQuotes = value.includes(delimiter) || value.includes('"') || value.includes('\n') || value.includes('\r');
@@ -472,7 +475,8 @@ export class Exporters {
 				lines.push('10', f(p.x));
 				lines.push('20', f(p.y));
 				lines.push('30', f(p.z));
-				lines.push('70', '32');
+				// 32 marks a 3D polyline vertex; a 2D polyline uses ordinary vertices.
+				lines.push('70', mode === '3d' ? '32' : '0');
 			}
 			lines.push('0', 'SEQEND');
 		}
@@ -592,9 +596,10 @@ export class Exporters {
 		view.setUint32(107, numPoints, true);
 		const pointsByReturn = new Uint32Array(5);
 		for (const p of points) {
-			const ret = (p.returnNumber ?? 1) & 0x07;
+			// LAS 1.2 only has five legacy "points by return" counters. Returns 6-7 are
+			// valid but cannot be represented; they are not folded into return 1.
+			const ret = p.returnNumber ?? 1;
 			if (ret >= 1 && ret <= 5) pointsByReturn[ret - 1]++;
-			else pointsByReturn[0]++;
 		}
 		for (let i = 0; i < 5; i++) {
 			view.setUint32(111 + i * 4, pointsByReturn[i], true);
@@ -626,6 +631,17 @@ export class Exporters {
 			const ux = Math.round((p.x - offsetX) / scaleX);
 			const uy = Math.round((p.y - offsetY) / scaleY);
 			const uz = Math.round((p.z - offsetZ) / scaleZ);
+
+			if (
+				ux < INT32_MIN || ux > INT32_MAX ||
+				uy < INT32_MIN || uy > INT32_MAX ||
+				uz < INT32_MIN || uz > INT32_MAX
+			) {
+				throw new Error(
+					'Exporters.toLAS: quantised coordinate exceeds the LAS int32 range; ' +
+						'use a larger scale or an offset close to the point coordinates'
+				);
+			}
 
 			view.setInt32(offsetBytes + 0, ux, true);
 			view.setInt32(offsetBytes + 4, uy, true);

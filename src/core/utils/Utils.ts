@@ -717,8 +717,12 @@ export class Utils {
 
 	static getNorthVec(p1: THREE.Vector3, distance: number, projection?: string): THREE.Vector3 {
 		if (projection) {
-			proj4.defs('pointcloud', projection);
-			const transform = (proj4 as any)('pointcloud', 'WGS84');
+			if (!projection.includes('EPSG')) {
+				proj4.defs('pointcloud', projection);
+			}
+			const transform = projection.includes('EPSG')
+				? proj4(projection, 'WGS84')
+				: proj4('pointcloud', 'WGS84');
 			const llP1 = transform.forward(p1.toArray());
 			let llP2 = transform.forward([p1.x, p1.y + distance]);
 			const polarRadius = Math.sqrt((llP2[0] - llP1[0]) ** 2 + (llP2[1] - llP1[1]) ** 2);

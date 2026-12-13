@@ -202,6 +202,10 @@ describe('Exporters.toDXF', () => {
 		);
 		const polyline = entities.find((entity) => entity.type === 'POLYLINE')!;
 		expect(first(polyline, 70)).toBe('1');
+		// 2D polylines must not set the 3D-polyline vertex flag (32).
+		for (const vertex of entities.filter((entity) => entity.type === 'VERTEX')) {
+			expect(first(vertex, 70)).toBe('0');
+		}
 	});
 
 	it('sanitises layer names to the DXF character set and length limit', () => {

@@ -180,4 +180,48 @@ describe('Exporters.toLAS', () => {
 		expect(() => Exporters.toLAS([{ x: Infinity, y: 0, z: 0 }])).toThrow(/non-finite/);
 		expect(() => Exporters.toLAS(samplePoints, { scale: 0 })).toThrow(/positive/);
 	});
+
+	it('round-trips large absolute coordinates using the local minimum as offset', () => {
+		const points: ExportablePoint[] = [
+			{ x: 500000, y: 5000000, z: 100 },
+			{ x: 500123.456, y: 5000004.321, z: 110.5 },
+		];
+		const { header, points: decoded } = parseLAS(Exporters.toLAS(points));
+
+		expect(header.offset).toEqual([500000, 5000000, 100]);
+		expect(header.scale).toEqual([0.001, 0.001, 0.001]);
+		for (let i = 0; i < points.length; i++) {
+			expect(decoded[i].x).toBeCloseTo(points[i].x, 3);
+			expect(decoded[i].y).toBeCloseTo(points[i].y, 3);
+			expect(decoded[i].z).toBeCloseTo(points[i].z, 3);
+		}
+	});
+
+	it('refuses quantization that overflows int32 instead of writing corrupt coordinates', () => {
+		expect(() =>
+			Exporters.toLAS([{ x: 500000, y: 5000000, z: 100 }], {
+				scale: 0.001,
+				offset: { x: 0, y: 0, z: 0 },
+			})
+		).toThrow(/int32/);
+
+		// A scale of 0.01 keeps the same coordinate representable.
+		const { points } = parseLAS(
+			Exporters.toLAS([{ x: 500000, y: 5000000, z: 100 }], {
+				scale: 0.01,
+				offset: { x: 0, y: 0, z: 0 },
+			})
+		);
+		expect(points[0].y).toBeCloseTo(5000000, 2);
+	});
+
+	it('does not count returns 6-7 as first returns in the legacy header', () => {
+		const { header } = parseLAS(
+			Exporters.toLAS([
+				{ x: 0, y: 0, z: 0, returnNumber: 1 },
+				{ x: 0, y: 0, z: 0, returnNumber: 6 },
+			])
+		);
+		expect(header.pointsByReturn).toEqual([1, 0, 0, 0, 0]);
+	});
 });
