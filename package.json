@@ -88,6 +88,7 @@
     "package:validate": "publint && attw --pack . --profile node16 --exclude-entrypoints potree2/css",
     "benchmark": "node benchmarks/run.mjs",
     "benchmark:pc": "node benchmarks/run.mjs --require-gpu",
+    "acceptance:pc": "powershell -ExecutionPolicy Bypass -File benchmarks/pc-acceptance.ps1",
     "preview": "vite preview",
     "prepack": "npm run build"
   },

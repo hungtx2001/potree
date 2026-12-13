@@ -272,8 +272,10 @@ const PotreeViewer = dynamic(() => import('potree2/react').then((m) => m.PotreeV
 - **Bundle size.** The `core` entry exports the full engine; use a tree-shaking bundler and
   import only the entry you need. Local benchmark numbers are recorded in the release report,
   not in this README.
-- **Performance parity with the legacy branch has not been benchmarked** on identical hardware
-  and datasets in this repository. Do not assume identical frame times.
+- **Performance parity is measured, not guaranteed.** Software-renderer (SwiftShader) runs on the
+  same dataset are in [docs/acceptance/legacy-benchmark.md](docs/acceptance/legacy-benchmark.md):
+  the legacy branch loads faster but renders slower and retains more memory across load/remove
+  cycles. GPU frame times remain `PENDING_PC_VERIFICATION`; do not assume identical numbers.
 - WebGL context loss, driver limits and very large datasets depend on the browser/GPU; the
   viewer reports failures through `postMessage`/console rather than hiding them.
 
@@ -289,9 +291,14 @@ npm run package:validate # publint + are-the-types-wrong
 node scripts/verify-package.mjs  # npm pack + external consumer projects
 npm run benchmark        # load/frame/heap artifact on the current machine
 npm run benchmark:pc -- --label rtx2060  # hardware-only, fails on SwiftShader
+npm run acceptance:pc    # Windows/GPU: env checks, build, browser suite, hardware benchmark
 ```
 
 Architecture and ownership: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/LIFECYCLE.md](docs/LIFECYCLE.md). Benchmark details: [benchmarks/README.md](benchmarks/README.md).
+Acceptance evidence: [architecture review](docs/acceptance/architecture-review.md),
+[feature parity matrix](docs/acceptance/feature-parity-matrix.md),
+[GIS correctness](docs/acceptance/gis-correctness.md),
+[legacy benchmark](docs/acceptance/legacy-benchmark.md).
 
 Package layout: `dist/{potree,core,react,cesium}.{js,cjs}` plus chunk/worker assets, `dist/*.d.ts`
 and `dist/*.d.cts`, `dist/potree.css`, and `resources/`.
