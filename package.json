@@ -86,6 +86,8 @@
     "test:browser": "npm run build && playwright test -c tests/browser/playwright.config.ts",
     "lint": "oxlint src",
     "package:validate": "publint && attw --pack . --profile node16 --exclude-entrypoints potree2/css",
+    "benchmark": "node benchmarks/run.mjs",
+    "benchmark:pc": "node benchmarks/run.mjs --require-gpu",
     "preview": "vite preview",
     "prepack": "npm run build"
   },

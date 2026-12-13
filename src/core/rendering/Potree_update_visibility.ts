@@ -25,6 +25,9 @@ let _cachedPointcloudCount = 0;
 let _cachedResult: any = null;
 export let visibilityDirty: boolean = true;
 
+// Reused child list: updateVisibility runs per frame while the camera moves.
+const _childrenScratch: any[] = [];
+
 export function markVisibilityDirty(): void {
 	visibilityDirty = true;
 }
@@ -345,7 +348,7 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 			}
 		}
 
-		const children = node.getChildren();
+		const children = node.getChildren(_childrenScratch);
 		for (let i = 0; i < children.length; i++) {
 			const child = children[i];
 			let weight = 0;

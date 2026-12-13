@@ -1,0 +1,60 @@
+# Potree2 benchmark
+
+Reproducible loading, frame-timing and heap measurements for the packaged viewer.
+
+The same harness runs on the VPS (Chromium headless + SwiftShader) and on a
+Windows PC with a physical GPU. GPU numbers from SwiftShader are not
+representative and are reported as `PENDING_PC_VERIFICATION`.
+
+## Commands
+
+```bash
+# VPS / CI: software renderer, CPU + JS heap only
+npm run benchmark
+
+# PC: requires hardware acceleration; exits 2 if the browser falls back to SwiftShader
+npm run benchmark:pc -- --label rtx2060 --cycles 5
+
+# Compare against an earlier JSON artifact
+npm run benchmark -- --label after --compare benchmarks/results/<before>.json
+```
+
+Artifacts are written to `benchmarks/results/<version>-<label>-<timestamp>.json`
+and `.html`. The JSON contains the renderer string, WebGL2 status, load timings,
+frame-time percentiles, heap samples before/after load and after destroy, and
+per-cycle heap samples.
+
+## Options
+
+| Flag | Meaning |
+| --- | --- |
+| `--label <name>` | Artifact label, default `local` |
+| `--cycles <n>` | Load/dispose cycles, default 3 |
+| `--compare <json>` | Add a comparison table against an earlier artifact |
+| `--require-gpu` | Fail with exit 2 unless `WEBGL_debug_renderer_info` reports a hardware renderer |
+| `--port <n>` | Vite port, default 4175 |
+| `--timeout <ms>` | Page timeout, default 600000 |
+
+## PC prerequisites
+
+- Windows 10/11, Intel Core i5-12400F, NVIDIA RTX 2060 (or comparable).
+- Current Chrome/Chromium installed for Playwright (`npx playwright install chromium`).
+- Hardware acceleration enabled in the browser.
+- Repo at the commit to benchmark, with dependencies installed (`npm ci`) and `dist/` built (`npm run build`) or the benchmark triggers Vite against `dist`.
+
+Run the same command for each revision and compare the JSON files. Do not
+compare a SwiftShader run with a hardware run.
+
+## What is measured
+
+- `viewerInitMs`: `new Viewer(container)`.
+- `loadMs`: `loadPointCloud(dataset)` promise.
+- `firstVisibleMs`: until the point cloud reports loaded visible points.
+- Frame times over 5 s after settling: average FPS, 1% low FPS, median/p95/max.
+- JS heap (`performance.memory`) before load, after load, after each cycle and after destroy.
+- WebGL renderer/vendor via `WEBGL_debug_renderer_info`.
+- Canvas count after `viewer.destroy()`.
+
+GPU memory and draw-call counts are reported as `n/a` when the runtime does not
+expose them. The viewer draws points through raw GL, so three.js
+`renderer.info` is not a reliable draw-call source.

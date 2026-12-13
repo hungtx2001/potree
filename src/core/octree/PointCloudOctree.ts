@@ -50,14 +50,15 @@ export class PointCloudOctreeNode extends PointCloudTreeNode {
 		return this.geometryNode.boundingBox;
 	}
 
-	public getChildren(): any[] {
-		const children: any[] = [];
+	/** Fill an optional caller-owned array to avoid per-frame allocation in visibility traversal. */
+	public getChildren(target: any[] = []): any[] {
+		target.length = 0;
 		for (let i = 0; i < 8; i++) {
 			if (this.children[i]) {
-				children.push(this.children[i]);
+				target.push(this.children[i]);
 			}
 		}
-		return children;
+		return target;
 	}
 
 	public getPointsInBox(boxNode: THREE.Object3D): THREE.Vector3[] | null {

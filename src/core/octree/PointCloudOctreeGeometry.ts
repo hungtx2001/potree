@@ -99,14 +99,15 @@ export class PointCloudOctreeGeometryNode extends PointCloudTreeNode {
 		return this.boundingBox;
 	}
 
-	public getChildren(): PointCloudOctreeGeometryNode[] {
-		const children: PointCloudOctreeGeometryNode[] = [];
+	/** Fill an optional caller-owned array to avoid per-frame allocation in visibility traversal. */
+	public getChildren(target: PointCloudOctreeGeometryNode[] = []): PointCloudOctreeGeometryNode[] {
+		target.length = 0;
 		for (let i = 0; i < 8; i++) {
 			if (this.children[i]) {
-				children.push(this.children[i]);
+				target.push(this.children[i]);
 			}
 		}
-		return children;
+		return target;
 	}
 
 	public getURL(): string {

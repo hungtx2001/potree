@@ -497,7 +497,18 @@ async function runBrowserScenario() {
 	if (SKIP_BROWSER || !selected('vite') || !results.some((r) => r.name === 'vite: production build' && r.ok)) return;
 	const dir = join(work, 'vite-vanilla');
 	const { chromium } = await import('playwright');
-	const server = spawn('npx', ['vite', 'preview', '--port', '5199', '--strictPort'], { cwd: dir, stdio: 'ignore' });
+	// A stale preview server would make this scenario silently test an old build.
+	try {
+		const stale = await fetch('http://127.0.0.1:5199/');
+		if (stale.ok) throw new Error('port 5199 is already in use; stop the previous preview server');
+	} catch (error) {
+		if (error instanceof Error && error.message.includes('already in use')) throw error;
+	}
+	const server = spawn('npx', ['vite', 'preview', '--port', '5199', '--strictPort'], {
+		cwd: dir,
+		stdio: 'ignore',
+		detached: true,
+	});
 	const started = Date.now();
 	let browser;
 	try {
@@ -533,7 +544,11 @@ async function runBrowserScenario() {
 		record('vite browser: packed consumers load Potree2/1/LAZ/COPC/EPT-bin/laz/zst', false, String(error.stack || error), Date.now() - started);
 	} finally {
 		await browser?.close();
-		server.kill('SIGTERM');
+		try {
+			process.kill(-server.pid, 'SIGTERM');
+		} catch {
+			server.kill('SIGTERM');
+		}
 	}
 }
 await runBrowserScenario();

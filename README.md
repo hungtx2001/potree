@@ -287,7 +287,11 @@ npm run build            # ESM + CJS + .d.ts/.d.cts + scoped CSS
 npm run test:browser     # Playwright + real datasets (WebGL2 via SwiftShader)
 npm run package:validate # publint + are-the-types-wrong
 node scripts/verify-package.mjs  # npm pack + external consumer projects
+npm run benchmark        # load/frame/heap artifact on the current machine
+npm run benchmark:pc -- --label rtx2060  # hardware-only, fails on SwiftShader
 ```
+
+Architecture and ownership: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/LIFECYCLE.md](docs/LIFECYCLE.md). Benchmark details: [benchmarks/README.md](benchmarks/README.md).
 
 Package layout: `dist/{potree,core,react,cesium}.{js,cjs}` plus chunk/worker assets, `dist/*.d.ts`
 and `dist/*.d.cts`, `dist/potree.css`, and `resources/`.

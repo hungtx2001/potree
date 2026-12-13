@@ -1344,6 +1344,11 @@ export class Viewer extends EventDispatcher {
 		if (this._isDestroyed) return;
 		this._isDestroyed = true;
 
+		// Tools still hold canvas listeners and a drag on the scene about to be
+		// released; end them before teardown.
+		this.dispatchEvent({ type: 'cancel_insertions' });
+		if (this.inputHandler) this.inputHandler.drag = null;
+
 		if (this.renderer?.setAnimationLoop) {
 			this.renderer.setAnimationLoop(null);
 		}

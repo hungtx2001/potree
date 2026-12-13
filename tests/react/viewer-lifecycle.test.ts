@@ -49,6 +49,19 @@ describe('Viewer container scoping', () => {
 });
 
 describe('Viewer.destroy', () => {
+	it('cancels active insertions and clears drag before teardown', () => {
+		const container = createContainer();
+		const viewer = new Viewer(container, { useDefaultRenderLoop: false, noDragAndDrop: true });
+		const cancel = vi.fn();
+		viewer.addEventListener('cancel_insertions', cancel);
+		viewer.inputHandler.drag = { object: { name: 'pending' } };
+
+		viewer.destroy();
+
+		expect(cancel).toHaveBeenCalledTimes(1);
+		expect(viewer.inputHandler.drag).toBeNull();
+	});
+
 	it('is idempotent and stops the render loop', () => {
 		const container = createContainer();
 		const viewer = new Viewer(container, { useDefaultRenderLoop: false, noDragAndDrop: true });

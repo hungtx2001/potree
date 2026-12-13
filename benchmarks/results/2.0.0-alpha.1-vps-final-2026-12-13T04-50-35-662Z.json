@@ -1,0 +1,94 @@
+{
+  "label": "vps-final",
+  "version": "2.0.0-alpha.1",
+  "dataset": "/pointclouds/lion_takanawa/cloud.js",
+  "startedAt": "2026-12-13T04:50:35.662Z",
+  "passed": true,
+  "errors": [],
+  "metrics": {
+    "viewerInitMs": 73.2999999821186,
+    "renderer": {
+      "webgl2": true,
+      "vendor": "Google Inc. (Google)",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "hardwareAccelerated": false,
+      "contextLost": false
+    },
+    "heapBeforeLoad": {
+      "usedHeapBytes": 14352344,
+      "totalHeapBytes": 23851952,
+      "heapLimitBytes": 4395630592
+    },
+    "loadMs": 890.3000000119209,
+    "firstVisibleMs": 893.5999999940395,
+    "initialPoints": 3751,
+    "frames": {
+      "frames": 58,
+      "avgFps": 11.723803363547008,
+      "p1LowFps": 6.993006993006993,
+      "avgFrameMs": 85.2965517239324,
+      "p95FrameMs": 143,
+      "medianFrameMs": 84.30000001192093,
+      "maxFrameMs": 176
+    },
+    "heapAfterLoad": {
+      "usedHeapBytes": 26200281,
+      "totalHeapBytes": 36083441,
+      "heapLimitBytes": 4395630592
+    },
+    "visiblePoints": 272768,
+    "allocatedBytes": null,
+    "buffers": 167,
+    "renderCalls": 0,
+    "sceneMemory": {
+      "geometries": 1,
+      "textures": 1
+    },
+    "cycleHeaps": [
+      {
+        "index": 0,
+        "loadMs": 598.8000000119209,
+        "firstVisibleMs": 90.7999999821186,
+        "heap": {
+          "usedHeapBytes": 20153021,
+          "totalHeapBytes": 30194513,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 1,
+        "loadMs": 594.8000000119209,
+        "firstVisibleMs": 82.2999999821186,
+        "heap": {
+          "usedHeapBytes": 20264680,
+          "totalHeapBytes": 30203744,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 2,
+        "loadMs": 596.9000000059605,
+        "firstVisibleMs": 81.90000000596046,
+        "heap": {
+          "usedHeapBytes": 20461676,
+          "totalHeapBytes": 30310880,
+          "heapLimitBytes": 4395630592
+        }
+      }
+    ],
+    "finalVisiblePoints": 88451,
+    "canvasAfterDestroy": 0,
+    "heapAfterDestroy": {
+      "usedHeapBytes": 17156847,
+      "totalHeapBytes": 27452867,
+      "heapLimitBytes": 4395630592
+    }
+  },
+  "environment": {
+    "platform": "linux",
+    "arch": "arm64",
+    "node": "v24.22.3",
+    "browserVersion": "160.0.8195.19",
+    "requireGpu": false
+  }
+}
