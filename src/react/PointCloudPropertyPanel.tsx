@@ -2,10 +2,23 @@ import React, { useState, useEffect } from 'react';
 import type { PointCloudOctree } from '../core/octree/PointCloudOctree.js';
 import { PointSizeType, PointShape } from '../core/types.js';
 import { Gradients } from '../core/materials/Gradients.js';
+import { HQSplatRenderer } from '../core/rendering/HQSplatRenderer.js';
+import { pointCloudHasNormals } from '../core/loader/PointAttributes.js';
+
+type HQRendererCapabilities = {
+	supportsPointShape?: (shape: number) => boolean;
+	supportsOpacity?: (opacity: number) => boolean;
+};
 
 export interface PointCloudPropertyPanelProps {
 	pointcloud: PointCloudOctree | null;
-	viewer?: { dispatchEvent?: (event: { type: string; attribute: string }) => void } | null;
+	viewer?: {
+		dispatchEvent?: (event: { type: string; attribute: string }) => void;
+		useHQ?: boolean;
+		hqRenderer?: HQRendererCapabilities | null;
+		addEventListener?: (type: string, listener: () => void) => void;
+		removeEventListener?: (type: string, listener: () => void) => void;
+	} | null;
 	className?: string;
 	style?: React.CSSProperties;
 }
@@ -43,6 +56,16 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 	const [activeAttribute, setActiveAttribute] = useState<string>(material?.activeAttributeName || 'rgba');
 	const [opacity, setOpacityState] = useState<number>(material?.opacity ?? 1.0);
 	const [gradientName, setGradientName] = useState<string>('SPECTRAL');
+	const [hqActive, setHqActive] = useState<boolean>(Boolean(viewer?.useHQ));
+
+	// Quality is viewer state, not React state: subscribe so HQ capability changes
+	// are reflected without remounting the panel.
+	useEffect(() => {
+		const sync = () => setHqActive(Boolean(viewer?.useHQ));
+		sync();
+		viewer?.addEventListener?.('quality_changed', sync);
+		return () => viewer?.removeEventListener?.('quality_changed', sync);
+	}, [viewer]);
 
 	// Sync local state when pointcloud changes
 	useEffect(() => {
@@ -78,19 +101,35 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 		material.pointSizeType = type;
 	};
 
+	const hqSupportsShape = (value: number): boolean => {
+		if (!hqActive) return true;
+		return viewer?.hqRenderer?.supportsPointShape?.(value) ?? HQSplatRenderer.isPointShapeSupported(value);
+	};
+
+	const hqSupportsOpacity = (value: number): boolean => {
+		if (!hqActive) return true;
+		return viewer?.hqRenderer?.supportsOpacity?.(value) ?? HQSplatRenderer.isOpacitySupported(value);
+	};
+
+	// In HQ the renderer forces circles/full opacity; show the effective value
+	// instead of a control state the renderer does not honour.
+	const effectiveShape = hqSupportsShape(shape) ? shape : PointShape.CIRCLE;
+	const effectiveOpacity = hqSupportsOpacity(opacity) ? opacity : 1;
+
 	const handleShapeChange = (val: number) => {
+		if (!hqSupportsShape(val)) return;
 		setShapeState(val);
 		material.shape = val;
 	};
 
 	const supportsMode = (id: string): boolean => {
 		if (id === 'elevation') return true;
+		if (id === 'normal') return pointCloudHasNormals(pointcloud);
 		const aliases: Record<string, string[]> = {
 			rgba: ['rgba', 'rgb', 'COLOR_PACKED'],
 			intensity: ['intensity', 'INTENSITY'],
 			classification: ['classification', 'CLASSIFICATION'],
 			return_number: ['return number', 'RETURN_NUMBER', 'number of returns', 'NUMBER_OF_RETURNS'],
-			normal: ['normal', 'NORMAL', 'NORMAL_FLOATS', 'NormalX'],
 			'gps-time': ['gps-time', 'GPS_TIME'],
 		};
 		return (aliases[id] ?? [id]).some((name) => pointcloud?.getAttribute?.(name));
@@ -104,6 +143,7 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 	};
 
 	const handleOpacityChange = (val: number) => {
+		if (!hqSupportsOpacity(val)) return;
 		setOpacityState(val);
 		material.opacity = val;
 	};
@@ -222,29 +262,47 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 				</span>
 				<div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
 					{[
-						{ id: PointShape.SQUARE, label: 'Vuông' },
-						{ id: PointShape.CIRCLE, label: 'Tròn' },
-						{ id: PointShape.PARABOLOID, label: 'Mịn (HQ)' },
-					].map(opt => (
-						<button
-							key={opt.id}
-							type="button"
-							onClick={() => handleShapeChange(opt.id)}
-							style={{
-								padding: '6px 4px',
-								borderRadius: '6px',
-								fontSize: '11px',
-								background: shape === opt.id ? 'rgba(59, 130, 246, 0.28)' : 'rgba(255,255,255,0.05)',
-								color: shape === opt.id ? '#93c5fd' : '#cbd5e1',
-								border: shape === opt.id ? '1px solid #3b82f6' : '1px solid rgba(255,255,255,0.1)',
-								cursor: 'pointer',
-								fontWeight: shape === opt.id ? 600 : 400,
-							}}
-						>
-							{opt.label}
-						</button>
-					))}
+						{ id: PointShape.SQUARE, label: 'Vuông', name: 'Square' },
+						{ id: PointShape.CIRCLE, label: 'Tròn', name: 'Circle' },
+						{ id: PointShape.PARABOLOID, label: 'Mịn (HQ)', name: 'Paraboloid' },
+					].map(opt => {
+						const supported = hqSupportsShape(opt.id);
+						const selected = effectiveShape === opt.id;
+						return (
+							<button
+								key={opt.id}
+								type="button"
+								onClick={() => handleShapeChange(opt.id)}
+								disabled={!supported}
+								aria-label={`Point shape ${opt.name}`}
+								aria-pressed={selected}
+								aria-describedby={supported ? undefined : 'potree-hq-shape-support'}
+								title={supported ? undefined : 'HQ splat rendering only supports circular kernels.'}
+								style={{
+									padding: '6px 4px',
+									borderRadius: '6px',
+									fontSize: '11px',
+									background: selected ? 'rgba(59, 130, 246, 0.28)' : 'rgba(255,255,255,0.05)',
+									color: selected ? '#93c5fd' : '#cbd5e1',
+									border: selected ? '1px solid #3b82f6' : '1px solid rgba(255,255,255,0.1)',
+									cursor: supported ? 'pointer' : 'not-allowed',
+									opacity: supported ? 1 : 0.42,
+									fontWeight: selected ? 600 : 400,
+								}}
+							>
+								{opt.label}
+							</button>
+						);
+					})}
 				</div>
+				{hqActive && (
+					<div
+						id="potree-hq-shape-support"
+						style={{ marginTop: '6px', fontSize: '10px', color: 'rgba(251, 191, 36, 0.9)' }}
+					>
+						HQ chỉ hỗ trợ hạt tròn (CIRCLE); các hình dạng khác bị tắt.
+					</div>
+				)}
 			</div>
 
 			{/* Color Mode / Active Attribute */}
@@ -308,17 +366,28 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 			<div>
 				<div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
 					<span style={{ color: 'rgba(255,255,255,0.7)' }}>Độ mờ đục (Opacity):</span>
-					<span style={{ fontWeight: 600, color: '#60a5fa' }}>{Math.round(opacity * 100)}%</span>
+					<span style={{ fontWeight: 600, color: '#60a5fa' }}>{Math.round(effectiveOpacity * 100)}%</span>
 				</div>
 				<input
 					type="range"
 					min={0.1}
 					max={1.0}
 					step={0.05}
-					value={opacity}
+					value={effectiveOpacity}
+					disabled={hqActive || !hqSupportsOpacity(opacity)}
+					aria-label="Point opacity"
+					aria-describedby={hqActive ? 'potree-hq-opacity-support' : undefined}
 					onChange={e => handleOpacityChange(Number(e.target.value))}
-					style={{ width: '100%', accentColor: '#3b82f6', cursor: 'pointer' }}
+					style={{ width: '100%', accentColor: '#3b82f6', cursor: hqActive ? 'not-allowed' : 'pointer', opacity: hqActive ? 0.5 : 1 }}
 				/>
+				{hqActive && (
+					<div
+						id="potree-hq-opacity-support"
+						style={{ marginTop: '4px', fontSize: '10px', color: 'rgba(251, 191, 36, 0.9)' }}
+					>
+						HQ luôn hiển thị độ mờ 100%; thanh trượt bị tắt.
+					</div>
+				)}
 			</div>
 		</div>
 	);

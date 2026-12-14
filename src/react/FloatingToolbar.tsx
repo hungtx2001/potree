@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { FloatingToolbarProps, ToolbarAction, ToolbarGroup, ToolbarItem } from './types.js';
 import { CameraMode, ClipMethod, ClipTask } from '../core/types.js';
+import { pointCloudHasNormals } from '../core/loader/PointAttributes.js';
 import {
 	IconAngle,
 	IconArea,
@@ -42,12 +43,14 @@ import {
 	IconProfile,
 	IconRgb,
 	IconReturns,
+	IconRotateCW,
 	IconRuler,
 	IconScissors,
 	IconSettings,
 	IconSliders,
 	IconSun,
 	IconTag,
+	IconTool,
 	IconTrash,
 	IconVolume,
 	IconViewBack,
@@ -58,6 +61,7 @@ import {
 	IconViewTop,
 } from './icons.js';
 import { usePotreeStore } from './usePotree.js';
+import { SphereVolume } from '../core/tools/Volume.js';
 
 const VIEWER_EVENTS = [
 	'camera_changed',
@@ -70,6 +74,7 @@ const VIEWER_EVENTS = [
 	'pointcloud_removed',
 	'controls_changed',
 	'attribute_changed',
+	'transform_changed',
 ];
 
 function getStore(viewer: any): any {
@@ -189,7 +194,7 @@ const ATTRIBUTE_SOURCES: Record<string, string[]> = {
 	classification: ['CLASSIFICATION', 'classification'],
 	intensity: ['INTENSITY', 'intensity'],
 	return_number: ['RETURN_NUMBER', 'NUMBER_OF_RETURNS', 'return number', 'return_number'],
-	normal: ['NORMAL', 'NORMAL_FLOATS', 'NORMAL_SPHEREMAPPED', 'NORMAL_OCT16'],
+	normal: ['normal', 'NORMAL', 'NORMAL_FLOATS', 'NORMAL_SPHEREMAPPED', 'NORMAL_OCT16'],
 	'gps-time': ['GPS_TIME', 'gps-time'],
 };
 
@@ -198,17 +203,7 @@ export function supportsDisplayAttribute(viewer: any, attribute: string): boolea
 	const clouds = viewer?.scene?.pointclouds ?? [];
 	if (clouds.length === 0) return true;
 	if (attribute === 'normal') {
-		return clouds.every((cloud: any) =>
-			Boolean(
-				cloud?.getAttribute?.('NORMAL') ||
-				cloud?.getAttribute?.('NORMAL_FLOATS') ||
-				cloud?.getAttribute?.('NORMAL_SPHEREMAPPED') ||
-				cloud?.getAttribute?.('NORMAL_OCT16') ||
-				(cloud?.getAttribute?.('NormalX') &&
-					cloud?.getAttribute?.('NormalY') &&
-					cloud?.getAttribute?.('NormalZ'))
-			)
-		);
+		return clouds.every((cloud: unknown) => pointCloudHasNormals(cloud));
 	}
 	const sources = ATTRIBUTE_SOURCES[attribute] ?? [];
 	return clouds.every((cloud: any) => sources.some((name) => cloud?.getAttribute?.(name)));
@@ -234,6 +229,21 @@ export function startTool(viewer: any, type: string): void {
 		case 'volume': {
 			const volume = viewer.volumeTool?.startInsertion?.({ name: 'Box Volume' });
 			trackPendingInsertion(viewer, 'volume', volume, { target: volume, event: 'drop' });
+			break;
+		}
+		case 'sphere-volume': {
+			const volume = viewer.volumeTool?.startInsertion?.({ type: SphereVolume, name: 'Sphere Volume' });
+			trackPendingInsertion(viewer, 'volume', volume, { target: volume, event: 'drop' });
+			break;
+		}
+		case 'transform-translate':
+		case 'transform-rotate':
+		case 'transform-scale': {
+			const tool = viewer.transformationTool;
+			if (!tool) break;
+			const mode = type.replace('transform-', '');
+			if (tool.enabled && tool.mode === mode) tool.deactivate();
+			else tool.activate(mode);
 			break;
 		}
 		case 'profile': {
@@ -425,9 +435,18 @@ function buildDefaultGroups(viewer: any): ToolbarGroup[] {
 		{ id: 'angle', title: 'Angle measurement', icon: <IconAngle size={20} />, onClick: (v) => startTool(v, 'angle') },
 		{ id: 'azimuth', title: 'Azimuth measurement', icon: <IconAzimuth size={20} />, onClick: (v) => startTool(v, 'azimuth') },
 		{ id: 'volume', title: 'Volume measurement', icon: <IconVolume size={20} />, onClick: (v) => startTool(v, 'volume') },
+		{ id: 'sphere-volume', title: 'Sphere volume', icon: <IconCircle size={20} />, onClick: (v) => startTool(v, 'sphere-volume') },
 		{ id: 'profile', title: 'Height profile', icon: <IconProfile size={20} />, onClick: (v) => startTool(v, 'profile') },
 		{ id: 'measurements-sep-1', separator: true },
 		{ id: 'clear', title: 'Remove all measurements', icon: <IconTrash size={20} />, danger: true, onClick: (v) => startTool(v, 'clear') },
+	];
+
+	const transformTool = viewer?.transformationTool;
+	const transformActive = Boolean(transformTool?.enabled);
+	const transform: ToolbarItem[] = [
+		{ id: 'transform-translate', title: 'Translate selection', icon: <IconTool size={20} />, active: transformActive && transformTool.mode === 'translate', onClick: (v) => startTool(v, 'transform-translate') },
+		{ id: 'transform-rotate', title: 'Rotate selection', icon: <IconRotateCW size={20} />, active: transformActive && transformTool.mode === 'rotate', onClick: (v) => startTool(v, 'transform-rotate') },
+		{ id: 'transform-scale', title: 'Scale selection', icon: <IconMaximize size={20} />, active: transformActive && transformTool.mode === 'scale', onClick: (v) => startTool(v, 'transform-scale') },
 	];
 
 	const clipping: ToolbarItem[] = [
@@ -486,6 +505,7 @@ function buildDefaultGroups(viewer: any): ToolbarGroup[] {
 		{ id: 'navigation', title: 'Navigation', icon: <IconCompass size={20} />, items: navigation },
 		{ id: 'display', title: 'Display', icon: <IconEye size={20} />, items: display },
 		{ id: 'measurements', title: 'Measurements', icon: <IconRuler size={20} />, items: measurements },
+		{ id: 'transform', title: 'Transform', icon: <IconTool size={20} />, items: transform },
 		{ id: 'clipping', title: 'Clipping', icon: <IconScissors size={20} />, items: clipping },
 		{
 			id: 'annotation',

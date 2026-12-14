@@ -3,6 +3,12 @@ import { Profile } from './Profile.js';
 import { Utils } from '../utils/Utils.js';
 import { EventDispatcher } from '../EventDispatcher.js';
 
+interface ActiveProfileInsertion {
+	profile: Profile;
+	cancel: () => void;
+	ended: boolean;
+}
+
 export class ProfileTool extends EventDispatcher {
 	viewer: any;
 	renderer: any;
@@ -10,6 +16,12 @@ export class ProfileTool extends EventDispatcher {
 	light: THREE.PointLight;
 	onRemove: (e: any) => void;
 	onAdd: (e: any) => void;
+	activeInsertion: ActiveProfileInsertion | null = null;
+	private _destroyed: boolean = false;
+	private _boundUpdate: (e?: any) => void;
+	private _boundRender: (e?: any) => void;
+	private _boundSceneChange: (e?: any) => void;
+	private _onCancelInsertions: () => void;
 
 	constructor(viewer: any) {
 		super();
@@ -30,8 +42,16 @@ export class ProfileTool extends EventDispatcher {
 
 		this.viewer.inputHandler?.registerInteractiveScene(this.scene);
 
-		this.onRemove = (e: any) => this.scene.remove(e.profile);
-		this.onAdd = (e: any) => this.scene.add(e.profile);
+		this.onRemove = (e: any) => {
+			this.scene.remove(e.profile);
+			// A removed completed profile has no owner left to release its buffers or
+			// marker listeners; dispose is idempotent with the incomplete-profile path.
+			e.profile?.dispose?.();
+		};
+		this.onAdd = (e: any) => {
+			e.profile?.rebuild?.();
+			this.scene.add(e.profile);
+		};
 
 		if (viewer.scene?.profiles) {
 			for (const profile of viewer.scene.profiles) {
@@ -39,9 +59,20 @@ export class ProfileTool extends EventDispatcher {
 			}
 		}
 
-		viewer.addEventListener('update', this.update.bind(this));
-		viewer.addEventListener('render.pass.perspective_overlay', this.render.bind(this));
-		viewer.addEventListener('scene_changed', this.onSceneChange.bind(this));
+		this._boundUpdate = () => this.update();
+		this._boundRender = () => this.render();
+		this._boundSceneChange = (e: any) => this.onSceneChange(e);
+
+		viewer.addEventListener('update', this._boundUpdate);
+		viewer.addEventListener('render.pass.perspective_overlay', this._boundRender);
+		viewer.addEventListener('scene_changed', this._boundSceneChange);
+
+		// `Viewer.destroy()` dispatches cancel_insertions before dropping the scene;
+		// tear the tool (and its completed profiles) down even with no insertion active.
+		this._onCancelInsertions = () => {
+			if (this.viewer?._isDestroyed) this.destroy();
+		};
+		viewer.addEventListener('cancel_insertions', this._onCancelInsertions);
 
 		viewer.scene?.addEventListener('profile_added', this.onAdd);
 		viewer.scene?.addEventListener('profile_removed', this.onRemove);
@@ -51,15 +82,61 @@ export class ProfileTool extends EventDispatcher {
 		if (e.oldScene) {
 			e.oldScene.removeEventListener('profile_added', this.onAdd);
 			e.oldScene.removeEventListener('profile_removed', this.onRemove);
-			for (const profile of e.oldScene.profiles ?? []) this.scene.remove(profile);
 		}
 
-		for (const profile of e.scene?.profiles ?? []) this.scene.add(profile);
+		// The overlay mirrors the active scene only; stale meshes from the previous
+		// scene must not survive the swap, and profiles already in the new scene never
+		// emitted profile_added for this tool. Detach only: the retired scene still
+		// owns its profiles, so disposing here would make A->B->A dereference cleared
+		// spheres. Disposal happens on explicit removal or Viewer teardown.
+		for (let i = this.scene.children.length - 1; i >= 0; i--) {
+			const child = this.scene.children[i];
+			if (child instanceof Profile) this.scene.remove(child);
+		}
+		for (const profile of e.scene?.profiles ?? []) {
+			profile.rebuild?.();
+			this.scene.add(profile);
+		}
 		e.scene?.addEventListener('profile_added', this.onAdd);
 		e.scene?.addEventListener('profile_removed', this.onRemove);
 	}
 
+	/** Cancel the active insertion, removing only an incomplete profile. */
+	cancel(): void {
+		this.activeInsertion?.cancel();
+	}
+
+	/** Detach every listener; safe to call more than once. */
+	destroy(): void {
+		if (this._destroyed) return;
+		this._destroyed = true;
+		this.cancel();
+
+		this.viewer?.removeEventListener?.('update', this._boundUpdate);
+		this.viewer?.removeEventListener?.('render.pass.perspective_overlay', this._boundRender);
+		this.viewer?.removeEventListener?.('scene_changed', this._boundSceneChange);
+		this.viewer?.removeEventListener?.('cancel_insertions', this._onCancelInsertions);
+		const scene = this.viewer?.scene;
+		scene?.removeEventListener?.('profile_added', this.onAdd);
+		scene?.removeEventListener?.('profile_removed', this.onRemove);
+		this.viewer?.inputHandler?.unregisterInteractiveScene?.(this.scene);
+
+		// Viewer teardown has no other owner for completed profiles' GPU resources.
+		for (let i = this.scene.children.length - 1; i >= 0; i--) {
+			const child = this.scene.children[i];
+			if (child instanceof Profile) {
+				this.scene.remove(child);
+				child.dispose();
+			}
+		}
+		this.scene.clear();
+		this.activeInsertion = null;
+	}
+
 	startInsertion(args: { name?: string } = {}): Profile {
+		if (this._destroyed) return null as unknown as Profile;
+		this.cancel();
+
 		const domElement = this.viewer.renderer.domElement;
 
 		const profile = new Profile();
@@ -72,10 +149,14 @@ export class ProfileTool extends EventDispatcher {
 
 		this.scene.add(profile);
 
+		const insertion: ActiveProfileInsertion = {
+			profile,
+			cancel: () => {},
+			ended: false,
+		};
 		const cancel: { callback: ((e?: any) => void) | null } = {
 			callback: null
 		};
-		let ended = false;
 
 		const insertionCallback = (e: MouseEvent) => {
 			if (e.button === 0) { // MOUSE.LEFT
@@ -102,8 +183,8 @@ export class ProfileTool extends EventDispatcher {
 		};
 
 		cancel.callback = () => {
-			if (ended) return;
-			ended = true;
+			if (insertion.ended) return;
+			insertion.ended = true;
 			if (this.viewer.inputHandler?.drag?.object && profile.spheres.includes(this.viewer.inputHandler.drag.object)) {
 				this.viewer.inputHandler.drag = null;
 			}
@@ -112,15 +193,31 @@ export class ProfileTool extends EventDispatcher {
 			// complete just because marker_dropped fired while the placeholder existed.
 			profile.removeMarker(profile.points.length - 1);
 			domElement.removeEventListener('mouseup', insertionCallback, false);
-			if (cancel.callback) {
-				this.viewer.removeEventListener('cancel_insertions', cancel.callback);
+			this.viewer.removeEventListener('cancel_insertions', cancel.callback);
+
+			const complete = profile.points.length >= 2;
+			if (!complete) {
+				// Single owner for abandoned-profile cleanup: direct API consumers get the
+				// same removal as the React toolbar, and only the in-progress profile is
+				// removed. Completed profiles stay registered.
+				this.scene.remove(profile);
+				this.viewer.scene?.removeProfile?.(profile);
+				profile.dispose?.();
 			}
+
+			if (this.activeInsertion === insertion) this.activeInsertion = null;
 			profile.dispatchEvent({
 				type: 'insertion_ended',
 				profile,
-				complete: profile.points.length >= 2,
+				complete,
 			});
+
+			// viewer.destroy() dispatches cancel_insertions before releasing the scene;
+			// drop our own viewer listeners while the viewer reference is still valid.
+			if (this.viewer?._isDestroyed) this.destroy();
 		};
+		insertion.cancel = cancel.callback;
+		this.activeInsertion = insertion;
 
 		this.viewer.addEventListener('cancel_insertions', cancel.callback);
 		domElement.addEventListener('mouseup', insertionCallback, false);
@@ -136,6 +233,7 @@ export class ProfileTool extends EventDispatcher {
 	}
 
 	update(): void {
+		if (this._destroyed) return;
 		const camera = this.viewer.scene.getActiveCamera();
 		const profiles = this.viewer.scene.profiles;
 		const renderAreaSize = this.viewer.renderer.getSize(new THREE.Vector2());
@@ -158,6 +256,7 @@ export class ProfileTool extends EventDispatcher {
 	}
 
 	render(): void {
+		if (this._destroyed || !this.viewer?.renderer) return;
 		this.viewer.renderer.render(this.scene, this.viewer.scene.getActiveCamera());
 	}
 }

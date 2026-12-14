@@ -13,6 +13,8 @@ export class Profile extends THREE.Object3D {
 	public sphereGeometry: THREE.SphereGeometry;
 	public color: THREE.Color = new THREE.Color(0xff0000);
 	public lineColor: THREE.Color = new THREE.Color(0xff0000);
+	private markerCleanups: Map<THREE.Mesh, () => void> = new Map();
+	private _disposed: boolean = false;
 
 	constructor() {
 		super();
@@ -139,10 +141,20 @@ export class Profile extends THREE.Object3D {
 		const mouseover = (e: any) => (e.object.material as any).emissive?.setHex(0x888888);
 		const mouseleave = (e: any) => (e.object.material as any).emissive?.setHex(0x000000);
 
-		(sphere as any).addEventListener('drag', drag);
-		(sphere as any).addEventListener('drop', drop);
-		(sphere as any).addEventListener('mouseover', mouseover);
-		(sphere as any).addEventListener('mouseleave', mouseleave);
+		const marker = sphere as unknown as {
+			addEventListener(type: string, listener: (event: never) => void): void;
+			removeEventListener(type: string, listener: (event: never) => void): void;
+		};
+		const markerListeners: Array<[string, (event: never) => void]> = [
+			['drag', drag as (event: never) => void],
+			['drop', drop as (event: never) => void],
+			['mouseover', mouseover as (event: never) => void],
+			['mouseleave', mouseleave as (event: never) => void],
+		];
+		for (const [type, listener] of markerListeners) marker.addEventListener(type, listener);
+		this.markerCleanups.set(sphere, () => {
+			for (const [type, listener] of markerListeners) marker.removeEventListener(type, listener);
+		});
 
 		this.dispatchEvent({
 			type: 'marker_added',
@@ -155,6 +167,8 @@ export class Profile extends THREE.Object3D {
 
 	removeMarker(index: number): void {
 		this.points.splice(index, 1);
+		this.markerCleanups.get(this.spheres[index])?.();
+		this.markerCleanups.delete(this.spheres[index]);
 		this.remove(this.spheres[index]);
 
 		const edgeIndex = (index === 0) ? 0 : (index - 1);
@@ -191,6 +205,10 @@ export class Profile extends THREE.Object3D {
 	}
 
 	setWidth(width: number): void {
+		// A missing/invalid serialized width used to poison every accepted-point test
+		// with NaN; keep the last valid width instead.
+		if (!Number.isFinite(width) || width <= 0) return;
+		if (this.width === width) return;
 		this.width = width;
 		this.dispatchEvent({
 			type: 'width_changed',
@@ -284,6 +302,55 @@ export class Profile extends THREE.Object3D {
 			I.distance = raycaster.ray.origin.distanceTo(I.point);
 		}
 		intersects.sort((a, b) => a.distance - b.distance);
+	}
+
+	/** Release the per-marker meshes; removed profiles must not keep GPU buffers alive. */
+	dispose(): void {
+		if (this._disposed) return;
+		this._disposed = true;
+		for (const cleanup of this.markerCleanups.values()) cleanup();
+		this.markerCleanups.clear();
+		for (const box of this.boxes) {
+			box.geometry?.dispose?.();
+			(box.material as THREE.Material)?.dispose?.();
+		}
+		for (const edge of this.edges) {
+			edge.geometry?.dispose?.();
+			(edge.material as THREE.Material)?.dispose?.();
+		}
+		for (const sphere of this.spheres) {
+			(sphere.material as THREE.Material)?.dispose?.();
+		}
+		this.sphereGeometry?.dispose?.();
+		this.boxes = [];
+		this.edges = [];
+		this.spheres = [];
+		this.clear();
+		this.dispatchEvent({ type: 'disposed', profile: this });
+	}
+
+	/**
+	 * Rebuild marker meshes from the retained points. A scene swap disposes the
+	 * retired scene's profiles; returning to that scene must not leave a profile
+	 * whose `points` and `spheres` arrays disagree.
+	 */
+	rebuild(): void {
+		if (!this._disposed) return;
+		this._disposed = false;
+		this.sphereGeometry = new THREE.SphereGeometry(0.4, 10, 10);
+		const points = this.points.slice();
+		this.points = [];
+		this.spheres = [];
+		this.edges = [];
+		this.boxes = [];
+		this.markerCleanups.clear();
+		this.clear();
+		for (const point of points) this.addMarker(point);
+		this.update();
+	}
+
+	get disposed(): boolean {
+		return this._disposed;
 	}
 
 	get modifiable(): boolean {

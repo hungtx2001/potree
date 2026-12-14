@@ -252,6 +252,11 @@ export class SphereVolume extends Volume {
 		}
 	}
 
+	/**
+	 * Sphere geometry radius is 1, so its world radius is `scale.x` on uniform
+	 * insertion (`4/3*pi*r^3`). Independently scaled axes form an ellipsoid and
+	 * this returns its volume `4/3*pi*a*b*c`, not `4/3*pi*r^3` of one radius.
+	 */
 	getVolume(): number {
 		return (4 / 3) * Math.PI * Math.abs(this.scale.x * this.scale.y * this.scale.z);
 	}

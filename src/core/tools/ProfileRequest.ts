@@ -65,6 +65,8 @@ export class ProfileRequest {
 	public profile: any;
 	public maxDepth: number;
 	public callback: any;
+	/** Width snapshot: a request must never mix points from two widths. */
+	public width: number;
 	public temporaryResult: ProfileData;
 	public pointsServed: number = 0;
 	public highestLevelServed: number = 0;
@@ -77,6 +79,9 @@ export class ProfileRequest {
 		this.profile = profile;
 		this.maxDepth = maxDepth || Number.MAX_VALUE;
 		this.callback = callback;
+		this.width = typeof this.profile?.width === 'number' && Number.isFinite(this.profile.width)
+			? this.profile.width
+			: 1;
 		this.temporaryResult = new ProfileData(this.profile);
 		this.pointsServed = 0;
 		this.highestLevelServed = 0;
@@ -220,7 +225,7 @@ export class ProfileRequest {
 			const distance = Math.abs(segment.cutPlane.distanceToPoint(pos));
 			const centerDistance = Math.abs(segment.halfPlane.distanceToPoint(pos));
 
-			if (distance < this.profile.width / 2 && centerDistance < segment.length / 2) {
+			if (distance < this.width / 2 && centerDistance < segment.length / 2) {
 				svp.subVectors(pos, segment.start);
 				const localMileage = segmentDir.dot(svp);
 
@@ -272,7 +277,7 @@ export class ProfileRequest {
 
 					const closest = new THREE.Line3(start, end).closestPointToPoint(bsWorld.center, true, new THREE.Vector3());
 					const distance = closest.distanceTo(bsWorld.center);
-					const intersects = distance < (bsWorld.radius + target.profile.width);
+					const intersects = distance < (bsWorld.radius + this.width);
 
 					if (!intersects) continue;
 				}

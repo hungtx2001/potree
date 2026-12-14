@@ -68,6 +68,7 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 	const [copied, setCopied] = useState<boolean>(false);
 	const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
 	const [displayUnit, setDisplayUnit] = useState<ResolvedDisplayUnit>(() => resolveDisplayUnit(viewer ?? null));
+	const [profileWidth, setProfileWidth] = useState<number | null>(null);
 
 	useEffect(() => {
 		if (!viewer) return;
@@ -206,6 +207,26 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 		};
 	}, [viewer, isOpen]);
 
+	// Track the bound profile width; the profile itself owns the value.
+	useEffect(() => {
+		const profile = boundProfile as
+			| { width?: number; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void }
+			| undefined;
+		setProfileWidth(typeof profile?.width === 'number' ? profile.width : null);
+		if (!profile?.addEventListener) return;
+		const sync = () => setProfileWidth(typeof profile.width === 'number' ? profile.width : null);
+		profile.addEventListener('width_changed', sync);
+		return () => profile.removeEventListener?.('width_changed', sync);
+	}, [boundProfile]);
+
+	const handleWidthChange = useCallback((displayValue: number) => {
+		const profile = boundProfile as { setWidth?: (width: number) => void } | undefined;
+		const stored = displayValue / (displayUnit.scale || 1);
+		if (!Number.isFinite(stored) || stored <= 0) return;
+		setProfileWidth(stored);
+		profile?.setWidth?.(stored);
+	}, [boundProfile, displayUnit.scale]);
+
 	// Bind the inserted/selected profile so the window controller requests samples.
 	useEffect(() => {
 		if (!viewer || !isOpen || !boundProfile) return;
@@ -241,6 +262,7 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 		const pw = (viewer as any).profileWindow;
 		pw.autoFit = true;
 		pw.autoFitEnabled = true;
+		if (typeof pw.fitToContents === 'function' && pw.fitToContents()) return;
 		const box = pw.projectedBox;
 		if (box && !box.isEmpty()) {
 			const width = pw.renderArea?.clientWidth || 300;
@@ -357,6 +379,43 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 					>
 						Đơn vị: {displayUnit.unit.code}
 					</span>
+					{profileWidth !== null && (
+						<label
+							style={{
+								display: 'flex',
+								alignItems: 'center',
+								gap: '6px',
+								fontSize: '11px',
+								background: 'rgba(255, 255, 255, 0.06)',
+								color: '#cbd5e1',
+								padding: '3px 10px',
+								borderRadius: '12px',
+								fontWeight: 500,
+								border: '1px solid rgba(255, 255, 255, 0.12)',
+							}}
+						>
+							<span>Rộng</span>
+							<input
+								type="number"
+								data-potree-profile-width=""
+								aria-label="Profile width"
+								value={Number.isFinite(profileWidth) ? profileWidth * displayUnit.scale : ''}
+								min={0}
+								step="any"
+								onChange={(event) => handleWidthChange(Number(event.target.value))}
+								style={{
+									width: '56px',
+									background: 'transparent',
+									border: 'none',
+									color: '#f8fafc',
+									fontSize: '11px',
+									textAlign: 'right',
+									outline: 'none',
+								}}
+							/>
+							<span style={{ color: 'rgba(255,255,255,0.5)' }}>{displayUnit.unit.code}</span>
+						</label>
+					)}
 				</div>
 
 				{/* Toolbar Actions */}

@@ -1,4 +1,6 @@
 import { PointSizeType } from '../core/types.js';
+import { BoxVolume, SphereVolume } from '../core/tools/Volume.js';
+import { ClipVolume } from '../core/tools/ClipVolume.js';
 
 function createPointcloudData(pointcloud: any): any {
 	const material = pointcloud.material;
@@ -55,16 +57,76 @@ function createProfileData(profile: any): any {
 	};
 }
 
+/**
+ * Stable volume type for project files. `constructor.name` is minified in the
+ * published bundle (e.g. `Pe`), which made SphereVolume load back as BoxVolume.
+ */
+function volumeType(volume: unknown): string {
+	if (volume instanceof SphereVolume) return 'SphereVolume';
+	if (volume instanceof BoxVolume) return 'BoxVolume';
+	if (volume instanceof ClipVolume) return 'ClipVolume';
+	return 'Volume';
+}
+
 function createVolumeData(volume: any): any {
 	return {
 		uuid: volume.uuid,
-		type: volume.constructor.name,
+		type: volumeType(volume),
 		name: volume.name,
 		position: volume.position.toArray(),
 		rotation: volume.rotation.toArray(),
 		scale: volume.scale.toArray(),
 		visible: volume.visible,
 		clip: volume.clip
+	};
+}
+
+interface Vec3Like {
+	toArray(): number[];
+}
+
+interface Matrix4Like {
+	elements: ArrayLike<number>;
+}
+
+interface PolygonClipVolumeLike {
+	uuid: string;
+	name: string;
+	initialized?: boolean;
+	visible?: boolean;
+	markers?: Array<{ position: Vec3Like }>;
+	viewMatrix?: Matrix4Like;
+	projMatrix?: Matrix4Like;
+	camera?: {
+		type?: string;
+		position: Vec3Like;
+		quaternion: Vec3Like;
+		rotation?: { order?: string };
+	};
+}
+
+/**
+ * Polygon clip volumes carry a frozen camera and NDC marker positions; the shader
+ * rebuilds `proj * view * world` from these exact matrices. Save the matrices
+ * verbatim so a round-trip cannot drift through `updateProjectionMatrix()`.
+ */
+function createPolygonClipVolumeData(volume: PolygonClipVolumeLike): unknown {
+	const camera = volume.camera;
+
+	return {
+		uuid: volume.uuid,
+		name: volume.name,
+		initialized: Boolean(volume.initialized),
+		visible: volume.visible !== false,
+		markers: (volume.markers || []).map((marker) => marker.position.toArray()),
+		viewMatrix: volume.viewMatrix ? Array.from(volume.viewMatrix.elements) : null,
+		projMatrix: volume.projMatrix ? Array.from(volume.projMatrix.elements) : null,
+		camera: camera ? {
+			type: camera.type || 'PerspectiveCamera',
+			position: camera.position.toArray(),
+			quaternion: camera.quaternion.toArray(),
+			rotationOrder: camera.rotation?.order || 'XYZ'
+		} : null
 	};
 }
 
@@ -188,7 +250,10 @@ function createSettingsData(viewer: any): any {
 		edlStrength: viewer.getEDLStrength?.(),
 		background: viewer.getBackground?.(),
 		minNodeSize: viewer.getMinNodeSize?.(),
-		showBoundingBoxes: viewer.getShowBoundingBox?.()
+		showBoundingBoxes: viewer.getShowBoundingBox?.(),
+		// Clip mode is project state: it decides which nodes/points survive.
+		clipTask: viewer.getClipTask?.(),
+		clipMethod: viewer.getClipMethod?.()
 	};
 }
 
@@ -216,6 +281,9 @@ export function saveProject(viewer: any): any {
 		pointclouds: scene.pointclouds.map(createPointcloudData),
 		measurements: scene.measurements.map(createMeasurementData),
 		volumes: scene.volumes.map(createVolumeData),
+		polygonClipVolumes: (scene.polygonClipVolumes || []).map(
+			(volume: PolygonClipVolumeLike) => createPolygonClipVolumeData(volume)
+		),
 		cameraAnimations: scene.cameraAnimations.map(createCameraAnimationData),
 		profiles: scene.profiles.map(createProfileData),
 		annotations: createAnnotationsData(viewer),

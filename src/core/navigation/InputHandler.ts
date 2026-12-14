@@ -1,10 +1,64 @@
 import * as THREE from 'three';
-import { KeyCodes } from '../types.js';
 import { Utils } from '../utils/Utils.js';
 import { EventDispatcher } from '../EventDispatcher.js';
 
 const TOUCH_LONG_PRESS_MS = 600;
 const TOUCH_SLOP_PX = 10;
+
+const TEXT_ENTRY_SELECTOR = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+interface DeleteGuardTarget {
+	tagName?: unknown;
+	isContentEditable?: unknown;
+	closest?: (selector: string) => unknown;
+}
+
+/** True when a Delete/Backspace key event originates in a text-entry surface. */
+export function isTextEntryTarget(target: unknown): boolean {
+	if (!target || typeof target !== 'object') return false;
+
+	const candidate = target as DeleteGuardTarget;
+	const tagName = typeof candidate.tagName === 'string' ? candidate.tagName.toLowerCase() : '';
+	if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
+		return true;
+	}
+	if (candidate.isContentEditable === true) {
+		return true;
+	}
+	if (typeof candidate.closest === 'function') {
+		try {
+			return Boolean(candidate.closest(TEXT_ENTRY_SELECTOR));
+		} catch {
+			return false;
+		}
+	}
+	return false;
+}
+
+/**
+ * Delete/Backspace guard shared by the viewer key handler: text entry wins, and
+ * a tool-owned drag (insertion or marker drag) keeps the key for itself.
+ */
+export function canDeleteSelection(
+	handler: { selection?: unknown[]; drag?: { object?: unknown } | null } | null | undefined,
+	eventTarget?: unknown,
+	activeElement?: unknown
+): boolean {
+	if (!handler || !Array.isArray(handler.selection) || handler.selection.length === 0) {
+		return false;
+	}
+	if (handler.drag?.object) {
+		return false;
+	}
+	if (isTextEntryTarget(eventTarget) || isTextEntryTarget(activeElement)) {
+		return false;
+	}
+	return true;
+}
+
+interface SelectableObject extends THREE.Object3D {
+	selected?: boolean;
+}
 
 interface TouchPressState {
 	clientX: number;
@@ -31,6 +85,7 @@ export class InputHandler extends EventDispatcher {
 	public mouse: THREE.Vector2 = new THREE.Vector2(0, 0);
 
 	public selection: any[] = [];
+	public selectableObjects: Set<SelectableObject> = new Set();
 	public hoveredElements: any[] = [];
 	public hoveredElement: any = null;
 	public pressedKeys: Record<number, boolean> = {};
@@ -41,6 +96,8 @@ export class InputHandler extends EventDispatcher {
 	public viewStart: any = null;
 
 	private touchMouse: boolean = false;
+	private selectableListeners: Map<SelectableObject, { select: () => void; deselect: () => void }> = new Map();
+	private selectionOutlines: Map<THREE.Object3D, THREE.BoxHelper> = new Map();
 	private touchPress: TouchPressState | null = null;
 	private touchPressTimer: ReturnType<typeof setTimeout> | null = null;
 	private touchCancelAttached: boolean = false;
@@ -71,6 +128,8 @@ export class InputHandler extends EventDispatcher {
 		this.domElement.addEventListener('touchend', this.onTouchEnd.bind(this));
 		this.domElement.addEventListener('touchmove', this.onTouchMove.bind(this));
 		this.onTouchCancelListener = (e: TouchEvent) => this.onTouchCancel(e);
+
+		this.viewer.addEventListener?.('update', () => this.updateSelectionOutlines());
 	}
 
 	/** Disabling the handler (including viewer destroy) drops any pending press. */
@@ -107,6 +166,7 @@ export class InputHandler extends EventDispatcher {
 		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchStart');
 		e.preventDefault();
+		this.domElement.focus?.({ preventScroll: true });
 
 		this.cancelTouchPress();
 		this.touchMouse = e.touches.length === 1;
@@ -275,14 +335,8 @@ export class InputHandler extends EventDispatcher {
 	public onKeyDown(e: KeyboardEvent): void {
 		if (this.logMessages) console.log(this.constructor.name + ': onKeyDown');
 
-		if (e.keyCode === KeyCodes.DELETE && this.selection.length > 0) {
-			this.dispatchEvent({
-				type: 'delete',
-				selection: this.selection,
-			});
-			this.deselectAll();
-		}
-
+		// Deletion is owned by the viewer key handler (Delete/Backspace guard);
+		// this handler only reports keyboard state for navigation/controls.
 		this.dispatchEvent({
 			type: 'keydown',
 			keyCode: e.keyCode,
@@ -337,6 +391,9 @@ export class InputHandler extends EventDispatcher {
 		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onMouseDown');
 		e.preventDefault();
+		// preventDefault() suppresses implicit focus; focus explicitly so the
+		// viewer-scoped Delete handler can tell which viewer owns the keyboard.
+		this.domElement.focus?.({ preventScroll: true });
 
 		let consumed = false;
 		const consume = () => { consumed = true; return true; };
@@ -389,6 +446,11 @@ export class InputHandler extends EventDispatcher {
 		e.preventDefault();
 
 		const noMovement = this.getNormalizedDrag().length() === 0;
+		// Only a stationary press selects. Object drags and tool insertions move
+		// beyond this threshold (insertion drags start at the tool button, so their
+		// start point differs from the placement click).
+		const dragDistance = this.drag ? this.drag.start.distanceTo(this.drag.end) : 0;
+		const stationary = noMovement || dragDistance <= 2;
 
 		let consumed = false;
 		const consume = () => { consumed = true; return true; };
@@ -456,12 +518,16 @@ export class InputHandler extends EventDispatcher {
 
 		if (!consumed) {
 			if (e.button === 0) { // THREE.MOUSE.LEFT
-				if (noMovement) {
-					let selectable = this.hoveredElements
-						.find(el => el.object._listeners && el.object._listeners['select']);
+				if (stationary) {
+					// Raycast hits are child marker spheres; select the nearest
+					// ancestor that registered a `select` listener.
+					let selObj = null;
+					for (const hovered of this.hoveredElements) {
+						selObj = this.findSelectableAncestor(hovered.object);
+						if (selObj) break;
+					}
 
-					if (selectable) {
-						const selObj = selectable.object;
+					if (selObj) {
 
 						if (this.isSelected(selObj)) {
 							this.selection
@@ -631,6 +697,100 @@ export class InputHandler extends EventDispatcher {
 		);
 	}
 
+	/**
+	 * Makes an Object3D pickable on the canvas and gives it a `selected` flag plus
+	 * a lightweight yellow outline. The object must be a child of an interactive
+	 * scene; non-Object3D annotations (HTML overlays) are not registrable.
+	 */
+	public registerSelectable(object: SelectableObject): void {
+		if (!object || this.selectableObjects.has(object)) return;
+
+		const select = () => {
+			object.selected = true;
+			this.updateSelectionOutline(object);
+		};
+		const deselect = () => {
+			object.selected = false;
+			this.removeSelectionOutline(object);
+		};
+
+		object.addEventListener('select', select);
+		object.addEventListener('deselect', deselect);
+		this.selectableListeners.set(object, { select, deselect });
+		this.selectableObjects.add(object);
+	}
+
+	public unregisterSelectable(object: SelectableObject): void {
+		if (!object) return;
+		const listeners = this.selectableListeners.get(object);
+		if (listeners) {
+			object.removeEventListener('select', listeners.select);
+			object.removeEventListener('deselect', listeners.deselect);
+			this.selectableListeners.delete(object);
+		}
+		this.selectableObjects.delete(object);
+		this.removeSelectionOutline(object);
+		object.selected = false;
+		if (this.isSelected(object)) {
+			this.deselect(object);
+		}
+	}
+
+	public updateSelectionOutline(object: THREE.Object3D): void {
+		if (!(object instanceof THREE.Object3D)) return;
+
+		// Some scene objects (screen-space polygon clips) own their selection
+		// visual and expose it as `outline`; a world BoxHelper would be wrong.
+		const customOutline = (object as THREE.Object3D & { outline?: unknown }).outline;
+		if (customOutline instanceof THREE.Object3D) return;
+
+		let helper = this.selectionOutlines.get(object);
+		if (!helper) {
+			helper = new THREE.BoxHelper(object, 0xffff00);
+			helper.name = 'selection_outline';
+			const material = helper.material as THREE.LineBasicMaterial;
+			material.depthTest = false;
+			material.transparent = true;
+			material.opacity = 0.9;
+			helper.renderOrder = 999;
+			this.selectionOutlines.set(object, helper);
+		}
+
+		const parent = object.parent;
+		if (parent && helper.parent !== parent) {
+			parent.add(helper);
+		}
+		helper.update();
+	}
+
+	public removeSelectionOutline(object: THREE.Object3D): void {
+		const helper = this.selectionOutlines.get(object);
+		if (!helper) return;
+		this.selectionOutlines.delete(object);
+		helper.removeFromParent?.();
+		helper.geometry?.dispose?.();
+		(helper.material as THREE.Material)?.dispose?.();
+	}
+
+	public updateSelectionOutlines(): void {
+		for (const object of this.selection) {
+			if (!(object instanceof THREE.Object3D)) continue;
+			if (!this.selectionOutlines.has(object) || object.parent) {
+				this.updateSelectionOutline(object);
+			}
+		}
+	}
+
+	/** Walks up from a raycast hit (e.g. a marker sphere) to its selectable owner. */
+	private findSelectableAncestor(object: any): any {
+		let node = object;
+		while (node) {
+			if (node._listeners && node._listeners['select']) return node;
+			node = node.parent;
+		}
+		return null;
+	}
+
 	public toggleSelection(object: any): void {
 		const oldSelection = this.selection.slice();
 		const index = this.selection.indexOf(object);
@@ -669,6 +829,9 @@ export class InputHandler extends EventDispatcher {
 	public deselectAll(): void {
 		for (const object of this.selection) {
 			object.dispatchEvent({ type: 'deselect' });
+			if (object instanceof THREE.Object3D) {
+				this.removeSelectionOutline(object);
+			}
 		}
 
 		const oldSelection = this.selection.slice();
@@ -749,6 +912,11 @@ export class InputHandler extends EventDispatcher {
 		this.cancelTouchPress();
 		this.deselectAll();
 		this.scene = scene;
+
+		// Outlines lived in a tool scene that belongs to the previous scene.
+		for (const object of this.selectionOutlines.keys()) {
+			this.removeSelectionOutline(object);
+		}
 	}
 
 	/**

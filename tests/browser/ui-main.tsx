@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BoxVolume, Scene, runtime } from '@hungtx2001/potree';
+import { BoxVolume, Measure, Scene, SphereVolume, Viewer as PotreeViewerInstance, loadPointCloud, runtime } from '@hungtx2001/potree';
 import { PotreeViewer } from '@hungtx2001/potree/react';
 import '@hungtx2001/potree/css';
 
@@ -144,6 +144,8 @@ const api = {
 	loaded: false,
 	consoleErrors: [] as string[],
 	viewer: null as ViewerLike | null,
+	secondViewer: null as ViewerLike | null,
+	altScene: null as Scene | null,
 	capture(name: string) {
 		api.viewer?.render?.();
 		const frame = captureFrame(api.viewer);
@@ -344,10 +346,61 @@ const api = {
 			(measure) => measure.points?.length ?? 0
 		);
 	},
+	/** Second live Viewer in the same page, for cross-viewer keyboard scoping tests. */
+	createSecondViewer() {
+		if (api.secondViewer) return true;
+		const host = document.createElement('div');
+		host.id = 'second-viewer';
+		host.className = 'potree_container';
+		host.style.cssText = 'position:fixed;left:0;top:0;width:320px;height:240px;z-index:10000;background:#111;';
+		document.body.appendChild(host);
+		try {
+			// The harness API narrows viewers to the probes it exposes.
+			api.secondViewer = new PotreeViewerInstance(host) as unknown as ViewerLike;
+		} catch (error) {
+			console.error('[ui-main] second viewer failed', error);
+			return false;
+		}
+		return true;
+	},
+	addVolumeTo(target: 'main' | 'second', name: string) {
+		const viewer = target === 'second' ? api.secondViewer : api.viewer;
+		const volume = new BoxVolume();
+		volume.name = name;
+		viewer?.scene?.addVolume?.(volume);
+		return viewer?.scene?.volumes?.length ?? 0;
+	},
 	/** Insert a valid, completed box at origin/unit scale (regression for cleanup heuristics). */
 	addPresetVolume() {
 		const volume = new BoxVolume();
 		volume.name = 'Preset volume';
+		api.viewer?.scene?.addVolume?.(volume);
+		return api.viewer?.scene?.volumes?.length ?? 0;
+	},
+	addPresetMeasurement() {
+		const measure = new Measure();
+		measure.name = 'Preset measure';
+		const scene = api.viewer?.scene as unknown as Scene | undefined;
+		scene?.addMeasurement(measure);
+		return scene?.measurements.length ?? 0;
+	},
+	/** Second populated Scene, for A -> B -> A overlay swaps. */
+	createAltScene() {
+		const scene = new Scene();
+		const volume = new BoxVolume();
+		volume.name = 'B volume';
+		scene.addVolume(volume);
+		const measure = new Measure();
+		measure.name = 'B measure';
+		scene.addMeasurement(measure);
+		api.altScene = scene;
+		return true;
+	},
+	/** Sphere volume at a non-unit scale, for scale-anchoring tests. */
+	addPresetSphere(scale: number) {
+		const volume = new SphereVolume();
+		volume.name = 'Preset sphere';
+		volume.scale.setScalar(scale);
 		api.viewer?.scene?.addVolume?.(volume);
 		return api.viewer?.scene?.volumes?.length ?? 0;
 	},
@@ -450,6 +503,73 @@ const api = {
 	captureController() {
 		api.capturedController = api.viewer?.profileWindowController ?? null;
 		return Boolean(api.capturedController);
+	},
+	/** Replace the page's cloud, fit it, and wait until it contributes pixels. */
+	async loadCloud(url: string, name: string) {
+		const viewer = api.viewer as any;
+		if (!viewer) return null;
+		viewer.scene?.removeAllPointClouds?.();
+		const { pointcloud } = await loadPointCloud(url, name);
+		viewer.scene?.addPointCloud?.(pointcloud);
+		viewer.fitToScreen?.();
+		const deadline = performance.now() + 30_000;
+		let pixels = 0;
+		while (performance.now() < deadline) {
+			api.capture('load-cloud-probe');
+			pixels = api.diff('point-pixels-empty', 'load-cloud-probe');
+			if (pixels > 200) break;
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+		const attributes = (pointcloud as any).pcoGeometry?.pointAttributes?.attributes?.map(
+			(attribute: { name: string }) => attribute.name
+		) ?? [];
+		return { pixels, attributes, name: (pointcloud as any).name };
+	},
+	/** Place the active measurement's markers at exact world coordinates for math checks. */
+	setMeasurementPoints(points: [number, number, number][]) {
+		const scene = api.viewer?.scene as any;
+		const measure = scene?.measurements?.[scene.measurements.length - 1];
+		if (!measure) return null;
+		while (measure.points.length > 0) measure.removeMarker(measure.points.length - 1);
+		for (const point of points) measure.addMarker(point);
+		(api.viewer as any)?.measuringTool?.update?.();
+		return { points: measure.points.length };
+	},
+	/** Computed values and rendered label text of the active measurement. */
+	measurementSnapshot() {
+		const scene = api.viewer?.scene as any;
+		const measure = scene?.measurements?.[scene.measurements.length - 1];
+		if (!measure) return null;
+		(api.viewer as any)?.measuringTool?.update?.();
+		const degrees = (radians: number) => (radians * 180) / Math.PI;
+		return {
+			points: measure.points.map((point: { position: { toArray(): number[] } }) => point.position.toArray()),
+			distance: measure.getTotalDistance(),
+			area: measure.getArea(),
+			angles: measure.points.map((_: unknown, index: number) => degrees(measure.getAngle(index))),
+			edgeLabels: measure.edgeLabels.map((label: { text: string; visible: boolean }) => ({
+				text: label.text,
+				visible: label.visible
+			})),
+			angleLabels: measure.angleLabels.map((label: { text: string; visible: boolean }) => ({
+				text: label.text,
+				visible: label.visible
+			})),
+			coordinateLabels: measure.coordinateLabels.map((label: { text: string; visible: boolean }) => ({
+				text: label.text,
+				visible: label.visible
+			})),
+			heightLabel: { text: measure.heightLabel.text, visible: measure.heightLabel.visible },
+			areaLabel: { text: measure.areaLabel.text, visible: measure.areaLabel.visible },
+			circle: {
+				visible: measure.circleLine.visible,
+				radiusVisible: measure.circleRadiusLabel.visible,
+				radiusText: measure.circleRadiusLabel.text,
+				center: measure.circleCenter.position.toArray(),
+				scaleX: measure.circleLine.scale.x
+			},
+			azimuth: { visible: measure.azimuth.node.visible, text: measure.azimuth.label.text }
+		};
 	},
 	capturedController: null as ProfileControllerLike | null,
 };

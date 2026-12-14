@@ -40,6 +40,8 @@ export class CameraAnimation extends EventDispatcher {
 	onPlay: (() => void) | null;
 	/** Visibility captured before playback so `stop()` can restore it. */
 	wasVisible: boolean;
+	/** Listener installed by `createUpdateHook()`; removed by `destroy()`. */
+	private _updateHook: (() => void) | null;
 	line!: Line2;
 	targetLine!: Line2;
 	cameraCurve!: THREE.CatmullRomCurve3;
@@ -67,6 +69,7 @@ export class CameraAnimation extends EventDispatcher {
 		this.visible = true;
 		this.onPlay = null;
 		this.wasVisible = true;
+		this._updateHook = null;
 
 		this.createUpdateHook();
 		this.createPath();
@@ -120,9 +123,10 @@ export class CameraAnimation extends EventDispatcher {
 	}
 
 	createUpdateHook(): void {
+		this.destroyUpdateHook();
 		const viewer = this.viewer;
 
-		viewer.addEventListener('update', () => {
+		const hook = () => {
 			const camera = viewer.scene.getActiveCamera();
 			const { width, height } = viewer.renderer.getSize(new THREE.Vector2());
 
@@ -177,7 +181,41 @@ export class CameraAnimation extends EventDispatcher {
 			frustum.scale.set(20, 20, 20);
 
 			frustum.material.resolution.set(width, height);
-		});
+		};
+
+		this._updateHook = hook;
+		viewer.addEventListener('update', hook);
+	}
+
+	destroyUpdateHook(): void {
+		if (!this._updateHook) return;
+		this.viewer.removeEventListener('update', this._updateHook);
+		this._updateHook = null;
+	}
+
+	/** True while `play()` owns the camera; false after stop/completion/destroy. */
+	isPlaying(): boolean {
+		return this.onPlay !== null;
+	}
+
+	/** Detaches every listener/helper this animation installed. Idempotent. */
+	destroy(): void {
+		this.stop('destroyed');
+		this.destroyUpdateHook();
+		for (const cp of this.controlPoints) {
+			cp.positionHandle?.svg?.remove();
+			cp.targetHandle?.svg?.remove();
+			cp.positionHandle = null;
+			cp.targetHandle = null;
+		}
+		this.controlPoints = [];
+		this.line?.geometry?.dispose?.();
+		this.line?.material?.dispose?.();
+		this.targetLine?.geometry?.dispose?.();
+		this.targetLine?.material?.dispose?.();
+		this.frustum?.geometry?.dispose?.();
+		this.frustum?.material?.dispose?.();
+		this.node.removeFromParent?.();
 	}
 
 	createControlPoint(index?: number): ControlPoint {
@@ -444,7 +482,7 @@ export class CameraAnimation extends EventDispatcher {
 
 	play(): void {
 		// Restarting must not leave the previous update listener attached.
-		this.stop();
+		this.stop('restarted');
 
 		const tStart = performance.now();
 		const duration = this.duration;
@@ -470,9 +508,11 @@ export class CameraAnimation extends EventDispatcher {
 		};
 
 		this.viewer.addEventListener('update', this.onPlay);
+		this.dispatchEvent({ type: 'play', animation: this });
 	}
 
-	stop(): void {
+	/** Stops playback; no-op when not playing. `reason` is reported on `stop`. */
+	stop(reason = 'stopped'): void {
 		if (!this.onPlay) {
 			return;
 		}
@@ -480,5 +520,6 @@ export class CameraAnimation extends EventDispatcher {
 		this.viewer.removeEventListener('update', this.onPlay);
 		this.onPlay = null;
 		this.setVisible(this.wasVisible);
+		this.dispatchEvent({ type: 'stop', animation: this, reason });
 	}
 }

@@ -9,6 +9,10 @@ export class AnnotationTool extends EventDispatcher {
 	public sg: THREE.SphereGeometry;
 	public sm: THREE.MeshNormalMaterial;
 	public s: THREE.Mesh;
+	private _onShowAnnotationsChanged: () => void;
+	private _onSceneChanged: () => void;
+	private _onCancelInsertions: () => void;
+	private _destroyed: boolean = false;
 
 	constructor(viewer: any) {
 		super();
@@ -25,21 +29,62 @@ export class AnnotationTool extends EventDispatcher {
 				type: 'cancel_insertions'
 			});
 		});
+
+		this._onShowAnnotationsChanged = () => this.applyAnnotationsVisibility();
+		this._onSceneChanged = () => this.applyAnnotationsVisibility();
+		this._onCancelInsertions = () => {
+			if (this.viewer?._isDestroyed) this.destroy();
+		};
+		viewer.addEventListener('show_annotations_changed', this._onShowAnnotationsChanged);
+		viewer.addEventListener('scene_changed', this._onSceneChanged);
+		viewer.addEventListener('cancel_insertions', this._onCancelInsertions);
+		this.applyAnnotationsVisibility();
+	}
+
+	/** Push `viewer.showAnnotations` into the active annotation graph. */
+	applyAnnotationsVisibility(): void {
+		const root = this.viewer?.scene?.annotations;
+		root?.setAnnotationsShown?.(this.viewer.showAnnotations !== false);
+	}
+
+	destroy(): void {
+		if (this._destroyed) return;
+		this._destroyed = true;
+		this.viewer?.removeEventListener?.('show_annotations_changed', this._onShowAnnotationsChanged);
+		this.viewer?.removeEventListener?.('scene_changed', this._onSceneChanged);
+		this.viewer?.removeEventListener?.('cancel_insertions', this._onCancelInsertions);
 	}
 
 	startInsertion(args: AnnotationArgs = {}): Annotation {
 		const domElement = this.viewer.renderer.domElement;
 
+		// A viewpoint annotation must carry the camera it was created from. Callers
+		// normally pass both fields; fill whichever is missing so hasView() succeeds.
+		let effectiveArgs = args;
+		if (args.pov === true || args.title === 'Point of View') {
+			const camera = this.viewer.scene?.getActiveCamera?.();
+			const pivot = this.viewer.scene?.view?.getPivot?.();
+			effectiveArgs = {
+				...args,
+				cameraPosition: args.cameraPosition ?? camera?.position?.clone?.(),
+				cameraTarget: args.cameraTarget ?? (pivot instanceof THREE.Vector3 ? pivot : undefined),
+			};
+		}
+
 		const annotation = new Annotation({
 			position: [589748.270, 231444.540, 753.675],
 			title: 'Annotation Title',
 			description: 'Annotation Description',
-			...args
+			...effectiveArgs
 		});
 		this.dispatchEvent({ type: 'start_inserting_annotation', annotation });
 
 		const annotations = this.viewer.scene.annotations;
 		annotations.add(annotation);
+		// `updateAnnotations` also assigns this each frame; set it now so a POV click
+		// can restore the view before the first rendered frame.
+		annotation.scene = this.viewer.scene;
+		annotations.setAnnotationsShown?.(this.viewer.showAnnotations !== false);
 
 		const callbacks: { cancel: any; finish: any } = {
 			cancel: null,

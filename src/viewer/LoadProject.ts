@@ -10,10 +10,14 @@ import { OrientedImageLoader } from '../core/tools/OrientedImages.js';
 import { GeoPackageLoader } from '../core/loader/GeoPackageLoader.js';
 import { Profile } from '../core/tools/Profile.js';
 import { BoxVolume, SphereVolume, Volume } from '../core/tools/Volume.js';
+import { PolygonClipVolume } from '../core/tools/PolygonClipVolume.js';
+import { ClipVolume } from '../core/tools/ClipVolume.js';
+import { markVisibilityDirty } from '../core/rendering/Potree_update_visibility.js';
 
 const volumeConstructors: Record<string, any> = {
 	BoxVolume,
 	SphereVolume,
+	ClipVolume,
 	Volume
 };
 
@@ -137,12 +141,73 @@ function loadVolume(viewer: any, data: any): void {
 	volume.uuid = data.uuid;
 	volume.name = data.name;
 	volume.position.set(data.position[0], data.position[1], data.position[2]);
-	volume.rotation.set(data.rotation[0], data.rotation[1], data.rotation[2]);
+	// `rotation.toArray()` also stores the Euler order (ZXY for screen boxes);
+	// a 3-argument set would silently fall back to XYZ and move the clip box.
+	volume.rotation.fromArray(data.rotation);
 	volume.scale.set(data.scale[0], data.scale[1], data.scale[2]);
 	volume.visible = data.visible;
 	volume.clip = data.clip;
 
 	viewer.scene.addVolume(volume);
+}
+
+interface PolygonClipVolumeData {
+	uuid: string;
+	name?: string;
+	initialized?: boolean;
+	visible?: boolean;
+	markers?: number[][];
+	viewMatrix?: number[] | null;
+	projMatrix?: number[] | null;
+	camera?: {
+		type?: string;
+		position?: number[];
+		quaternion?: number[];
+		rotationOrder?: string;
+	} | null;
+}
+
+/**
+ * Restore a polygon clip volume from its saved frozen camera and NDC markers.
+ * `viewMatrix`/`projMatrix` are what the renderer uploads, so they are copied
+ * verbatim instead of being recomputed from the reconstructed camera.
+ */
+function loadPolygonClipVolume(
+	viewer: { scene: { polygonClipVolumes: Array<{ uuid: string }>; addPolygonClipVolume(volume: PolygonClipVolume): void } },
+	data: PolygonClipVolumeData
+): void {
+	const duplicate = viewer.scene.polygonClipVolumes.find((volume) => volume.uuid === data.uuid);
+	if (duplicate) return;
+
+	const camera = data.camera?.type === 'OrthographicCamera'
+		? new THREE.OrthographicCamera()
+		: new THREE.PerspectiveCamera();
+	if (data.camera?.position) camera.position.fromArray(data.camera.position);
+	if (data.camera?.quaternion) camera.quaternion.fromArray(data.camera.quaternion);
+	camera.rotation.order = (data.camera?.rotationOrder || 'XYZ') as THREE.EulerOrder;
+	camera.updateMatrixWorld(true);
+	camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+
+	const volume = new PolygonClipVolume(camera);
+	volume.uuid = data.uuid;
+	if (data.name) volume.name = data.name;
+	volume.visible = data.visible !== false;
+	volume.initialized = data.initialized !== false;
+
+	if (data.viewMatrix) volume.viewMatrix.fromArray(data.viewMatrix);
+	if (data.projMatrix) {
+		volume.projMatrix.fromArray(data.projMatrix);
+		volume.camera.projectionMatrix.copy(volume.projMatrix);
+		volume.camera.projectionMatrixInverse.copy(volume.projMatrix).invert();
+	}
+
+	volume.markers = (data.markers || []).map((position) => {
+		const marker = new THREE.Mesh();
+		marker.position.fromArray(position);
+		return marker;
+	});
+
+	viewer.scene.addPolygonClipVolume(volume);
 }
 
 function loadCameraAnimation(viewer: any, data: any): void {
@@ -206,6 +271,9 @@ function loadSettings(viewer: any, data: any): void {
 	viewer.setBackground?.(data.background);
 	viewer.setMinNodeSize?.(data.minNodeSize);
 	viewer.setShowBoundingBox?.(data.showBoundingBoxes);
+
+	if (typeof data.clipTask === 'number') viewer.setClipTask?.(data.clipTask);
+	if (typeof data.clipMethod === 'number') viewer.setClipMethod?.(data.clipMethod);
 }
 
 function loadView(viewer: any, view: any): void {
@@ -312,6 +380,12 @@ export async function loadProject(viewer: any, data: any): Promise<void> {
 		}
 	}
 
+	if (data.polygonClipVolumes) {
+		for (const volume of data.polygonClipVolumes) {
+			loadPolygonClipVolume(viewer, volume);
+		}
+	}
+
 	if (data.cameraAnimations) {
 		for (const animation of data.cameraAnimations) {
 			loadCameraAnimation(viewer, animation);
@@ -333,6 +407,10 @@ export async function loadProject(viewer: any, data: any): Promise<void> {
 	loadAnnotations(viewer, data.annotations);
 	loadClassification(viewer, data.classification);
 
+	// Restored clip volumes must be included in the next visibility pass; the
+	// scene add/remove events do not invalidate the node cache on their own.
+	markVisibilityDirty();
+
 	Utils.waitAny(pointcloudPromises).then(() => {
 		if (data.geopackages) {
 			for (const geopackage of data.geopackages) {
@@ -342,4 +420,5 @@ export async function loadProject(viewer: any, data: any): Promise<void> {
 	});
 
 	await Promise.all(pointcloudPromises);
+	markVisibilityDirty();
 }

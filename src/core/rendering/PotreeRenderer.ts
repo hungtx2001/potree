@@ -4,6 +4,7 @@ import { PointCloudTree } from '../octree/PointCloudTree.js';
 import { MAX_CLIPPOLYGON_VERTICES } from '../materials/PointCloudMaterial.js';
 import { PointSizeType, ClipTask, ElevationGradientRepeat } from '../types.js';
 import { runtime } from '../runtime/runtime.js';
+import { filterDefines, normalizationUniforms, normalizeFilterRange } from './attributeCapabilities.js';
 
 // Copied from three.js: WebGLRenderer.js
 function paramThreeToGL(_gl: any, p: any): number {
@@ -976,36 +977,19 @@ export class Renderer {
 
 			if (!geometry) console.log('Missing geometry', node)
 			if(geometry.attributes["gps-time"]){
-				const _bufferAttribute = geometry.attributes["gps-time"];
+				const bufferAttribute = geometry.attributes["gps-time"];
 				const attGPS = octree.getAttribute("gps-time");
+				const globalRange = attGPS?.range ?? bufferAttribute.potree?.range ?? [0, 1];
 
-				let initialRange = attGPS.initialRange;
-				let initialRangeSize = initialRange[1] - initialRange[0];
+				const uniforms = normalizationUniforms(bufferAttribute.potree, globalRange);
+				shader.setUniform1f("uGpsScale", uniforms.scale);
+				shader.setUniform1f("uGpsOffset", uniforms.offset);
 
-				let globalRange = attGPS.range;
-				let globalRangeSize = globalRange[1] - globalRange[0];
-
-				let scale = initialRangeSize / globalRangeSize;
-				let offset = -(globalRange[0] - initialRange[0]) / initialRangeSize;
-
-				scale = Number.isNaN(scale) ? 1 : scale;
-				offset = Number.isNaN(offset) ? 0 : offset;
-
-				shader.setUniform1f("uGpsScale", scale);
-				shader.setUniform1f("uGpsOffset", offset);
-				//shader.setUniform2f("uFilterGPSTimeClipRange", [-Infinity, Infinity]);
-
-				let uFilterGPSTimeClipRange = material.uniforms.uFilterGPSTimeClipRange.value;
-				// let gpsCliPRangeMin = uFilterGPSTimeClipRange[0]
-				// let gpsCliPRangeMax = uFilterGPSTimeClipRange[1]
-				// shader.setUniform2f("uFilterGPSTimeClipRange", [gpsCliPRangeMin, gpsCliPRangeMax]);
-
-				let normalizedClipRange = [
-					(uFilterGPSTimeClipRange[0] - globalRange[0]) / globalRangeSize,
-					(uFilterGPSTimeClipRange[1] - globalRange[0]) / globalRangeSize,
-				];
-
-				shader.setUniform2f("uFilterGPSTimeClipRange", normalizedClipRange);
+				const uFilterGPSTimeClipRange = material.uniforms.uFilterGPSTimeClipRange.value;
+				shader.setUniform2f(
+					"uFilterGPSTimeClipRange",
+					normalizeFilterRange(uFilterGPSTimeClipRange, globalRange),
+				);
 
 
 
@@ -1099,30 +1083,30 @@ export class Renderer {
 				{
 					const attExtra = octree.pcoGeometry.pointAttributes.attributes
 						.find(a => a.name === attName);
+					const bufferAttribute = geometry.attributes[attName];
 
-					let range = material.getRange(attName);
-					if(!range){
-						range = attExtra.range;
-					}
+					const range = material.getRange(attName)
+						?? attExtra?.range
+						?? bufferAttribute?.potree?.range
+						?? [0, 1];
 
-					if(!range){
-						range = [0, 1];
-					}
+					const uniforms = bufferAttribute?.potree
+						? normalizationUniforms(bufferAttribute.potree, range)
+						: (() => {
+							// Legacy buffers are already normalized to initialRange.
+							const initialRange = attExtra?.initialRange ?? range;
+							const initialSize = initialRange[1] - initialRange[0] || 1;
+							const globalSize = range[1] - range[0] || 1;
+							const scale = initialSize / globalSize;
+							const offset = -(range[0] - initialRange[0]) / initialSize;
+							return {
+								scale: Number.isFinite(scale) ? scale : 1,
+								offset: Number.isFinite(offset) ? offset : 0,
+							};
+						})();
 
-					let initialRange = attExtra.initialRange;
-					let initialRangeSize = initialRange[1] - initialRange[0];
-
-					let globalRange = range;
-					let globalRangeSize = globalRange[1] - globalRange[0];
-
-					let scale = initialRangeSize / globalRangeSize;
-					let offset = -(globalRange[0] - initialRange[0]) / initialRangeSize;
-
-					scale = Number.isNaN(scale) ? 1 : scale;
-					offset = Number.isNaN(offset) ? 0 : offset;
-
-					shader.setUniform1f("uExtraScale", scale);
-					shader.setUniform1f("uExtraOffset", offset);					
+					shader.setUniform1f("uExtraScale", uniforms.scale);
+					shader.setUniform1f("uExtraOffset", uniforms.offset);
 				}
 
 			}else{
@@ -1220,6 +1204,21 @@ export class Renderer {
 				let numClipPolygons = (material.clipPolygons && material.clipPolygons.length) ? material.clipPolygons.length : 0;
 				let numCropVertices = (material.cropVertices && material.cropVertices.length) ? (material.cropVertices.length >> 1) : 0;
 
+				// Capabilities come from a node that is actually loaded; a declared
+				// attribute without a bound buffer must not enable a culling filter.
+				let attributeSource: Record<string, unknown> | null = null;
+				for (const node of nodes) {
+					const geometry = node?.geometryNode?.geometry ?? node?.geometry;
+					if (geometry?.attributes) {
+						attributeSource = geometry.attributes;
+						break;
+					}
+				}
+				if (!attributeSource) {
+					const root = octree.pcoGeometry?.root;
+					attributeSource = root?.isLoaded?.() ? root.geometry?.attributes ?? null : null;
+				}
+
 				let defines = [
 					`#define num_shadowmaps ${shadowMaps.length}`,
 					`#define num_snapshots ${numSnapshots}`,
@@ -1227,29 +1226,8 @@ export class Renderer {
 					`#define num_clipspheres ${numClipSpheres}`,
 					`#define num_clippolygons ${numClipPolygons}`,
 					`#define num_cropvertices ${numCropVertices}`,
+					...filterDefines(attributeSource),
 				];
-
-
-				if(octree.pcoGeometry.root.isLoaded()){
-					let attributes = octree.pcoGeometry.root.geometry.attributes;
-
-					if(attributes["gps-time"]){
-						defines.push("#define clip_gps_enabled");
-					}
-
-					if(attributes["return number"]){
-						defines.push("#define clip_return_number_enabled");
-					}
-
-					if(attributes["number of returns"]){
-						defines.push("#define clip_number_of_returns_enabled");
-					}
-
-					if(attributes["source id"] || attributes["point source id"]){
-						defines.push("#define clip_point_source_id_enabled");
-					}
-
-				}
 
 				let definesString = defines.join("\n");
 

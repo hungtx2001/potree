@@ -34,6 +34,7 @@ export class PointAttribute {
 	public byteSize: number;
 	public description: string = '';
 	public range: [number, number] = [Infinity, -Infinity];
+	public initialRange?: [number, number];
 
 	constructor(name: string, type: PointAttributeType, numElements: number) {
 		this.name = name;
@@ -59,6 +60,59 @@ export class PointAttribute {
 	static readonly SPACING = new PointAttribute('SPACING', PointAttributeTypes.DATA_TYPE_FLOAT, 1);
 	static readonly GPS_TIME = new PointAttribute('GPS_TIME', PointAttributeTypes.DATA_TYPE_DOUBLE, 1);
 	[key: string]: any;
+}
+
+const PACKED_NORMAL_NAMES: Record<string, true> = {
+	normal: true,
+	normal_floats: true,
+	normal_oct16: true,
+	normal_spheremapped: true,
+};
+
+/**
+ * Whether an attribute-name list can feed the renderer's `normal` attribute.
+ * Accepts packed normals (any case/legacy name) or a complete NormalX/Y/Z triplet.
+ */
+export function hasNormalAttribute(names: Iterable<string>): boolean {
+	let hasX = false;
+	let hasY = false;
+	let hasZ = false;
+	for (const name of names) {
+		const lower = name.toLowerCase();
+		if (PACKED_NORMAL_NAMES[lower]) return true;
+		if (lower === 'normalx') hasX = true;
+		else if (lower === 'normaly') hasY = true;
+		else if (lower === 'normalz') hasZ = true;
+	}
+	return hasX && hasY && hasZ;
+}
+
+type NormalCapableCloud = {
+	getAttributes?: () => { attributes?: Array<{ name?: unknown }> } | undefined;
+	getAttribute?: (name: string) => unknown;
+};
+
+/** Normal capability of a loaded cloud, from its declared attribute table when present. */
+export function pointCloudHasNormals(cloud: unknown): boolean {
+	const candidate = cloud as NormalCapableCloud;
+	const declared = candidate.getAttributes?.()?.attributes;
+	if (Array.isArray(declared)) {
+		const names = declared.map((attribute) => attribute.name).filter((name): name is string => typeof name === 'string');
+		return hasNormalAttribute(names);
+	}
+	// Fakes/tests that expose only point-attribute probes still work.
+	const names: string[] = [];
+	for (const name of ['NORMAL', 'NORMAL_FLOATS', 'NORMAL_SPHEREMAPPED', 'NORMAL_OCT16', 'normal']) {
+		if (candidate.getAttribute?.(name)) names.push(name);
+	}
+	if (
+		candidate.getAttribute?.('NormalX') &&
+		candidate.getAttribute?.('NormalY') &&
+		candidate.getAttribute?.('NormalZ')
+	) {
+		names.push('NormalX', 'NormalY', 'NormalZ');
+	}
+	return hasNormalAttribute(names);
 }
 
 export class PointAttributes {
@@ -92,16 +146,6 @@ export class PointAttributes {
 	}
 
 	hasNormals(): boolean {
-		for (const pointAttribute of this.attributes) {
-			if (
-				pointAttribute === PointAttribute.NORMAL_SPHEREMAPPED ||
-				pointAttribute === PointAttribute.NORMAL_FLOATS ||
-				pointAttribute === PointAttribute.NORMAL ||
-				pointAttribute === PointAttribute.NORMAL_OCT16
-			) {
-				return true;
-			}
-		}
-		return false;
+		return hasNormalAttribute(this.attributes.map((attribute) => attribute.name));
 	}
 }

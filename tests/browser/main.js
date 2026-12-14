@@ -208,35 +208,71 @@ async function main() {
 		await runDataset(viewer, dataset);
 	}
 
-	// Classification filters must actually cull points (class 0 is the default
-	// for clouds without a classification attribute).
+	// Classification: a classified LAS fixture must cull when class visibility is
+	// hidden and recover when restored; an unclassified cloud must survive (R11).
 	{
-		viewer.scene.removeAllPointClouds();
-		const { pointcloud } = await loadPointCloud('/pointclouds/lion_takanawa/cloud.js', 'class-test');
-		viewer.scene.addPointCloud(pointcloud);
-		viewer.fitToScreen();
-		await waitForPoints(viewer, pointcloud);
-		// Let streaming settle so the comparison is not dominated by newly loaded nodes.
-		let previousLoaded = -1;
-		for (let i = 0; i < 12; i++) {
-			const loaded = (pointcloud.visibleNodes || []).reduce((sum, n) => {
-				const g = n.geometryNode || n;
-				return sum + (g.loaded ? g.numPoints || 0 : 0);
-			}, 0);
-			if (loaded === previousLoaded) break;
-			previousLoaded = loaded;
-			await wait(400);
-		}
-		const before = changedPixels(viewer, results.baselineFrame);
-		for (const key of Object.keys(viewer.classifications)) {
-			viewer.setClassificationVisibility(key, false);
-		}
+		const settle = async (pointcloud) => {
+			let previousLoaded = -1;
+			for (let i = 0; i < 12; i++) {
+				const loaded = (pointcloud.visibleNodes || []).reduce((sum, n) => {
+					const g = n.geometryNode || n;
+					return sum + (g.loaded ? g.numPoints || 0 : 0);
+				}, 0);
+				if (loaded === previousLoaded) break;
+				previousLoaded = loaded;
+				await wait(400);
+			}
+			await wait(600);
+		};
+		const setAllClassifications = (visible) => {
+			for (const key of Object.keys(viewer.classifications)) {
+				viewer.setClassificationVisibility(key, visible);
+			}
+		};
+		const loadSettled = async (url, name) => {
+			viewer.scene.removeAllPointClouds();
+			const { pointcloud } = await loadPointCloud(url, name);
+			viewer.scene.addPointCloud(pointcloud);
+			viewer.fitToScreen();
+			await waitForPoints(viewer, pointcloud);
+			await settle(pointcloud);
+			return pointcloud;
+		};
+
+		const classified = await loadSettled('/pointclouds/lion_takanawa_las/cloud.js', 'class-las');
+		const classifiedAttributes = (classified.pcoGeometry?.pointAttributes?.attributes || []).map((a) => a.name);
+		const classifiedVisible = changedPixels(viewer, results.baselineFrame);
+		setAllClassifications(false);
 		await wait(1200);
-		const after = changedPixels(viewer, results.baselineFrame);
+		const classifiedHidden = changedPixels(viewer, results.baselineFrame);
+		setAllClassifications(true);
+		await wait(1200);
+		const classifiedRestored = changedPixels(viewer, results.baselineFrame);
+
+		const unclassified = await loadSettled('/pointclouds/lion_takanawa/cloud.js', 'class-unclassified');
+		const unclassifiedAttributes = (unclassified.pcoGeometry?.pointAttributes?.attributes || []).map((a) => a.name);
+		const unclassifiedVisible = changedPixels(viewer, results.baselineFrame);
+		setAllClassifications(false);
+		await wait(1200);
+		const unclassifiedHidden = changedPixels(viewer, results.baselineFrame);
+		setAllClassifications(true);
+
 		results.classificationFilter = {
-			ok: before > 200 && after < before * 0.2,
-			before,
-			after,
+			ok:
+				classifiedAttributes.includes('classification') &&
+				!unclassifiedAttributes.includes('classification') &&
+				classifiedVisible > 200 &&
+				classifiedHidden < classifiedVisible * 0.2 &&
+				classifiedRestored > 200 &&
+				unclassifiedVisible > 200 &&
+				unclassifiedHidden > 200,
+			classifiedVisible,
+			classifiedHidden,
+			classifiedRestored,
+			unclassifiedVisible,
+			unclassifiedHidden,
+			classifiedAttributes,
+			unclassifiedAttributes,
 		};
 	}
 

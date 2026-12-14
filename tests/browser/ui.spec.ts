@@ -122,19 +122,52 @@ test('floating React UI: full-bleed canvas, toolbar groups, overlay drawers', as
 			.evaluateAll((boxes) => boxes.every((box) => (box as HTMLInputElement).checked))
 	).toBe(true);
 
-	expect(await page.evaluate(() => window.__potreeUi!.capture('visible'))).toBe(true);
+	// R11: a cloud without a classification attribute must survive hiding class 0.
+	// lion_takanawa/cloud.js declares only POSITION/COLOR/NORMAL, so the shader's
+	// classification cull is compiled out and the frame must stay populated.
+	await page.getByRole('button', { name: 'None', exact: true }).click();
+	await expect
+		.poll(() => page.evaluate(() => window.__potreeUi!.allClassificationsHidden()))
+		.toBe(true);
+	await page.waitForTimeout(700);
+	expect(
+		await page.evaluate(() => window.__potreeUi!.pointPixels()),
+		'unclassified cloud was culled by the classification filter'
+	).toBeGreaterThan(200);
+	await page.getByRole('button', { name: 'All', exact: true }).click();
+	await expect
+		.poll(() => page.evaluate(() => window.__potreeUi!.allClassificationsHidden()))
+		.toBe(false);
+
+	// A classified fixture must still hide and restore real points.
+	const classified = await page.evaluate(() =>
+		window.__potreeUi!.loadCloud('/pointclouds/lion_takanawa_las/cloud.js', 'classified-las')
+	);
+	expect(classified?.attributes).toContain('classification');
+	await expect.poll(() => page.evaluate(() => window.__potreeUi!.cloudStats().loading), { timeout: 30_000 }).toBe(0);
+	await expect
+		.poll(() => page.evaluate(() => window.__potreeUi!.pointPixels()), { timeout: 30_000 })
+		.toBeGreaterThan(200);
+	await page.waitForTimeout(1500);
+	expect(await page.evaluate(() => window.__potreeUi!.capture('classified-visible'))).toBe(true);
 	await page.getByRole('button', { name: 'None', exact: true }).click();
 	await expect
 		.poll(
 			async () => {
-				await page.evaluate(() => window.__potreeUi!.capture('hidden'));
-				return page.evaluate(() => window.__potreeUi!.diff('visible', 'hidden'));
+				await page.evaluate(() => window.__potreeUi!.capture('classified-hidden'));
+				return page.evaluate(() => window.__potreeUi!.diff('classified-visible', 'classified-hidden'));
 			},
-			{ timeout: 45_000 }
+			{ timeout: 30_000 }
 		)
 		.toBeGreaterThan(200);
 	expect(await page.evaluate(() => window.__potreeUi!.allClassificationsHidden())).toBe(true);
 	await page.getByRole('button', { name: 'All', exact: true }).click();
+	await page.waitForTimeout(900);
+	const restored = await page.evaluate(() => {
+		window.__potreeUi!.capture('classified-restored');
+		return window.__potreeUi!.diff('classified-hidden', 'classified-restored');
+	});
+	expect(restored, 'classification restore did not bring points back').toBeGreaterThan(200);
 	await expect
 		.poll(() => page.evaluate(() => window.__potreeUi!.allClassificationsHidden()))
 		.toBe(false);

@@ -17,7 +17,17 @@ declare global {
 				[key: string]: unknown;
 			}>;
 			lazDirect?: { ok?: boolean; [key: string]: unknown };
-			classificationFilter?: { ok?: boolean; before?: number; after?: number; [key: string]: unknown };
+			classificationFilter?: {
+				ok?: boolean;
+				classifiedVisible?: number;
+				classifiedHidden?: number;
+				classifiedRestored?: number;
+				unclassifiedVisible?: number;
+				unclassifiedHidden?: number;
+				classifiedAttributes?: string[];
+				unclassifiedAttributes?: string[];
+				[key: string]: unknown;
+			};
 			lifecycle?: { ok?: boolean; [key: string]: unknown };
 			consoleErrors?: string[];
 			fatal?: string;

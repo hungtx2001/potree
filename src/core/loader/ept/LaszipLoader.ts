@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { workerPool } from '../../runtime/runtime.js';
 import { Key, Bounds, Las } from 'copc';
 import { failNodeLoading } from '../loadError.js';
+import { applyDecodedAttributes } from '../applyDecodedAttributes.js';
+import { ensureLasAttributes } from '../attributeMapping.js';
 
 const WORKER_NAME = 'EptLaszipDecoderWorker';
 
@@ -26,6 +28,7 @@ export class EptLazBatcher {
 			return;
 		}
 		const pointAttributes = this.node.owner.pointAttributes;
+		ensureLasAttributes(pointAttributes, header.pointDataRecordFormat);
 
 		const request = this.request;
 		worker.onerror = (event: ErrorEvent) => {
@@ -55,7 +58,6 @@ export class EptLazBatcher {
 			const numberOfReturns = new Uint8Array(e.data.numberOfReturns);
 			const pointSourceIds = new Uint16Array(e.data.pointSourceId);
 			const indices = new Uint32Array(e.data.indices);
-			const gpsTime = new Float32Array(e.data.gpsTime);
 
 			g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 			g.setAttribute('rgba', new THREE.BufferAttribute(colors, 4, true));
@@ -65,21 +67,8 @@ export class EptLazBatcher {
 			g.setAttribute('number of returns', new THREE.BufferAttribute(numberOfReturns, 1));
 			g.setAttribute('source id', new THREE.BufferAttribute(pointSourceIds, 1));
 			g.setAttribute('indices', new THREE.BufferAttribute(indices, 4));
-			g.setAttribute('gps-time', new THREE.BufferAttribute(gpsTime, 1));
+			applyDecodedAttributes(g, e.data, pointAttributes);
 			this.node.gpsTime = e.data.gpsMeta;
-
-			for (const key in e.data.ranges) {
-				const range = e.data.ranges[key];
-				const attribute = pointAttributes?.attributes?.find((a: any) => a.name === key);
-				if (attribute) {
-					attribute.range[0] = Math.min(attribute.range[0], range[0]);
-					attribute.range[1] = Math.max(attribute.range[1], range[1]);
-
-					if (!attribute.initialRange) {
-						attribute.initialRange = attribute.range;
-					}
-				}
-			}
 
 			const tightBoundingBox = new THREE.Box3(
 				new THREE.Vector3().fromArray(e.data.tightBoundingBox.min),

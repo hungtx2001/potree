@@ -1,5 +1,5 @@
 import { PointCloudTreeNode } from './PointCloudTree.js';
-import { PointAttributes, PointAttribute, PointAttributeTypes } from '../loader/PointAttributes.js';
+import { PointAttributes } from '../loader/PointAttributes.js';
 import * as THREE from 'three';
 import proj4 from 'proj4';
 import { Copc, Key, Bounds, Ept } from 'copc';
@@ -10,6 +10,7 @@ import { EptBinaryLoader } from '../loader/ept/BinaryLoader.js';
 import { EptZstandardLoader } from '../loader/ept/ZstandardLoader.js';
 import { runtime } from '../runtime/runtime.js';
 import { failNodeLoading } from '../loader/loadError.js';
+import { attributesFromEptSchema, attributesFromLasHeader } from '../loader/attributeMapping.js';
 
 class U {
 	static toVector3(v: number[], offset: number = 0): THREE.Vector3 {
@@ -75,11 +76,13 @@ class BaseGeometry {
 		boundsConforming,
 		spacing,
 		srs,
+		attributes,
 	}: {
 		cube: number[];
 		boundsConforming: number[];
 		spacing: number;
 		srs?: string;
+		attributes: PointAttributes;
 	}) {
 		this.cube = cube;
 		this.boundingBox = U.toBox3(cube);
@@ -99,16 +102,6 @@ class BaseGeometry {
 			this.projection = null;
 		}
 
-		const attributes = new PointAttributes();
-		attributes.add(PointAttribute.POSITION_CARTESIAN);
-		attributes.add(new PointAttribute('rgba', PointAttributeTypes.DATA_TYPE_UINT8, 4));
-		attributes.add(new PointAttribute('intensity', PointAttributeTypes.DATA_TYPE_UINT16, 1));
-		attributes.add(new PointAttribute('classification', PointAttributeTypes.DATA_TYPE_UINT8, 1));
-		attributes.add(new PointAttribute('gps-time', PointAttributeTypes.DATA_TYPE_FLOAT, 1));
-		attributes.add(new PointAttribute('returnNumber', PointAttributeTypes.DATA_TYPE_UINT8, 1));
-		attributes.add(new PointAttribute('number of returns', PointAttributeTypes.DATA_TYPE_UINT8, 1));
-		attributes.add(new PointAttribute('return number', PointAttributeTypes.DATA_TYPE_UINT8, 1));
-		attributes.add(new PointAttribute('source id', PointAttributeTypes.DATA_TYPE_UINT16, 1));
 		this.pointAttributes = attributes;
 	}
 }
@@ -129,7 +122,10 @@ export class PointCloudCopcGeometry extends BaseGeometry {
 	}
 
 	constructor(getter: any, copc: any) {
-		super(PointCloudCopcGeometry.parse(copc));
+		super({
+			...PointCloudCopcGeometry.parse(copc),
+			attributes: attributesFromLasHeader(copc.header.pointDataRecordFormat, copc.eb ?? []),
+		});
 
 		this.type = 'copc';
 		this.getter = getter;
@@ -166,7 +162,10 @@ export class PointCloudEptGeometry extends BaseGeometry {
 	}
 
 	constructor(base: string, ept: any) {
-		super(PointCloudEptGeometry.parse(ept));
+		super({
+			...PointCloudEptGeometry.parse(ept),
+			attributes: attributesFromEptSchema(ept.schema ?? []),
+		});
 
 		this.type = 'ept';
 		this.base = base;

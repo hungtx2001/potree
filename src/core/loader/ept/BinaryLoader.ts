@@ -3,6 +3,7 @@ import { Key } from 'copc';
 import { XHRFactory } from '../../utils/XHRFactory.js';
 import { workerPool } from '../../runtime/runtime.js';
 import { failNodeLoading } from '../loadError.js';
+import { applyDecodedAttributes } from '../applyDecodedAttributes.js';
 
 const WORKER_NAME = 'EptBinaryDecoderWorker';
 
@@ -109,6 +110,7 @@ export class EptBinaryLoader {
 			}
 
 			g.attributes.indices.normalized = true;
+			applyDecodedAttributes(g, e.data, node.owner.pointAttributes);
 
 			const tightBoundingBox = new THREE.Box3(
 				new THREE.Vector3().fromArray(e.data.tightBoundingBox.min),

@@ -230,7 +230,7 @@ export function computeCesiumCameraFrame(
 	return out;
 }
 
-/** Vertical FOV in degrees from a Cesium perspective frustum (aspect-corrected). */
+	/** Vertical FOV in degrees from a Cesium perspective frustum (aspect-corrected). */
 export function verticalFovDegrees(frustum: CesiumFrustumLike | null | undefined): number | null {
 	if (!frustum) return null;
 
@@ -286,6 +286,20 @@ export function flyToCameraHeight(horizontalExtent: number, fovDeg: number): num
 	return Math.max(1, horizontalExtent / 2 / tan);
 }
 
+interface CesiumPoseSnapshot {
+	position: [number, number, number];
+	direction: [number, number, number];
+	up: [number, number, number];
+}
+
+/** Squared-distance comparison for a static Cesium camera pose. */
+function sameVec3(a: Vec3Like, b: [number, number, number], epsilon = 1e-9): boolean {
+	const dx = a.x - b[0];
+	const dy = a.y - b[1];
+	const dz = a.z - b[2];
+	return dx * dx + dy * dy + dz * dz <= epsilon * epsilon;
+}
+
 export class CesiumControls extends EventDispatcher {
 	public viewer: Viewer;
 	public renderer: THREE.WebGLRenderer;
@@ -319,6 +333,14 @@ export class CesiumControls extends EventDispatcher {
 	private _previousCanvasPointerEvents: string | null = null;
 	private _previousSSCEnabled: boolean | null = null;
 	private _destroyed: boolean = false;
+	/**
+	 * Potree radius pushed by `syncToCesium()`. Cesium cannot infer the orbit
+	 * radius from camera height, so the next frame restores the exact Potree
+	 * radius instead of snapping the pivot.
+	 */
+	private _syncedRadius: number | null = null;
+	/** Cesium pose captured by the last `syncToCesium()`; see `_syncedRadius`. */
+	private _syncedPose: CesiumPoseSnapshot | null = null;
 
 	constructor(
 		viewer: Viewer,
@@ -397,8 +419,13 @@ export class CesiumControls extends EventDispatcher {
 		}
 
 		const inputHandler = this.viewer?.inputHandler;
-		if (inputHandler?.cesiumControls === this) {
-			inputHandler.cesiumControls = null;
+		if (inputHandler) {
+			if (inputHandler.cesiumControls === this) {
+				inputHandler.cesiumControls = null;
+			}
+			// The viewer may still hold this controller as an input listener when
+			// destroyed directly instead of through Viewer.setControls().
+			inputHandler.removeInputListener?.(this);
 		}
 
 		this.scene = null;
@@ -409,6 +436,26 @@ export class CesiumControls extends EventDispatcher {
 		this._cesiumSSC = null;
 	}
 
+	private _capturePose(camera: CesiumCameraLike): CesiumPoseSnapshot | null {
+		const { positionWC, directionWC, upWC } = camera;
+		if (!positionWC || !directionWC || !upWC) return null;
+		return {
+			position: [positionWC.x, positionWC.y, positionWC.z],
+			direction: [directionWC.x, directionWC.y, directionWC.z],
+			up: [upWC.x, upWC.y, upWC.z],
+		};
+	}
+
+	private _matchesSyncedPose(camera: CesiumCameraLike, pose: CesiumPoseSnapshot): boolean {
+		const { positionWC, directionWC, upWC } = camera;
+		if (!positionWC || !directionWC || !upWC) return false;
+		return (
+			sameVec3(positionWC, pose.position) &&
+			sameVec3(directionWC, pose.direction, 1e-12) &&
+			sameVec3(upWC, pose.up, 1e-12)
+		);
+	}
+
 	/**
 	 * Per-frame execution: converts Cesium Camera pose into Potree scene space
 	 */
@@ -417,6 +464,12 @@ export class CesiumControls extends EventDispatcher {
 			!this.enabled || this._destroyed || !this.scene ||
 			!this.cesiumViewer || !this._ellipsoid || !this._cesiumCamera || !this.projection
 		) {
+			return;
+		}
+
+		// A Potree fly-to/preset owns the camera until it finishes; otherwise the
+		// next Cesium frame overwrites it mid-animation.
+		if (this.viewer?.isCameraAnimationRunning?.()) {
 			return;
 		}
 
@@ -437,7 +490,18 @@ export class CesiumControls extends EventDispatcher {
 			view.yaw = frame.yaw;
 		}
 		view.pitch = frame.pitch;
-		view.radius = frame.radius;
+		// The pushed radius stays valid while the Cesium camera is unchanged; as
+		// soon as it moves, camera height is the only radius Cesium can give us.
+		let radius = frame.radius;
+		if (this._syncedRadius !== null) {
+			if (this._syncedPose && this._matchesSyncedPose(this._cesiumCamera, this._syncedPose)) {
+				radius = this._syncedRadius;
+			} else {
+				this._syncedRadius = null;
+				this._syncedPose = null;
+			}
+		}
+		view.radius = radius;
 
 		// Directly position THREE.js cameras
 		const cameraP = this.scene.cameraP;
@@ -462,7 +526,7 @@ export class CesiumControls extends EventDispatcher {
 		this.directCamera = true;
 
 		// Dynamic speed based on elevation
-		const speed = Math.max(5.0, frame.radius / 2.5);
+		const speed = Math.max(5.0, radius / 2.5);
 		this.viewer.setMoveSpeed(speed);
 
 		const fovDeg = verticalFovDegrees(this._cesiumCamera.frustum);
@@ -508,10 +572,12 @@ export class CesiumControls extends EventDispatcher {
 		const camera = this.cesiumViewer?.camera;
 		if (!camera?.setView) return false;
 
+		this._syncedRadius = view.radius;
 		camera.setView({
 			destination: this.Cesium.Cartesian3.fromDegrees(degFrom[0], degFrom[1], view.position.z),
 			orientation: { heading, pitch, roll: 0 },
 		});
+		this._syncedPose = this._capturePose(camera);
 		return true;
 	}
 

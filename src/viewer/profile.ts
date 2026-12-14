@@ -1053,6 +1053,33 @@ export class ProfileWindow extends EventDispatcher {
 		svgEl.appendChild(gY);
 	}
 
+	/** Frame the sampled data in the current render area. */
+	_fitToContents (): boolean {
+		const box = this.projectedBox;
+		if (!box || box.isEmpty()) return false;
+
+		const width = this.renderArea ? (this.renderArea.clientWidth || 300) : 300;
+		const height = this.renderArea ? (this.renderArea.clientHeight || 200) : 200;
+		const size = box.getSize(new THREE.Vector3());
+		if (!(size.x > 0) || !(size.z > 0)) return false;
+
+		const scale = Math.min(width / size.x, height / size.z);
+		if (!Number.isFinite(scale) || scale <= 0) return false;
+
+		this.scale.set(scale, scale, 1);
+		this.camera.position.copy(box.getCenter(new THREE.Vector3()));
+		return true;
+	}
+
+	/** Public Fit View: reapply the framing now instead of waiting for new points. */
+	fitToContents (): boolean {
+		if (this._destroyed) return false;
+		if (!this._fitToContents()) return false;
+		this.updateScales();
+		this.render();
+		return true;
+	}
+
 	addPoints (pointcloud, points) {
 
 		if(points.numPoints === 0){
@@ -1080,21 +1107,8 @@ export class ProfileWindow extends EventDispatcher {
 		entry.addPoints(points);
 		this.projectedBox.union(entry.projectedBox);
 
-		if (this.autoFit && this.autoFitEnabled) { 
-			let width = this.renderArea ? (this.renderArea.clientWidth || 300) : 300;
-			let height = this.renderArea ? (this.renderArea.clientHeight || 200) : 200;
-
-			let size = this.projectedBox.getSize(new THREE.Vector3());
-
-			let sx = width / size.x;
-			let sy = height / size.z;
-			let scale = Math.min(sx, sy);
-
-			let center = this.projectedBox.getCenter(new THREE.Vector3());
-			this.scale.set(scale, scale, 1);
-			this.camera.position.copy(center);
-
-			//console.log("camera: ", this.camera.position.toArray().join(", "));
+		if (this.autoFit && this.autoFitEnabled) {
+			this._fitToContents();
 		}
 
 		//console.log(entry);
@@ -1247,9 +1261,13 @@ export class ProfileWindowController {
 	threshold: number;
 	rotateAmount: number;
 	scheduledRecomputeTime: any;
+	_recomputeTimer: NodeJS.Timeout | number | null;
+	lastRecomputeTime: number;
+	_generation: number;
 	enabled: boolean;
 	requests: any[];
 	_recompute: () => void;
+	_onProfileRemoved: (e: any) => void;
 	rotate: any;
 	moveForward: any;
 	moveBackward: any;
@@ -1263,6 +1281,9 @@ export class ProfileWindowController {
 		this.rotateAmount = 10;
 
 		this.scheduledRecomputeTime = null;
+		this._recomputeTimer = null;
+		this.lastRecomputeTime = 0;
+		this._generation = 0;
 
 		this.enabled = true;
 
@@ -1271,16 +1292,33 @@ export class ProfileWindowController {
 
 		this._recompute = () => { this.recompute(); };
 
+		// A profile can be removed without the panel changing selection; detach its
+		// listeners immediately instead of keeping a stale controller reference.
+		this._onProfileRemoved = (e) => {
+			if (e.profile !== this.profile) return;
+			this._detachProfile();
+			this.cancel();
+			this.profileWindow?.reset?.();
+			this.numPoints = 0;
+		};
+
 		this._onSceneChanged = (e) => {
 			e.oldScene?.removeEventListener("pointcloud_added", this._recompute);
 			e.oldScene?.removeEventListener("pointcloud_removed", this._recompute);
+			e.oldScene?.removeEventListener("profile_removed", this._onProfileRemoved);
 			e.scene?.addEventListener("pointcloud_added", this._recompute);
 			e.scene?.addEventListener("pointcloud_removed", this._recompute);
-			this.recompute();
+			e.scene?.addEventListener("profile_removed", this._onProfileRemoved);
+			if (this.profile && !(e.scene?.profiles ?? []).includes(this.profile)) {
+				this.setProfile(null);
+			} else {
+				this.recompute();
+			}
 		};
 		this.viewer.addEventListener("scene_changed", this._onSceneChanged);
 		this.viewer.scene.addEventListener("pointcloud_added", this._recompute);
 		this.viewer.scene.addEventListener("pointcloud_removed", this._recompute);
+		this.viewer.scene.addEventListener("profile_removed", this._onProfileRemoved);
 
 		const rotate = (radians) => {
 			const profile = this.profile;
@@ -1387,14 +1425,10 @@ export class ProfileWindowController {
 
 		this.viewer?.removeEventListener?.("scene_changed", this._onSceneChanged);
 		this.viewer?.scene?.removeEventListener?.("pointcloud_added", this._recompute);
+		this.viewer?.scene?.removeEventListener?.("pointcloud_removed", this._recompute);
+		this.viewer?.scene?.removeEventListener?.("profile_removed", this._onProfileRemoved);
 
-		if (this.profile) {
-			this.profile.removeEventListener('marker_moved', this._recompute);
-			this.profile.removeEventListener('marker_added', this._recompute);
-			this.profile.removeEventListener('marker_removed', this._recompute);
-			this.profile.removeEventListener('width_changed', this._recompute);
-			this.profile = null;
-		}
+		this._detachProfile();
 
 		for (const request of this.requests) {
 			request.cancel?.();
@@ -1405,40 +1439,48 @@ export class ProfileWindowController {
 			clearTimeout(this.scheduledRecomputeTime);
 			this.scheduledRecomputeTime = null;
 		}
+		if (this._recomputeTimer) {
+			clearTimeout(this._recomputeTimer);
+			this._recomputeTimer = null;
+		}
 
 		this.profileWindow = null;
 	}
 
+	_detachProfile () {
+		if (!this.profile) return;
+		this.profile.removeEventListener('marker_moved', this._recompute);
+		this.profile.removeEventListener('marker_added', this._recompute);
+		this.profile.removeEventListener('marker_removed', this._recompute);
+		this.profile.removeEventListener('width_changed', this._recompute);
+		this.profile = null;
+	}
+
 	setProfile (profile) {
-		if (this.profile !== null && this.profile !== profile) {
-			this.profile.removeEventListener('marker_moved', this._recompute);
-			this.profile.removeEventListener('marker_added', this._recompute);
-			this.profile.removeEventListener('marker_removed', this._recompute);
-			this.profile.removeEventListener('width_changed', this._recompute);
+		this._detachProfile();
+
+		this.profile = profile ?? null;
+
+		if (!this.profile) {
+			this.cancel();
+			this.profileWindow?.reset?.();
+			this.numPoints = 0;
+			return;
 		}
 
-		this.profile = profile;
-
-		{
-			this.profile.addEventListener('marker_moved', this._recompute);
-			this.profile.addEventListener('marker_added', this._recompute);
-			this.profile.addEventListener('marker_removed', this._recompute);
-			this.profile.addEventListener('width_changed', this._recompute);
-		}
+		this.profile.addEventListener('marker_moved', this._recompute);
+		this.profile.addEventListener('marker_added', this._recompute);
+		this.profile.addEventListener('marker_removed', this._recompute);
+		this.profile.addEventListener('width_changed', this._recompute);
 
 		this.recompute();
 	}
 
 	reset () {
-		this.profileWindow.reset();
+		this.profileWindow?.reset?.();
 
 		this.numPoints = 0;
-
-		if (this.profile) {
-			for (let request of this.requests) {
-				request.cancel();
-			}
-		}
+		this.cancel();
 	}
 
 	progressHandler (pointcloud, progress) {
@@ -1450,8 +1492,7 @@ export class ProfileWindowController {
 
 	cancel () {
 		for (let request of this.requests) {
-			request.cancel();
-			// request.finishLevelThenCancel();
+			request.cancel?.();
 		}
 
 		this.requests = [];
@@ -1459,30 +1500,46 @@ export class ProfileWindowController {
 
 	finishLevelThenCancel(){
 		for (let request of this.requests) {
-			request.finishLevelThenCancel();
+			request.finishLevelThenCancel?.();
 		}
-
-		this.requests = [];
 	}
 
 	recompute () {
-		if (!this.profile) {
+		if (!this.profile || this._destroyed) {
 			return;
 		}
 
-		if (this.scheduledRecomputeTime !== null && this.scheduledRecomputeTime > new Date().getTime()) {
-			return;
-		} else {
-			this.scheduledRecomputeTime = new Date().getTime() + 100;
+		// Coalesce marker-drag storms into one trailing recompute, but never drop the
+		// final state (a width change must always reach the window and export data).
+		if (this._recomputeTimer) {
+			clearTimeout(this._recomputeTimer);
+			this._recomputeTimer = null;
 		}
-		this.scheduledRecomputeTime = null;
+		const now = Date.now();
+		if (now - this.lastRecomputeTime < 100) {
+			this._recomputeTimer = setTimeout(() => {
+				this._recomputeTimer = null;
+				this._applyRecompute();
+			}, 100);
+			return;
+		}
 
+		this._applyRecompute();
+	}
+
+	_applyRecompute () {
+		if (!this.profile || this._destroyed) return;
+
+		this.lastRecomputeTime = Date.now();
 		this.reset();
+
+		// Results from a superseded width/marker state must not re-enter the window.
+		const generation = ++this._generation;
 
 		for (let pointcloud of this.viewer.scene.pointclouds.filter(p => p.visible)) {
 			let request = pointcloud.getPointsInProfile(this.profile, null, {
 				'onProgress': (event) => {
-					if (!this.enabled) {
+					if (!this.enabled || this._destroyed || generation !== this._generation) {
 						return;
 					}
 
@@ -1493,12 +1550,12 @@ export class ProfileWindowController {
 					}
 				},
 				'onFinish': (_event) => {
-					if (!this.enabled) {
+					if (!this.enabled || this._destroyed || generation !== this._generation) {
 
 					}
 				},
 				'onCancel': () => {
-					if (!this.enabled) {
+					if (!this.enabled || this._destroyed || generation !== this._generation) {
 
 					}
 				}

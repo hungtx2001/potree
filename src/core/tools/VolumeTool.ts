@@ -57,10 +57,28 @@ export class VolumeTool extends EventDispatcher {
 			e.oldScene.removeEventListener('volume_removed', this.onRemove);
 		}
 
-		e.scene.addEventListener('volume_added', this.onAdd);
-		e.scene.addEventListener('volume_removed', this.onRemove);
+		// The overlay mirrors the active scene only; stale meshes from the previous
+		// scene must not survive the swap, and volumes already in the new scene never
+		// emitted volume_added for this tool. Detach only: the retired scene still
+		// owns its volumes, so disposing here would break A->B->A. Disposal happens
+		// on explicit removal or Viewer teardown.
+		for (let i = this.scene.children.length - 1; i >= 0; i--) {
+			const child = this.scene.children[i];
+			if (child instanceof Volume) this.scene.remove(child);
+		}
+		for (const volume of e.scene?.volumes ?? []) {
+			this.scene.add(volume);
+		}
+
+		e.scene?.addEventListener('volume_added', this.onAdd);
+		e.scene?.addEventListener('volume_removed', this.onRemove);
 	}
 
+	/**
+	 * Drag/click insertion shared by box and sphere volumes. The scale is driven
+	 * by pointer depth; a finite `args.radius` overrides it (SphereVolume radius
+	 * equals its uniform scale because its geometry radius is 1).
+	 */
 	startInsertion(args: VolumeArgs = {}): Volume {
 		let volume: Volume;
 		if (args.type) {
@@ -98,7 +116,9 @@ export class VolumeTool extends EventDispatcher {
 				volume.position.copy(I.location);
 				const wp = volume.getWorldPosition(new THREE.Vector3()).applyMatrix4(camera.matrixWorldInverse);
 				const w = Math.abs(wp.z / 5);
-				volume.scale.set(w, w, w);
+				const radius = Number(args.radius);
+				const scale = Number.isFinite(radius) && radius > 0 ? radius : w;
+				volume.scale.set(scale, scale, scale);
 			}
 		};
 

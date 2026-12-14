@@ -41,7 +41,15 @@ test('loads every supported format, decodes LAZ and disposes viewers', async ({ 
 
 	expect(results.lazDirect?.ok, JSON.stringify(results.lazDirect)).toBe(true);
 	expect(results.lifecycle?.ok, JSON.stringify(results.lifecycle)).toBe(true);
-	expect(results.classificationFilter?.ok, JSON.stringify(results.classificationFilter)).toBe(true);
+	const filter = results.classificationFilter;
+	if (!filter) throw new Error('classification filter result missing');
+	expect(filter.classifiedAttributes, 'classified fixture has no classification attribute').toContain('classification');
+	expect(filter.unclassifiedAttributes, 'unclassified fixture gained a classification attribute').not.toContain('classification');
+	expect(filter.classifiedVisible, JSON.stringify(filter)).toBeGreaterThan(200);
+	expect(filter.classifiedHidden, JSON.stringify(filter)).toBeLessThan(filter.classifiedVisible! * 0.2);
+	expect(filter.classifiedRestored, JSON.stringify(filter)).toBeGreaterThan(200);
+	expect(filter.unclassifiedVisible, JSON.stringify(filter)).toBeGreaterThan(200);
+	expect(filter.unclassifiedHidden, 'R11: unclassified cloud was culled').toBeGreaterThan(200);
 	expect(Number(results.afterRemoveChangedPixels) || 0, 'removed point cloud still renders pixels').toBeLessThan(200);
 	expect(failed, failed.join('\n')).toEqual([]);
 	expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);

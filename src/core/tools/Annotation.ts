@@ -38,6 +38,7 @@ export class Annotation extends EventDispatcher {
 	public isHighlighted: boolean = false;
 	public _visible: boolean = true;
 	public __visible: boolean = true;
+	public _annotationsShown: boolean = true;
 	public _display: boolean = true;
 	public _expand: boolean = false;
 	public collapseThreshold?: number;
@@ -76,13 +77,14 @@ export class Annotation extends EventDispatcher {
 		if (Array.isArray(args.cameraPosition)) {
 			this.cameraPosition = new THREE.Vector3().fromArray(args.cameraPosition);
 		} else {
-			this.cameraPosition = (args.cameraPosition as THREE.Vector3) || null;
+			// Snapshot so a later camera move cannot rewrite the saved viewpoint.
+			this.cameraPosition = args.cameraPosition ? (args.cameraPosition as THREE.Vector3).clone() : null;
 		}
 
 		if (Array.isArray(args.cameraTarget)) {
 			this.cameraTarget = new THREE.Vector3().fromArray(args.cameraTarget);
 		} else {
-			this.cameraTarget = (args.cameraTarget as THREE.Vector3) || null;
+			this.cameraTarget = args.cameraTarget ? (args.cameraTarget as THREE.Vector3).clone() : null;
 		}
 
 		this.radius = args.radius;
@@ -157,7 +159,11 @@ export class Annotation extends EventDispatcher {
 			this.elTitlebar = attachElHelpers(this.domElement.querySelector('.annotation-titlebar'));
 			this.elTitle = attachElHelpers(this.elTitlebar?.querySelector('.annotation-label'));
 			if (this.elTitle) this.elTitle.textContent = this._title;
+			// The annotation container deliberately ignores pointer events so it never
+			// steals canvas drags; the interactive chrome opts back in.
+			if (this.elTitlebar) this.elTitlebar.style.pointerEvents = 'auto';
 			this.elDescription = attachElHelpers(this.domElement.querySelector('.annotation-description'));
+			if (this.elDescription) this.elDescription.style.pointerEvents = 'auto';
 			this.elDescriptionClose = attachElHelpers(this.elDescription?.querySelector('.annotation-description-close'));
 			this.elLink = attachElHelpers(this.domElement.querySelector('.annotation-link'));
 			if (this.elLink) {
@@ -441,8 +447,42 @@ export class Annotation extends EventDispatcher {
 		delete this.handles;
 	}
 
+	/** Root annotation that owns the global show/hide switch for this subtree. */
+	get annotationsRoot(): Annotation {
+		let node: Annotation = this;
+		while (node.parent) node = node.parent;
+		return node;
+	}
+
+	/** False while `viewer.showAnnotations` is off, even if this annotation is visible. */
+	get annotationsShown(): boolean {
+		return this.annotationsRoot._annotationsShown;
+	}
+
+	/**
+	 * Drive `viewer.showAnnotations` through the annotation graph. Setting only a
+	 * boolean is not enough: DOM hit-targets and POV sprites must change too.
+	 */
+	setAnnotationsShown(shown: boolean): void {
+		const root = this.annotationsRoot;
+		if (root._annotationsShown === shown) return;
+		root._annotationsShown = shown;
+		root.traverse((node: Annotation) => node.applyAnnotationVisibility());
+		root.dispatchEvent({ type: 'annotations_shown_changed', shown });
+	}
+
+	/** Sync the DOM hit-target and camera sprite with the effective visibility. */
+	private applyAnnotationVisibility(): void {
+		const shown = this.annotationsShown;
+		if (this.domElement) {
+			if (shown && this._display) this.domElement.show();
+			else this.domElement.hide();
+		}
+		if (this.marker) this.marker.visible = shown && this._visible;
+	}
+
 	get visible(): boolean {
-		return this._visible;
+		return this._visible && this.annotationsShown;
 	}
 
 	set visible(value: boolean) {
@@ -461,12 +501,13 @@ export class Annotation extends EventDispatcher {
 	set display(display: boolean) {
 		if (this._display === display) return;
 		this._display = display;
-		if (this.domElement) {
-			if (display) {
-				this.domElement.show();
-			} else {
-				this.domElement.hide();
-			}
+		if (!this.domElement) return;
+		// `updateAnnotations` computes display per frame; the global switch is applied
+		// here so hidden annotations cannot receive pointer events.
+		if (display && this.annotationsShown) {
+			this.domElement.show();
+		} else {
+			this.domElement.hide();
 		}
 	}
 
@@ -546,6 +587,9 @@ export class Annotation extends EventDispatcher {
 		if (!this.children.includes(annotation)) {
 			this.children.push(annotation);
 			annotation.parent = this;
+			// The global switch is inherited from the root; apply it now so an
+			// annotation added while hidden never flashes as a hit target.
+			annotation.traverse((a: Annotation) => a.applyAnnotationVisibility());
 
 			const descendants: Annotation[] = [];
 			annotation.traverse((a: Annotation) => { descendants.push(a); });

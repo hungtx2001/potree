@@ -2,6 +2,57 @@ import * as THREE from 'three';
 import * as TWEEN from '@tweenjs/tween.js';
 import { Utils } from '../utils/Utils.js';
 import { runtime } from '../runtime/runtime.js';
+import { Volume } from './Volume.js';
+import { ClipVolume } from './ClipVolume.js';
+
+export type TransformMode = 'translate' | 'rotate' | 'scale';
+
+interface TransformableHandleNode extends THREE.Object3D {
+	setOpacity?: (opacity: number) => void;
+}
+
+// Only volumes use their local matrix as the source of truth: box/sphere volume
+// math and clip volumes read position/rotation/scale and SaveProject serializes
+// those transforms. Measurements and profiles use raw point arrays (their
+// measurement math, ProfileRequest and SaveProject read points directly), so a
+// gizmo would show a transform that is discarded on reload.
+const TRANSFORMABLE_TYPES = [Volume, ClipVolume];
+
+/**
+ * Transformable: volume types only (Volume base class covers Box/Sphere and
+ * clip-flagged volumes, ClipVolume is the legacy clip box). Measurements,
+ * profiles, annotations, point clouds and screen-space polygon clips are
+ * rejected.
+ */
+export function isTransformableObject(object: unknown): boolean {
+	return TRANSFORMABLE_TYPES.some((type) => object instanceof type);
+}
+
+export interface ScaleStep {
+	scale: number;
+	centerShift: number;
+}
+
+/**
+ * Scale change for one axis and the matching centre shift that keeps the
+ * opposite face fixed. `worldDelta` is the signed cursor movement along the
+ * handle axis; it is divided by the object's local geometry extent (Box spans
+ * 1, SphereGeometry(1) spans 2) before being applied to `scale`, and the centre
+ * moves by half the actual, clamped world-size change.
+ */
+export function computeScaleStep(object: THREE.Object3D, axisIndex: number, worldDelta: number): ScaleStep | null {
+	const localBox = (object as THREE.Object3D & { boundingBox?: THREE.Box3 }).boundingBox;
+	if (!localBox || localBox.isEmpty()) return null;
+	const extent = localBox.getSize(new THREE.Vector3()).getComponent(axisIndex);
+	if (extent === 0) return null;
+
+	const oldScale = object.scale.getComponent(axisIndex);
+	const scale = Math.max(0.1, oldScale + worldDelta / extent);
+	return {
+		scale,
+		centerShift: 0.5 * extent * (scale - oldScale),
+	};
+}
 
 export interface TransformHandle {
 	name: string;
@@ -15,6 +66,8 @@ export class TransformationTool {
 	viewer: any;
 	scene: THREE.Scene;
 	selection: any[];
+	enabled: boolean;
+	mode: TransformMode;
 	pivot: THREE.Vector3;
 	dragging: boolean;
 	showPickVolumes: boolean;
@@ -33,21 +86,22 @@ export class TransformationTool {
 		this.scene = new THREE.Scene();
 
 		this.selection = [];
+		this.enabled = false;
+		this.mode = 'translate';
 		this.pivot = new THREE.Vector3();
 		this.dragging = false;
 		this.showPickVolumes = false;
 
 		this.viewer.inputHandler?.registerInteractiveScene(this.scene);
 		this.viewer.inputHandler?.addEventListener('selection_changed', (e: any) => {
-			for (const selected of this.selection) {
-				this.viewer.inputHandler.blacklist.delete(selected);
-			}
+			this.onSelectionChanged(e);
+		});
 
-			this.selection = e.selection;
-
-			for (const selected of this.selection) {
-				this.viewer.inputHandler.blacklist.add(selected);
-			}
+		this.viewer.addEventListener?.('scene_changed', () => this.clearSelection());
+		this.viewer.addEventListener?.('render.pass.perspective_overlay', () => this.render());
+		// Escape/cancel_insertions closes the gizmo without touching the objects.
+		this.viewer.addEventListener?.('cancel_insertions', () => {
+			if (this.enabled) this.deactivate();
 		});
 
 		const red = 0xE73100;
@@ -580,28 +634,24 @@ export class TransformationTool {
 
 		if (I) {
 			const iOnLine = drag.line.closestPointToPoint(I, false, new THREE.Vector3());
-			const direction = handle.alignment.reduce((a: number, v: number) => a + v, 0);
-
-			const toObjectSpace = this.selection[0].matrixWorld.clone().invert();
-			const iOnLineOS = iOnLine.clone().applyMatrix4(toObjectSpace);
-			const pivotOS = drag.pivot.clone().applyMatrix4(toObjectSpace);
-			const diffOS = new THREE.Vector3().subVectors(iOnLineOS, pivotOS);
-			const dragDirectionOS = diffOS.clone().normalize();
-			if (iOnLine.distanceTo(drag.pivot) === 0) {
-				dragDirectionOS.set(0, 0, 0);
-			}
-			const dragDirection = dragDirectionOS.dot(new THREE.Vector3(...handle.alignment));
-
-			const diff = new THREE.Vector3().subVectors(iOnLine, drag.pivot);
-			const diffScale = new THREE.Vector3(...handle.alignment).multiplyScalar(diff.length() * direction * dragDirection);
-			const diffPosition = diff.clone().multiplyScalar(0.5);
+			const axisIndex = handle.alignment.findIndex((value: number) => value !== 0);
+			if (axisIndex < 0) return;
+			const axis = new THREE.Vector3(...handle.alignment);
+			const unitAxis = new THREE.Vector3().subVectors(drag.line.end, drag.line.start).normalize();
+			// Signed world distance of the cursor along the handle axis.
+			const worldDelta = new THREE.Vector3().subVectors(iOnLine, drag.pivot).dot(unitAxis);
 
 			for (const selection of this.selection) {
-				selection.scale.add(diffScale);
-				selection.scale.x = Math.max(0.1, selection.scale.x);
-				selection.scale.y = Math.max(0.1, selection.scale.y);
-				selection.scale.z = Math.max(0.1, selection.scale.z);
-				selection.position.add(diffPosition);
+				const step = computeScaleStep(selection, axisIndex, worldDelta);
+				if (!step) continue;
+
+				selection.scale.setComponent(axisIndex, step.scale);
+
+				// Anchor the opposite face: the local half-extent (not always 0.5)
+				// times the actual clamped scale change moves the centre with it.
+				const axisWorld = axis.clone().applyQuaternion(selection.quaternion).normalize();
+				selection.position.addScaledVector(axisWorld, step.centerShift);
+
 				selection.dispatchEvent({
 					type: 'position_changed',
 					object: selection
@@ -616,6 +666,165 @@ export class TransformationTool {
 		}
 	}
 
+	/** Handles rendered for the current mode; focus handles belong to scale. */
+	private visibleHandles(): Record<string, TransformHandle> {
+		if (this.mode === 'rotate') return this.rotationHandles;
+		if (this.mode === 'scale') {
+			return Object.assign({}, this.scaleHandles, this.focusHandles);
+		}
+		return this.translationHandles;
+	}
+
+	private refreshHandleVisibility(): void {
+		const visible = this.visibleHandles();
+		for (const handleName of Object.keys(this.handles)) {
+			const handle = this.handles[handleName];
+			const opacity = this.activeHandle === handle ? 1.0 : (visible[handleName] ? 0.4 : 0);
+			const node = handle.node as TransformableHandleNode;
+			node.setOpacity?.(opacity);
+		}
+		this.frame.visible = true;
+	}
+
+	/** Attach the gizmo to the current viewer selection, filtering non-transformable objects. */
+	public activate(mode?: TransformMode): void {
+		if (mode) {
+			this.mode = mode;
+		}
+		this.activeHandle = null;
+		this.syncSelection();
+
+		// Reject activation for measurement/profile/annotation/polygon/point-cloud
+		// selections: their geometry is not driven by the object matrix.
+		if (this.selection.length !== 1) {
+			this.enabled = false;
+			this.scene.visible = false;
+			this.viewer.dispatchEvent?.({ type: 'transform_changed', tool: this });
+			return;
+		}
+
+		this.enabled = true;
+		// Toolbar activation must move keyboard ownership to the canvas, otherwise
+		// the viewer-scoped Delete handler would ignore the new gizmo session.
+		this.viewer.renderer?.domElement?.focus?.({ preventScroll: true });
+		this.viewer.dispatchEvent?.({ type: 'transform_changed', tool: this });
+	}
+
+	public deactivate(): void {
+		this.enabled = false;
+		this.clearBlacklist();
+		this.selection = [];
+		this.activeHandle = null;
+		this.dragging = false;
+		this.scene.visible = false;
+		this.viewer.dispatchEvent?.({ type: 'transform_changed', tool: this });
+	}
+
+	public setMode(mode: TransformMode): void {
+		if (this.mode === mode) return;
+		this.mode = mode;
+		this.activeHandle = null;
+		this.refreshHandleVisibility();
+		this.viewer.dispatchEvent?.({ type: 'transform_changed', tool: this });
+	}
+
+	/** Drop selection references and the gizmo; used on scene swap and after Delete. */
+	public clearSelection(): void {
+		this.clearBlacklist();
+		this.selection = [];
+		this.activeHandle = null;
+		this.dragging = false;
+		this.scene.visible = false;
+	}
+
+	private clearBlacklist(): void {
+		const blacklist: Set<unknown> | undefined = this.viewer.inputHandler?.blacklist;
+		if (!blacklist) return;
+		for (const selected of this.selection) {
+			blacklist.delete(selected);
+		}
+	}
+
+	private syncSelection(): void {
+		const handler = this.viewer.inputHandler;
+		this.clearBlacklist();
+
+		const rawSelection: unknown[] = Array.isArray(handler?.selection) ? handler.selection : [];
+		this.selection = rawSelection.filter(isTransformableObject);
+
+		if (handler?.blacklist) {
+			for (const selected of this.selection) {
+				handler.blacklist.add(selected);
+			}
+		}
+
+		this.activeHandle = null;
+		if (this.selection.length === 1) {
+			this.scene.visible = true;
+			this.refreshHandleVisibility();
+		} else {
+			this.scene.visible = false;
+		}
+	}
+
+	private onSelectionChanged(e: { oldSelection?: unknown[]; selection?: unknown[] }): void {
+		const previous: unknown[] = Array.isArray(e?.oldSelection)
+			? e.oldSelection
+			: Array.isArray(this.selection) ? this.selection : [];
+
+		this.selection = this.enabled
+			? (Array.isArray(e?.selection) ? e.selection : []).filter(isTransformableObject)
+			: [];
+
+		const handler = this.viewer.inputHandler;
+		if (handler?.blacklist) {
+			for (const object of previous) {
+				if (!this.selection.includes(object)) handler.blacklist.delete(object);
+			}
+			for (const selected of this.selection) handler.blacklist.add(selected);
+		}
+
+		this.activeHandle = null;
+		if (!this.enabled || this.selection.length !== 1) {
+			this.scene.visible = false;
+			return;
+		}
+
+		this.scene.visible = true;
+		this.refreshHandleVisibility();
+	}
+
+	/**
+	 * World-space center plus the gizmo size for one object. Objects carrying a
+	 * local `boundingBox` (volumes, clip volumes) use it directly; measurements and
+	 * profiles fall back to `Box3.setFromObject`, which already includes scale.
+	 */
+	private selectionBounds(object: THREE.Object3D): { center: THREE.Vector3; size: THREE.Vector3 } | null {
+		const localBox = (object as THREE.Object3D & { boundingBox?: THREE.Box3 }).boundingBox;
+
+		if (localBox && !localBox.isEmpty()) {
+			const center = localBox.getCenter(new THREE.Vector3()).applyMatrix4(object.matrixWorld);
+			const size = localBox.getSize(new THREE.Vector3()).multiply(object.scale);
+			if (size.x === 0 || size.y === 0 || size.z === 0) return null;
+			return { center, size };
+		}
+
+		const worldBox = new THREE.Box3().setFromObject(object);
+		if (worldBox.isEmpty()) return null;
+		const center = worldBox.getCenter(new THREE.Vector3());
+		const size = worldBox.getSize(new THREE.Vector3());
+		if (size.x === 0 || size.y === 0 || size.z === 0) return null;
+		return { center, size };
+	}
+
+	/** Rendered from the perspective_overlay pass; EDL/HQ renderers also call it. */
+	public render(): void {
+		if (!this.enabled || !this.scene.visible) return;
+		const camera = this.viewer.scene?.getActiveCamera?.();
+		if (!camera) return;
+		this.viewer.renderer.render(this.scene, camera);
+	}
+
 	setActiveHandle(handle: TransformHandle | null): void {
 		if (this.dragging) {
 			return;
@@ -626,80 +835,34 @@ export class TransformationTool {
 		}
 
 		this.activeHandle = handle;
-
-		if (handle === null) {
-			for (const handleName of Object.keys(this.handles)) {
-				const h = this.handles[handleName];
-				(h.node as any).setOpacity(0);
-			}
-		}
-
-		for (const handleName of Object.keys(this.focusHandles)) {
-			const h = this.focusHandles[handleName];
-			if (this.activeHandle === h) {
-				(h.node as any).setOpacity(1.0);
-			} else {
-				(h.node as any).setOpacity(0.4);
-			}
-		}
-
-		for (const handleName of Object.keys(this.translationHandles)) {
-			const h = this.translationHandles[handleName];
-			if (this.activeHandle === h) {
-				(h.node as any).setOpacity(1.0);
-			} else {
-				(h.node as any).setOpacity(0.4);
-			}
-		}
-
-		for (const handleName of Object.keys(this.rotationHandles)) {
-			const h = this.rotationHandles[handleName];
-			(h.node as any).setOpacity(0.4);
-		}
-
-		for (const handleName of Object.keys(this.scaleHandles)) {
-			const h = this.scaleHandles[handleName];
-			if (this.activeHandle === h) {
-				(h.node as any).setOpacity(1.0);
-
-				const relatedFocusHandle = this.focusHandles[h.name.replace('scale', 'focus')];
-				if (relatedFocusHandle) {
-					(relatedFocusHandle.node as any).setOpacity(0.4);
-				}
-
-				for (const translationHandleName of Object.keys(this.translationHandles)) {
-					const translationHandle = this.translationHandles[translationHandleName];
-					(translationHandle.node as any).setOpacity(0.4);
-				}
-			} else {
-				(h.node as any).setOpacity(0.4);
-			}
-		}
-
-		if (handle) {
-			(handle.node as any).setOpacity(1.0);
-		}
+		this.refreshHandleVisibility();
 	}
 
 	update(): void {
-		if (this.selection.length === 1) {
-			this.scene.visible = true;
+		if (!this.enabled || this.selection.length !== 1) {
+			this.scene.visible = false;
+			return;
+		}
 
-			this.scene.updateMatrix();
-			this.scene.updateMatrixWorld();
+		const selected = this.selection[0];
+		const bounds = this.selectionBounds(selected);
+		if (!bounds) {
+			this.scene.visible = false;
+			return;
+		}
 
-			const selected = this.selection[0];
-			const camera = this.viewer.scene.getActiveCamera();
-			const domElement = this.viewer.renderer.domElement;
-			const mouse = this.viewer.inputHandler?.mouse || new THREE.Vector2();
+		this.scene.visible = true;
+		this.scene.updateMatrix();
 
-			const center = selected.boundingBox.getCenter(new THREE.Vector3()).clone().applyMatrix4(selected.matrixWorld);
+		const camera = this.viewer.scene.getActiveCamera();
+		const domElement = this.viewer.renderer.domElement;
+		const mouse = this.viewer.inputHandler?.mouse || new THREE.Vector2();
 
-			this.scene.scale.copy(selected.boundingBox.getSize(new THREE.Vector3()).multiply(selected.scale));
-			this.scene.position.copy(center);
-			this.scene.rotation.copy(selected.rotation);
+		this.scene.scale.copy(bounds.size);
+		this.scene.position.copy(bounds.center);
+		this.scene.rotation.copy(selected.rotation);
 
-			this.scene.updateMatrixWorld();
+		this.scene.updateMatrixWorld();
 
 			// adjust scale of components
 			for (const handleName of Object.keys(this.handles)) {
@@ -726,7 +889,7 @@ export class TransformationTool {
 				node.scale.copy(scale);
 			}
 
-			// adjust rotation handles
+		// adjust rotation handles
 			if (!this.dragging) {
 				const tWorld = this.scene.matrixWorld;
 				const tObject = tWorld.clone().invert();
@@ -782,19 +945,16 @@ export class TransformationTool {
 				}
 			}
 
-			const ray = Utils.mouseToRay(mouse, camera, domElement.clientWidth, domElement.clientHeight);
-			const raycaster = new THREE.Raycaster(ray.origin, ray.direction);
-			const intersects = raycaster.intersectObjects(this.pickVolumes.filter(v => v.visible), true);
+		const ray = Utils.mouseToRay(mouse, camera, domElement.clientWidth, domElement.clientHeight);
+		const raycaster = new THREE.Raycaster(ray.origin, ray.direction);
+		const intersects = raycaster.intersectObjects(this.pickVolumes.filter(v => v.visible), true);
 
-			if (intersects.length > 0) {
-				const I = intersects[0];
-				const handleName = (I.object as any).handle;
-				this.setActiveHandle(this.handles[handleName]);
-			} else {
-				this.setActiveHandle(null);
-			}
+		if (intersects.length > 0) {
+			const I = intersects[0];
+			const handleName = (I.object as any).handle;
+			this.setActiveHandle(this.handles[handleName]);
 		} else {
-			this.scene.visible = false;
+			this.setActiveHandle(null);
 		}
 	}
 }

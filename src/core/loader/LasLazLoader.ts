@@ -5,6 +5,8 @@ import { workerPool, runtime } from '../runtime/runtime.js';
 import { failNodeLoading } from './loadError.js';
 import { PointAttribute, PointAttributes, PointAttributeTypes } from './PointAttributes.js';
 import { decodeLegacyClassificationByte, type LasClassificationFlags } from '../utils/lasClassification.js';
+import { applyDecodedAttributes } from './applyDecodedAttributes.js';
+import { ensureLasAttributes, updateAttributeRange } from './attributeMapping.js';
 
 export interface LASPoint {
 	position: [number, number, number];
@@ -454,6 +456,7 @@ export class LasLazBatcher {
 			const numberOfReturns = new Uint8Array(e.data.numberOfReturns);
 			const pointSourceIDs = new Uint16Array(e.data.pointSourceID);
 			const indices = new Uint32Array(e.data.indices);
+			applyDecodedAttributes(geometry, e.data, pointAttributes);
 
 			geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 			geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4, true));
@@ -465,12 +468,7 @@ export class LasLazBatcher {
 			geometry.setAttribute('indices', new THREE.BufferAttribute(indices, 4, true));
 
 			for (const key in e.data.ranges) {
-				const range = e.data.ranges[key];
-				const attribute = pointAttributes.attributes.find((a: any) => a.name === key);
-				if (attribute && attribute.range) {
-					attribute.range[0] = Math.min(attribute.range[0], range[0]);
-					attribute.range[1] = Math.max(attribute.range[1], range[1]);
-				}
+				updateAttributeRange(pointAttributes, key, e.data.ranges[key]);
 			}
 
 			const tightBoundingBox = new THREE.Box3(
@@ -564,6 +562,7 @@ export class LasLazLoader {
 
 		await lf.open();
 		const header = await lf.getHeader();
+		ensureLasAttributes(node.pcoGeometry.pointAttributes, header.pointsFormatId);
 
 		const skip = 1;
 		let totalRead = 0;
@@ -611,7 +610,6 @@ export function lasLazAttributes(): PointAttributes {
 	attributes.add(new PointAttribute('rgba', PointAttributeTypes.DATA_TYPE_UINT8, 4));
 	attributes.add(new PointAttribute('intensity', PointAttributeTypes.DATA_TYPE_UINT16, 1));
 	attributes.add(new PointAttribute('classification', PointAttributeTypes.DATA_TYPE_UINT8, 1));
-	attributes.add(new PointAttribute('gps-time', PointAttributeTypes.DATA_TYPE_DOUBLE, 1));
 	attributes.add(new PointAttribute('number of returns', PointAttributeTypes.DATA_TYPE_UINT8, 1));
 	attributes.add(new PointAttribute('return number', PointAttributeTypes.DATA_TYPE_UINT8, 1));
 	attributes.add(new PointAttribute('source id', PointAttributeTypes.DATA_TYPE_UINT16, 1));

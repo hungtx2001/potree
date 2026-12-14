@@ -160,8 +160,19 @@ export class MeasuringTool extends EventDispatcher {
 			e.oldScene.removeEventListener('measurement_removed', this.onRemove);
 		}
 
-		e.scene.addEventListener('measurement_added', this.onAdd);
-		e.scene.addEventListener('measurement_removed', this.onRemove);
+		// Mirror the active scene only. Detach old measurement overlays (keep the
+		// light) and re-add the new scene's pre-existing measurements without
+		// disposing: the retired scene still owns them for A->B->A.
+		for (let i = this.scene.children.length - 1; i >= 0; i--) {
+			const child = this.scene.children[i];
+			if (child instanceof Measure) this.scene.remove(child);
+		}
+		for (const measurement of e.scene?.measurements ?? []) {
+			this.scene.add(measurement);
+		}
+
+		e.scene?.addEventListener('measurement_added', this.onAdd);
+		e.scene?.addEventListener('measurement_removed', this.onRemove);
 	}
 
 	startInsertion(args: any = {}): Measure {

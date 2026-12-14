@@ -130,14 +130,15 @@ export class ClippingTool extends EventDispatcher {
 					return;
 				}
 
-				// The capture-phase mouseup runs before InputHandler's bubble handler.
-				// Defer the drag so it starts after that handler clears its own drag.
-				queueMicrotask(() => {
+				// The capture-phase mouseup runs before InputHandler's bubble handler,
+				// and microtasks run between listeners. A macrotask is the first point
+				// after InputHandler cleared its drag, so the new marker keeps drag events.
+				setTimeout(() => {
 					if (ended) return;
 					this.viewer.inputHandler?.startDragging(
 						polyClipVol.markers[polyClipVol.markers.length - 1]
 					);
-				});
+				}, 0);
 			} else if (e.button === 2) { // MOUSE.RIGHT
 				if (cancel.callback) cancel.callback(e);
 			}

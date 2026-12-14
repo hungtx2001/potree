@@ -18,7 +18,12 @@ import { ProfileTool } from "../core/tools/ProfileTool.js";
 import { VolumeTool } from "../core/tools/VolumeTool.js";
 import { ScreenBoxSelectTool } from "../core/tools/ScreenBoxSelectTool.js";
 import { Compass } from "../core/tools/Compass.js";
-import { BoxVolume } from "../core/tools/Volume.js";
+import { BoxVolume, Volume } from "../core/tools/Volume.js";
+import { ClipVolume } from "../core/tools/ClipVolume.js";
+import { PolygonClipVolume } from "../core/tools/PolygonClipVolume.js";
+import { Profile } from "../core/tools/Profile.js";
+import { Measure } from "../core/tools/Measure.js";
+import { canDeleteSelection } from "../core/navigation/InputHandler.js";
 import { Utils } from "../core/utils/Utils.js";
 import { Features } from "../core/utils/Features.js";
 import { Message } from "../core/utils/Message.js";
@@ -77,6 +82,14 @@ export class Viewer extends EventDispatcher {
 	guiLoadTasks: any[];
 	onVrListeners: any[];
 	cesiumControls: CesiumControls | null;
+	private _cameraAnimation: any = null;
+	private _cameraAnimationState: { running: boolean; cancelled: boolean; completed: boolean; reason: string | null } = {
+		running: false,
+		cancelled: false,
+		completed: false,
+		reason: null,
+	};
+	private _detachCameraAnimationInput: (() => void) | null = null;
 	messages: any[];
 	elMessages: HTMLElement;
 	descriptionContainer: HTMLElement | null;
@@ -335,6 +348,9 @@ export class Viewer extends EventDispatcher {
 			this.inputHandler.setScene(this.scene);
 
 			this.clippingTool = new ClippingTool(this);
+			// Polygon clip volumes live in the clipping marker scene (screen-space
+			// geometry), so it must be raycast for polygon selection.
+			this.inputHandler.registerInteractiveScene(this.clippingTool.sceneMarker);
 			this.transformationTool = new TransformationTool(this);
 			this.navigationCube = new NavigationCube(this);
 			this.navigationCube.visible = false;
@@ -346,6 +362,8 @@ export class Viewer extends EventDispatcher {
 			this.clippingTool.setScene(this.scene);
 			
 			let onPointcloudAdded = (e) => {
+				// A different dataset owns the camera from here on.
+				this.cancelCameraAnimation('scene_changed');
 				if (this.scene.pointclouds.length === 1) {
 					let speed = e.pointcloud.boundingBox.getSize(new THREE.Vector3()).length();
 					speed = speed / 5;
@@ -355,13 +373,29 @@ export class Viewer extends EventDispatcher {
 			};
 
 			let onVolumeRemoved = (e) => {
+				this.inputHandler.unregisterSelectable?.(e.volume);
 				this.inputHandler.deselect(e.volume);
 			};
 
 			const onPointcloudRemoved = (e) => {
+				this.cancelCameraAnimation('scene_changed');
 				this.hqRenderer?.removePointCloud?.(e.pointcloud);
 				this.dispatchEvent({ type: 'pointcloud_removed', pointcloud: e.pointcloud });
 			};
+
+			// Scene objects that support canvas selection. Registering adds the
+			// `select`/`deselect` listeners InputHandler picks by; removal clears
+			// selection, outline and transform references.
+			const selectableHandlers = [
+				['volume_added', (e) => this.inputHandler.registerSelectable?.(e.volume)],
+				['volume_removed', (e) => this.inputHandler.unregisterSelectable?.(e.volume)],
+				['polygon_clip_volume_added', (e) => this.inputHandler.registerSelectable?.(e.volume)],
+				['polygon_clip_volume_removed', (e) => this.inputHandler.unregisterSelectable?.(e.volume)],
+				['measurement_added', (e) => this.inputHandler.registerSelectable?.(e.measurement)],
+				['measurement_removed', (e) => this.inputHandler.unregisterSelectable?.(e.measurement)],
+				['profile_added', (e) => this.inputHandler.registerSelectable?.(e.profile)],
+				['profile_removed', (e) => this.inputHandler.unregisterSelectable?.(e.profile)],
+			];
 
 			// One stable bundle per viewer: a retained old Scene must not keep dispatching
 			// into this viewer after it has been swapped out.
@@ -369,6 +403,7 @@ export class Viewer extends EventDispatcher {
 				['pointcloud_added', onPointcloudAdded],
 				['volume_removed', onVolumeRemoved],
 				['pointcloud_removed', onPointcloudRemoved],
+				...selectableHandlers,
 			];
 			const attachSceneListeners = (scene) => {
 				for (const [type, handler] of sceneListeners) {
@@ -381,15 +416,39 @@ export class Viewer extends EventDispatcher {
 			};
 			this._detachSceneListeners = detachSceneListeners;
 
+			const registerSceneSelectables = (scene) => {
+				if (!scene) return;
+				for (const volume of scene.volumes ?? []) this.inputHandler.registerSelectable?.(volume);
+				for (const volume of scene.polygonClipVolumes ?? []) this.inputHandler.registerSelectable?.(volume);
+				for (const measurement of scene.measurements ?? []) this.inputHandler.registerSelectable?.(measurement);
+				for (const profile of scene.profiles ?? []) this.inputHandler.registerSelectable?.(profile);
+			};
+			const unregisterSceneSelectables = (scene) => {
+				if (!scene) return;
+				for (const volume of scene.volumes ?? []) this.inputHandler.unregisterSelectable?.(volume);
+				for (const volume of scene.polygonClipVolumes ?? []) this.inputHandler.unregisterSelectable?.(volume);
+				for (const measurement of scene.measurements ?? []) this.inputHandler.unregisterSelectable?.(measurement);
+				for (const profile of scene.profiles ?? []) this.inputHandler.unregisterSelectable?.(profile);
+			};
+
 			this.addEventListener('scene_changed', (e) => {
 				this.inputHandler.setScene(e.scene);
 				this.clippingTool.setScene(this.scene);
+				unregisterSceneSelectables(e.oldScene);
 				detachSceneListeners(e.oldScene);
 				this.hqRenderer?.reset?.();
 				attachSceneListeners(e.scene);
+				registerSceneSelectables(e.scene);
+				this.transformationTool?.clearSelection?.();
 			});
 
 			attachSceneListeners(this.scene);
+			registerSceneSelectables(this.scene);
+
+			if (typeof document !== 'undefined') {
+				this._onDeleteKeyDown = (event) => this.handleDeleteKeyDown(event);
+				document.addEventListener('keydown', this._onDeleteKeyDown);
+			}
 		}
 
 		{ // set defaults
@@ -507,8 +566,100 @@ export class Viewer extends EventDispatcher {
 		}
 	};
 
+	/** The DOM subtree this viewer owns (its canvas container). */
+	deleteOwnerRoot() {
+		const canvas = this.renderer?.domElement;
+		if (!canvas) return null;
+		return canvas.closest?.('.potree_container') ?? this.renderArea ?? canvas;
+	}
+
+	/**
+	 * One document keydown listener exists per Viewer; only the viewer whose
+	 * canvas/container holds focus (or the event target) may act on Delete.
+	 */
+	ownsDeleteEvent(event) {
+		const canvas = this.renderer?.domElement;
+		const root = this.deleteOwnerRoot();
+		if (!canvas || !root) return false;
+
+		const contains = (element) => {
+			if (!element) return false;
+			return element === canvas || root.contains?.(element) === true;
+		};
+
+		const activeElement = typeof document !== 'undefined' ? document.activeElement : null;
+		return contains(event?.target) || contains(activeElement);
+	}
+
+	/**
+	 * Delete/Backspace guard: only the owning viewer, text entry and tool-owned
+	 * insertions/drags keep the key; everything else deletes its own selection.
+	 */
+	handleDeleteKeyDown(event) {
+		if (!event || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
+		if (this._isDestroyed) return;
+		if (!this.ownsDeleteEvent(event)) return;
+
+		const activeElement = typeof document !== 'undefined' ? document.activeElement : null;
+		if (!canDeleteSelection(this.inputHandler, event.target, activeElement)) return;
+		// Insertion tools disable navigation controls while they own the pointer.
+		if (this.controls && this.controls.enabled === false) return;
+
+		event.preventDefault();
+		this.deleteSelection();
+	}
+
+	/**
+	 * Removes the selected scene objects through their owning Scene API, reports
+	 * each removal, then clears selection, outlines and the transformation gizmo.
+	 */
+	deleteSelection() {
+		const handler = this.inputHandler;
+		if (!handler || !this.scene) return [];
+
+		const selection = Array.isArray(handler.selection) ? [...handler.selection] : [];
+		const removed = [];
+
+		for (const object of selection) {
+			let didRemove = false;
+
+			if (object instanceof Volume) {
+				this.scene.removeVolume(object);
+				didRemove = !this.scene.volumes.includes(object);
+			} else if (object instanceof PolygonClipVolume) {
+				this.scene.removePolygonClipVolume(object);
+				// ClippingTool only detaches polygons from its volume scene; the
+				// marker scene owns the rendered node.
+				object.removeFromParent?.();
+				didRemove = !this.scene.polygonClipVolumes.includes(object) && object.parent == null;
+			} else if (object instanceof Profile) {
+				this.scene.removeProfile(object);
+				didRemove = !this.scene.profiles.includes(object);
+			} else if (object instanceof Measure) {
+				this.scene.removeMeasurement(object);
+				didRemove = !this.scene.measurements.includes(object);
+			} else if (object instanceof ClipVolume) {
+				object.removeFromParent?.();
+				didRemove = object.parent == null;
+			} else if (this.scene.annotations?.children?.includes(object)) {
+				this.scene.removeAnnotation(object);
+				didRemove = !this.scene.annotations.children.includes(object);
+			}
+
+			if (didRemove) {
+				removed.push(object);
+				this.dispatchEvent({ type: 'object_removed', object });
+			}
+		}
+
+		handler.deselectAll();
+		this.transformationTool?.deactivate?.();
+		return removed;
+	}
+
 	setControls(controls){
 		if (controls !== this.controls) {
+			this.cancelCameraAnimation('controls_changed');
 			if (this.controls === this.cesiumControls && controls !== this.cesiumControls) {
 				this.cesiumControls?.destroy();
 				this.cesiumControls = null;
@@ -723,12 +874,13 @@ export class Viewer extends EventDispatcher {
 			intensity: ['intensity'],
 			'intensity gradient': ['intensity'],
 			classification: ['classification'],
-			'return number': ['return number', 'returnNumber'],
-			returnnumber: ['return number', 'returnNumber'],
-			source: ['source', 'sourceId', 'point source id'],
-			'gps time': ['gps time', 'gpsTime'],
-			normals: ['normal'],
-			normal: ['normal'],
+			'return number': ['return number', 'returnNumber', 'returns'],
+			returnnumber: ['return number', 'returnNumber', 'returns'],
+			source: ['source', 'sourceId', 'point source id', 'pointSourceId'],
+			'gps time': ['gps-time', 'gps time', 'gpsTime'],
+			gpstime: ['gps-time', 'gps time', 'gpsTime'],
+			normals: ['normal', 'normal_oct16', 'normal_spheremapped', 'normal_floats', 'normalx'],
+			normal: ['normal', 'normal_oct16', 'normal_spheremapped', 'normal_floats', 'normalx'],
 			phong: ['normal'],
 			indices: ['indices'],
 			composite: ['rgba', 'rgb'],
@@ -740,8 +892,13 @@ export class Viewer extends EventDispatcher {
 			if (!Array.isArray(attributes)) continue;
 			const available = attributes.map((attribute) => String(attribute.name).toLowerCase());
 			for (const name of wanted) {
-				if (available.includes(name)) {
-					pointcloud.material.activeAttributeName = name;
+				const lower = name.toLowerCase();
+				// Legacy source names resolve to the renderer's `normal` / `gps-time` attribute.
+				const target = ['normalx', 'normal_oct16', 'normal_spheremapped', 'normal_floats'].includes(lower)
+					? 'normal'
+					: lower === 'gpstime' ? 'gps-time' : name;
+				if (available.includes(lower) || available.includes(target)) {
+					pointcloud.material.activeAttributeName = target;
 					break;
 				}
 			}
@@ -981,7 +1138,89 @@ export class Viewer extends EventDispatcher {
 		this.dispatchEvent({ 'type': 'length_unit_changed', 'viewer': this, value: lengthUnitValue });
 	};
 
+	/** Current fly-to lifecycle: running/cancelled/completed and the last reason. */
+	getCameraAnimationState() {
+		return { ...this._cameraAnimationState };
+	};
+
+	isCameraAnimationRunning() {
+		return this._cameraAnimation !== null;
+	};
+
+	/**
+	 * Stops the active fly-to without moving the camera further. Idempotent.
+	 * Returns whether an animation was running. `reason` is reported in the
+	 * `focusing_cancelled` event and in `getCameraAnimationState()`.
+	 */
+	cancelCameraAnimation(reason = 'cancelled') {
+		const animation = this._cameraAnimation;
+		if (!animation) return false;
+
+		this._cameraAnimation = null;
+		animation.tween?.stop?.();
+		TWEEN.remove(animation.tween);
+		this._detachCameraAnimationInput?.();
+		this._detachCameraAnimationInput = null;
+		this._cameraAnimationState = {
+			running: false,
+			cancelled: true,
+			completed: false,
+			reason,
+		};
+		this.dispatchEvent({ type: 'focusing_cancelled', target: this, reason });
+		return true;
+	};
+
+	/** User camera input (drag/wheel/touch/key) cancels a fly-to, not a tool action. */
+	_attachCameraAnimationInputCancel() {
+		const inputHandler = this.inputHandler;
+		const controls = this.getControls?.();
+		const cancel = () => { this.cancelCameraAnimation('input'); };
+		const controlEvents = ['start', 'drag', 'mousewheel', 'dblclick', 'touchstart', 'touchmove'];
+		const inputEvents = ['keydown'];
+		const attached: [any, string][] = [];
+		const attach = (target, events) => {
+			if (!target?.addEventListener) return;
+			for (const type of events) {
+				target.addEventListener(type, cancel);
+				attached.push([target, type]);
+			}
+		};
+
+		attach(controls, controlEvents);
+		attach(inputHandler, inputEvents);
+
+		return () => {
+			for (const [target, type] of attached) target.removeEventListener(type, cancel);
+		};
+	};
+
+	_finishCameraAnimation(tween) {
+		const animation = this._cameraAnimation;
+		if (tween && animation?.tween !== tween) return;
+		if (!tween && !this._cameraAnimationState.running) return;
+
+		this._cameraAnimation = null;
+		this._detachCameraAnimationInput?.();
+		this._detachCameraAnimationInput = null;
+		this._cameraAnimationState = {
+			running: false,
+			cancelled: false,
+			completed: true,
+			reason: 'completed',
+		};
+		// A preset/fit replaced the Cesium-owned camera; push the final pose back
+		// so the next Cesium frame does not undo it.
+		this.cesiumControls?.syncToCesium?.();
+		this.dispatchEvent({ type: 'focusing_finished', target: this });
+	};
+
 	zoomTo(node, factor, animationDuration = 0){
+		if (!node || this._isDestroyed) return;
+
+		// New fly-to supersedes the old one instead of stacking tweens.
+		this.cancelCameraAnimation('superseded');
+
 		let view = this.scene.view;
 
 		let camera = this.scene.cameraP.clone();
@@ -1001,41 +1240,65 @@ export class Viewer extends EventDispatcher {
 		} else {
 			bs = node.boundingBox.getBoundingSphere(new THREE.Sphere());
 		}
-		bs = bs.clone().applyMatrix4(node.matrixWorld); 
+		bs = bs.clone().applyMatrix4(node.matrixWorld);
 
 		let startPosition = view.position.clone();
 		let endPosition = camera.position.clone();
 		let startTarget = view.getPivot();
-		let endTarget = bs.center;
+		let endTarget = bs.center.clone();
+
+		// Orthographic scale is view.radius (frustum [-r, r] x [-r/aspect, r/aspect]);
+		// the perspective clone's sphere-fit distance is the wrong lever there.
+		if (this.scene.cameraMode === CameraMode.ORTHOGRAPHIC) {
+			const aspect = Math.max(1e-6, this.scene.cameraP.aspect || 1);
+			const radius = Math.max(1e-6, bs.radius * factor) * Math.max(1, aspect);
+			endTarget = bs.center.clone();
+			endPosition = endTarget.clone().sub(view.direction.multiplyScalar(radius));
+		}
+
+		this._cameraAnimationState = {
+			running: true,
+			cancelled: false,
+			completed: false,
+			reason: null,
+		};
+		this.dispatchEvent({ type: 'focusing_started', target: this });
+
+		if (!(animationDuration > 0)) {
+			view.position.copy(endPosition);
+			view.lookAt(endTarget);
+			this._finishCameraAnimation(null);
+			return;
+		}
+
 		let easing = TWEEN.Easing.Quartic.Out;
+		const progress = { x: 0 };
+		const tween = new TWEEN.Tween(progress)
+			.to({ x: 1 }, animationDuration)
+			.easing(easing);
 
-		{ // animate camera position
-			let pos = startPosition.clone();
-			let tween = new TWEEN.Tween(pos).to(endPosition, animationDuration);
-			tween.easing(easing);
+		tween.onUpdate(() => {
+			const t = progress.x;
+			view.position.set(
+				startPosition.x + (endPosition.x - startPosition.x) * t,
+				startPosition.y + (endPosition.y - startPosition.y) * t,
+				startPosition.z + (endPosition.z - startPosition.z) * t
+			);
+			view.lookAt(
+				startTarget.x + (endTarget.x - startTarget.x) * t,
+				startTarget.y + (endTarget.y - startTarget.y) * t,
+				startTarget.z + (endTarget.z - startTarget.z) * t
+			);
+		});
+		tween.onComplete(() => {
+			view.position.copy(endPosition);
+			view.lookAt(endTarget);
+			this._finishCameraAnimation(tween);
+		});
 
-			tween.onUpdate(() => {
-				view.position.copy(pos);
-			});
-
-			tween.start();
-		}
-
-		{ // animate camera target
-			let target = startTarget.clone();
-			let tween = new TWEEN.Tween(target).to(endTarget, animationDuration);
-			tween.easing(easing);
-			tween.onUpdate(() => {
-				view.lookAt(target);
-			});
-			tween.onComplete(() => {
-				view.lookAt(target);
-				this.dispatchEvent({type: 'focusing_finished', target: this});
-			});
-
-			this.dispatchEvent({type: 'focusing_started', target: this});
-			tween.start();
-		}
+		this._cameraAnimation = { tween, progress };
+		this._detachCameraAnimationInput = this._attachCameraAnimationInputCancel();
+		tween.start();
 	};
 
 	moveToGpsTimeVicinity(time){
@@ -1172,6 +1435,7 @@ export class Viewer extends EventDispatcher {
 	}
 	
 	setCameraMode(mode){
+		this.cancelCameraAnimation('camera_mode_changed');
 		this.scene.cameraMode = mode;
 
 		for(let pointcloud of this.scene.pointclouds) {
@@ -1399,6 +1663,8 @@ export class Viewer extends EventDispatcher {
 	setCesiumViewer(cesiumViewer, projection, cesiumLib?, options: CesiumProjectionOptions = {}): CesiumControls | null {
 		if (this._isDestroyed) return null;
 
+		this.cancelCameraAnimation('cesium_handoff');
+
 		// Re-attaching must not leak the previous controller/listeners.
 		if (this.cesiumControls) {
 			this.cesiumControls.destroy();
@@ -1473,6 +1739,9 @@ export class Viewer extends EventDispatcher {
 		if (this._isDestroyed) return;
 		this._isDestroyed = true;
 
+		// Ends the active fly-to before the camera/scene it writes to is released.
+		this.cancelCameraAnimation('destroy');
+
 		// Tools still hold canvas listeners and a drag on the scene about to be
 		// released; end them before teardown.
 		this.dispatchEvent({ type: 'cancel_insertions' });
@@ -1480,6 +1749,11 @@ export class Viewer extends EventDispatcher {
 
 		this._detachSceneListeners?.(this.scene);
 		this._detachSceneListeners = null;
+
+		if (this._onDeleteKeyDown && typeof document !== 'undefined') {
+			document.removeEventListener('keydown', this._onDeleteKeyDown);
+			this._onDeleteKeyDown = null;
+		}
 
 		if (this.renderer?.setAnimationLoop) {
 			this.renderer.setAnimationLoop(null);
@@ -1850,6 +2124,13 @@ export class Viewer extends EventDispatcher {
 
 		if(!this.visibleAnnotations){
 			this.visibleAnnotations = new Set();
+		}
+
+		// The global annotation switch must change real DOM hit-targets and POV
+		// sprites, not just the stored flag.
+		this.scene?.annotations?.setAnnotationsShown?.(this.showAnnotations !== false);
+		if (!this.showAnnotations) {
+			return;
 		}
 
 		this.scene.annotations.updateBounds();

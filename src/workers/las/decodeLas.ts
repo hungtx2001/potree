@@ -27,6 +27,8 @@ export interface LasDecodedMessage {
 	returnNumber: ArrayBuffer;
 	numberOfReturns: ArrayBuffer;
 	pointSourceID: ArrayBuffer;
+	gpsTime?: ArrayBuffer;
+	gpsMeta?: { offset: number; range: number };
 	indices: ArrayBuffer;
 	mean: number[];
 	tightBoundingBox: { min: number[]; max: number[] };
@@ -41,14 +43,15 @@ export interface LasDecodeResult {
 interface FormatLayout {
 	pointFormat: number;
 	colorOffset: number | null;
+	gpsOffset: number | null;
 }
 
 function layoutFor(pointFormatID: number): FormatLayout {
 	switch (pointFormatID) {
-		case 0: return { pointFormat: 0, colorOffset: null };
-		case 1: return { pointFormat: 1, colorOffset: null };
-		case 2: return { pointFormat: 2, colorOffset: 20 };
-		case 3: return { pointFormat: 3, colorOffset: 28 };
+		case 0: return { pointFormat: 0, colorOffset: null, gpsOffset: null };
+		case 1: return { pointFormat: 1, colorOffset: null, gpsOffset: 20 };
+		case 2: return { pointFormat: 2, colorOffset: 20, gpsOffset: null };
+		case 3: return { pointFormat: 3, colorOffset: 28, gpsOffset: 20 };
 		default:
 			throw new Error(
 				`LAS point format ${pointFormatID} is not supported by LASDecoderWorker; ` +
@@ -59,7 +62,7 @@ function layoutFor(pointFormatID: number): FormatLayout {
 
 export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 	const { buffer, pointSize, pointFormatID, scale, offset, mins } = input;
-	const { colorOffset } = layoutFor(pointFormatID);
+	const { colorOffset, gpsOffset } = layoutFor(pointFormatID);
 
 	const available = Math.floor(buffer.byteLength / pointSize);
 	const numPoints = Math.min(Math.max(0, Math.floor(input.numPoints)), available);
@@ -74,6 +77,9 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 	const numberOfReturns = new ArrayBuffer(numPoints);
 	const pointSourceID = new ArrayBuffer(numPoints * 2);
 	const indices = new ArrayBuffer(numPoints * 4);
+	const gpsTime = gpsOffset === null ? undefined : new ArrayBuffer(numPoints * 4);
+	const gpsTime64 = gpsOffset === null ? undefined : new Float64Array(numPoints);
+	const gpsRange: [number, number] = [Infinity, -Infinity];
 
 	const positions = new Float32Array(position);
 	const colors = new Uint8Array(color);
@@ -83,6 +89,7 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 	const returnNumbers = new Uint8Array(returnNumber);
 	const numberOfReturnsArray = new Uint8Array(numberOfReturns);
 	const pointSourceIDs = new Uint16Array(pointSourceID);
+	const gpsTimeArray = gpsTime ? new Float32Array(gpsTime) : undefined;
 	const indexArray = new Uint32Array(indices);
 
 	const ranges: Record<string, [number, number]> = {
@@ -147,6 +154,13 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 		update(ranges['number of returns'], countValue);
 		update(ranges['source id'], sourceIdValue);
 
+		if (gpsTime64 && gpsTimeArray && gpsOffset !== null) {
+			const value = view.getFloat64(base + gpsOffset, true);
+			gpsTime64[i] = value;
+			gpsRange[0] = Math.min(gpsRange[0], value);
+			gpsRange[1] = Math.max(gpsRange[1], value);
+		}
+
 		if (colorOffset !== null) {
 			const r = view.getUint16(base + colorOffset + 0, true);
 			const g = view.getUint16(base + colorOffset + 2, true);
@@ -160,6 +174,15 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 		colors[4 * i + 3] = 255;
 	}
 
+	let gpsMeta: { offset: number; range: number } | undefined;
+	if (gpsTimeArray && gpsTime64 && Number.isFinite(gpsRange[0])) {
+		for (let i = 0; i < numPoints; i++) {
+			gpsTimeArray[i] = gpsTime64[i] - gpsRange[0];
+		}
+		gpsMeta = { offset: gpsRange[0], range: gpsRange[1] - gpsRange[0] };
+		ranges['gps-time'] = [gpsRange[0], gpsRange[1]];
+	}
+
 	const message: LasDecodedMessage = {
 		position,
 		color,
@@ -169,6 +192,8 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 		returnNumber,
 		numberOfReturns,
 		pointSourceID,
+		gpsTime,
+		gpsMeta,
 		indices,
 		mean,
 		tightBoundingBox,
@@ -187,6 +212,7 @@ export function decodeLasPoints(input: LasDecodeInput): LasDecodeResult {
 			numberOfReturns,
 			pointSourceID,
 			indices,
+			...(gpsTime ? [gpsTime] : []),
 		],
 	};
 }

@@ -27,10 +27,13 @@ export interface EptLazDecoded {
 	numberOfReturns: ArrayBuffer;
 	pointSourceId: ArrayBuffer;
 	gpsTime: ArrayBuffer;
+	gpsMeta: { offset: number; range: number };
+	normal?: ArrayBuffer;
+	extras?: Record<string, ArrayBuffer>;
+	extraRanges?: Record<string, [number, number]>;
 	indices: ArrayBuffer;
 	mean: number[];
 	tightBoundingBox: { min: number[]; max: number[] };
-	gpsMeta: { offset: number; range: number };
 	ranges: Record<string, [number, number]>;
 }
 
@@ -69,6 +72,22 @@ export async function decodeEptLazChunk(input: EptLazInput): Promise<EptLazDecod
 	const indices = new ArrayBuffer(pointCount * 4);
 	const gpsTime64 = new Float64Array(pointCount);
 	const color16 = new Uint16Array(pointCount * 3);
+	const normalParts = ['NormalX', 'NormalY', 'NormalZ'];
+	const hasNormal = normalParts.every((name) => view.dimensions?.[name]);
+	const normal = hasNormal ? new ArrayBuffer(pointCount * 3 * 4) : undefined;
+	const normalArray = normal ? new Float32Array(normal) : undefined;
+	const extraNames = eb
+		.map((extraByte) => extraByte.name)
+		.filter((name) => name && !normalParts.includes(name) && view.dimensions?.[name]);
+	const extras: Record<string, ArrayBuffer> = {};
+	const extraRanges: Record<string, [number, number]> = {};
+	const extraArrays: Record<string, Float32Array> = {};
+	for (const name of extraNames) {
+		const buffer = new ArrayBuffer(pointCount * 4);
+		extras[name] = buffer;
+		extraArrays[name] = new Float32Array(buffer);
+		extraRanges[name] = [Infinity, -Infinity];
+	}
 
 	const positions = new Float32Array(position);
 	const colors = new Uint8Array(color);
@@ -111,6 +130,8 @@ export async function decodeEptLazChunk(input: EptLazInput): Promise<EptLazDecod
 		red: view.dimensions.Red ? view.getter('Red') : null,
 		green: view.dimensions.Green ? view.getter('Green') : null,
 		blue: view.dimensions.Blue ? view.getter('Blue') : null,
+		normal: hasNormal ? normalParts.map((name) => view.getter(name)) : null,
+		extras: Object.fromEntries(extraNames.map((name) => [name, view.getter(name)])),
 	};
 
 	for (let i = 0; i < pointCount; i++) {
@@ -168,6 +189,16 @@ export async function decodeEptLazChunk(input: EptLazInput): Promise<EptLazDecod
 			color16[3 * i + 1] = g;
 			color16[3 * i + 2] = b;
 		}
+		if (normalArray && get.normal) {
+			normalArray[3 * i + 0] = get.normal[0](i);
+			normalArray[3 * i + 1] = get.normal[1](i);
+			normalArray[3 * i + 2] = get.normal[2](i);
+		}
+		for (const name of extraNames) {
+			const value = get.extras[name](i);
+			extraArrays[name][i] = value;
+			update(extraRanges[name], value);
+		}
 		colors[4 * i + 3] = 255;
 	}
 
@@ -203,6 +234,9 @@ export async function decodeEptLazChunk(input: EptLazInput): Promise<EptLazDecod
 		gpsTime,
 		indices,
 		mean,
+		normal,
+		extras: extraNames.length > 0 ? extras : undefined,
+		extraRanges: extraNames.length > 0 ? extraRanges : undefined,
 		tightBoundingBox: {
 			min: [ranges.x[0], ranges.y[0], ranges.z[0]],
 			max: [ranges.x[1], ranges.y[1], ranges.z[1]],
@@ -226,6 +260,8 @@ export async function decodeEptLazChunk(input: EptLazInput): Promise<EptLazDecod
 		transferables: [
 			position, color, intensity, classification, returnNumber,
 			numberOfReturns, pointSourceId, gpsTime, indices,
+			...(normal ? [normal] : []),
+			...Object.values(extras),
 		],
 	};
 }

@@ -779,14 +779,16 @@ bool pointInClipPolygon(vec3 point, int polyIdx) {
 
 void doClipping(){
 
+	#if defined(has_classification)
 	{
-		vec4 cl = getClassification(); 
+		vec4 cl = getClassification();
 		if(cl.a == 0.0){
 			gl_Position = vec4(100.0, 100.0, 100.0, 0.0);
-			
+
 			return;
 		}
 	}
+	#endif
 
 	#if defined(clip_return_number_enabled)
 	{ // return number filter

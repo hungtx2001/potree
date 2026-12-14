@@ -399,6 +399,9 @@ export class Scene extends EventDispatcher {
 				scene: this,
 				profile
 			});
+			// Fallback owner for headless/API removal: ProfileTool also disposes on the
+			// profile_removed event; dispose is idempotent.
+			profile.dispose?.();
 		}
 	}
 

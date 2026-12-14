@@ -166,6 +166,8 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 			uFilterNumberOfReturnsRange: { value: [0, 7] },
 			uFilterGPSTimeClipRange: { value: [0, 7] },
 			uFilterPointSourceIDClipRange: { value: [0, 65535] },
+			uGpsScale: { value: 1 },
+			uGpsOffset: { value: 0 },
 			matcapTextureUniform: { value: this.matcapTexture },
 			backfaceCulling: { value: false },
 		};

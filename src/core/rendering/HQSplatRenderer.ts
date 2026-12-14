@@ -17,6 +17,9 @@ export class HQSplatRenderer {
 	gl: WebGLRenderingContext | WebGL2RenderingContext;
 	initialized: boolean;
 	useEDL: boolean = false;
+	/** HQ splatting renders circular weighted kernels; other shapes are not supported. */
+	static readonly SUPPORTED_SHAPES: ReadonlySet<PointShape> = new Set([PointShape.CIRCLE]);
+	private unsupportedWarnings = new Set<string>();
 
 	constructor(viewer: any) {
 		this.viewer = viewer;
@@ -60,6 +63,41 @@ export class HQSplatRenderer {
 		});
 
 		this.initialized = true;
+	}
+
+	/** Capability source of truth for UI that cannot hold the renderer instance. */
+	static isPointShapeSupported(shape: PointShape): boolean {
+		return HQSplatRenderer.SUPPORTED_SHAPES.has(shape);
+	}
+
+	/** HQ composites weighted splats at full opacity; per-cloud opacity is not applied. */
+	static isOpacitySupported(opacity: number): boolean {
+		return opacity === 1;
+	}
+
+	supportsPointShape(shape: PointShape): boolean {
+		return HQSplatRenderer.isPointShapeSupported(shape);
+	}
+
+	supportsOpacity(opacity: number): boolean {
+		return HQSplatRenderer.isOpacitySupported(opacity);
+	}
+
+	/** Surface a user setting HQ cannot honour instead of silently overwriting it. */
+	private reportUnsupported(pointcloud: any, property: 'shape' | 'opacity', value: number): void {
+		const key = `${pointcloud.id ?? pointcloud.name ?? ''}:${property}:${value}`;
+		if (this.unsupportedWarnings.has(key)) return;
+		this.unsupportedWarnings.add(key);
+		console.warn(
+			`[HQSplatRenderer] ${property} is not supported in HQ splat mode; rendering with ${property === 'shape' ? 'CIRCLE' : 'opacity 1'}.`,
+		);
+		this.viewer.dispatchEvent({
+			type: 'hq_unsupported',
+			viewer: this.viewer,
+			pointcloud,
+			property,
+			value,
+		});
 	}
 
 	/** Drop the materials owned for one cloud; the renderer cache releases their GL programs. */
@@ -148,7 +186,14 @@ export class HQSplatRenderer {
 		const originalMaterials = new Map<any, any>();
 
 		for (const pointcloud of visiblePointClouds) {
-			originalMaterials.set(pointcloud, pointcloud.material);
+			const userMaterial = pointcloud.material;
+			originalMaterials.set(pointcloud, userMaterial);
+			if (!this.supportsPointShape(userMaterial.shape)) {
+				this.reportUnsupported(pointcloud, 'shape', userMaterial.shape);
+			}
+			if (!this.supportsOpacity(userMaterial.opacity)) {
+				this.reportUnsupported(pointcloud, 'opacity', userMaterial.opacity);
+			}
 
 			if (!this.attributeMaterials.has(pointcloud)) {
 				const attributeMaterial = new PointCloudMaterial();
