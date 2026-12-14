@@ -63,8 +63,8 @@ export default defineConfig({
         'workers/BinaryDecoderWorker': resolve(__dirname, 'src/workers/BinaryDecoderWorker.ts'),
       },
       name: 'Potree',
-      formats: ['es', 'cjs'],
-      fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'js' : 'cjs'}`,
+      formats: ['es'],
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
     rollupOptions: {
       external: [

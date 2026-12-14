@@ -1,77 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="utf-8">
-	<title>Potree Core - Pure Three.js Integration (Zero DOM)</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Potree 2.0 — Headless Core + Three.js</title>
 	<style>
-		body {
+		html, body {
 			margin: 0;
+			padding: 0;
+			width: 100%;
+			height: 100%;
 			overflow: hidden;
 			background: #111;
-			font-family: sans-serif;
+			font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 		}
+
 		#info {
 			position: absolute;
-			top: 10px;
-			left: 10px;
-			color: #fff;
-			background: rgba(0, 0, 0, 0.6);
+			top: 12px;
+			left: 12px;
 			padding: 8px 14px;
-			border-radius: 4px;
-			font-size: 13px;
+			border-radius: 6px;
+			background: rgba(0, 0, 0, 0.65);
+			color: #f8fafc;
+			font-size: 12px;
 			pointer-events: none;
-			z-index: 100;
+			z-index: 10;
 		}
+
 		canvas {
-			width: 100vw;
-			height: 100vh;
 			display: block;
 		}
 	</style>
 </head>
 <body>
-	<div id="info">Potree Core - Pure Three.js Canvas Demo (No jQuery, No Sidebar DOM)</div>
+	<div id="info">Potree 2.0 Core — Pure Three.js pipeline (run via <code>npm run dev</code>)</div>
 
 	<script type="module">
 		import * as THREE from 'three';
-		import { PointCloudOctree, loadPointCloud, updatePointClouds } from '../src/core.ts';
-		import { PointCloudMaterial } from '../src/materials/PointCloudMaterial.js';
+		import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+		import { loadPointCloud, updatePointClouds } from '/src/core/index.ts';
 
 		const scene = new THREE.Scene();
 		const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 10000);
-		camera.position.set(0, 50, 100);
+		camera.position.set(0, -10, 8);
+		camera.up.set(0, 0, 1);
 
 		const renderer = new THREE.WebGLRenderer({ antialias: true });
+		renderer.setPixelRatio(window.devicePixelRatio);
 		renderer.setSize(window.innerWidth, window.innerHeight);
 		document.body.appendChild(renderer.domElement);
 
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enableDamping = true;
 
-		// Lighting
-		const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-		scene.add(ambientLight);
+		const pointclouds = [];
 
-		let pointclouds = [];
+		loadPointCloud('/pointclouds/lion_takanawa/cloud.js', 'lion_takanawa')
+			.then(({ pointcloud }) => {
+				scene.add(pointcloud);
+				pointclouds.push(pointcloud);
 
-		loadPointCloud("../pointclouds/vol_total/cloud.js", "vol_total").then(e => {
-			scene.add(e.pointcloud);
-			pointclouds.push(e.pointcloud);
-		}).catch(err => {
-			console.log("Demo pointcloud notice:", err.message);
-		});
+				const box = pointcloud.pcoGeometry.boundingBox;
+				if (box) {
+					const center = box.getCenter(new THREE.Vector3());
+					const size = box.getSize(new THREE.Vector3()).length();
+					controls.target.copy(center);
+					camera.position.copy(center).add(new THREE.Vector3(size, -size, size * 0.6));
+					controls.update();
+				}
+			})
+			.catch((err) => {
+				console.warn('Could not load default point cloud:', err);
+			});
 
-		function animate() {
-			requestAnimationFrame(animate);
+		renderer.setAnimationLoop(() => {
 			controls.update();
-
 			if (pointclouds.length > 0) {
 				updatePointClouds(pointclouds, camera, renderer);
 			}
-
 			renderer.render(scene, camera);
-		}
-		animate();
+		});
 
 		window.addEventListener('resize', () => {
 			camera.aspect = window.innerWidth / window.innerHeight;

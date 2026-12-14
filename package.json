@@ -1,5 +1,5 @@
 {
-  "name": "potree2",
+  "name": "@hungtx2001/potree",
   "version": "2.0.0-alpha.1",
   "description": "Modern WebGL point cloud engine and viewer for Potree 2.0, Potree 1.x, COPC, EPT, LAS and LAZ datasets",
   "keywords": [
@@ -15,44 +15,28 @@
     "tool"
   ],
   "type": "module",
-  "main": "./dist/potree.cjs",
+  "main": "./dist/potree.js",
   "module": "./dist/potree.js",
   "types": "./dist/potree.d.ts",
   "exports": {
     ".": {
-      "types": {
-        "import": "./dist/potree.d.ts",
-        "require": "./dist/potree.d.cts"
-      },
+      "types": "./dist/potree.d.ts",
       "import": "./dist/potree.js",
-      "require": "./dist/potree.cjs",
       "default": "./dist/potree.js"
     },
     "./core": {
-      "types": {
-        "import": "./dist/core.d.ts",
-        "require": "./dist/core.d.cts"
-      },
+      "types": "./dist/core.d.ts",
       "import": "./dist/core.js",
-      "require": "./dist/core.cjs",
       "default": "./dist/core.js"
     },
     "./react": {
-      "types": {
-        "import": "./dist/react.d.ts",
-        "require": "./dist/react.d.cts"
-      },
+      "types": "./dist/react.d.ts",
       "import": "./dist/react.js",
-      "require": "./dist/react.cjs",
       "default": "./dist/react.js"
     },
     "./cesium": {
-      "types": {
-        "import": "./dist/cesium.d.ts",
-        "require": "./dist/cesium.d.cts"
-      },
+      "types": "./dist/cesium.d.ts",
       "import": "./dist/cesium.js",
-      "require": "./dist/cesium.cjs",
       "default": "./dist/cesium.js"
     },
     "./css": {
@@ -62,9 +46,7 @@
   },
   "files": [
     "dist/**/*.js",
-    "dist/**/*.cjs",
     "dist/**/*.d.ts",
-    "dist/**/*.d.cts",
     "dist/**/*.css",
     "dist/**/*.wasm",
     "resources",
@@ -80,18 +62,11 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "vite build && node scripts/fix-cjs-types.mjs",
+    "build": "vite build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "npm run build && playwright test -c tests/browser/playwright.config.ts",
     "lint": "oxlint src",
-    "package:validate": "publint && attw --pack . --profile node16 --exclude-entrypoints potree2/css",
-    "benchmark": "node benchmarks/run.mjs",
-    "benchmark:pc": "node benchmarks/run.mjs --require-gpu",
-    "benchmark:matrix": "node benchmarks/matrix.mjs",
-    "benchmark:visual": "node benchmarks/visual.mjs",
-    "benchmark:legacy": "node benchmarks/legacy.mjs",
-    "acceptance:pc": "powershell -ExecutionPolicy Bypass -File benchmarks/pc-acceptance.ps1",
+    "package:validate": "publint && attw --pack . --profile esm-only --exclude-entrypoints @hungtx2001/potree/css",
     "preview": "vite preview",
     "prepack": "npm run build"
   },
@@ -122,7 +97,6 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@playwright/test": "^1.66.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.0",

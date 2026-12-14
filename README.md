@@ -4,10 +4,8 @@ Modern TypeScript/ESM point-cloud engine for Potree 2.0 metadata, Potree 1.x, CO
 LAS/LAZ nodes, with a WebGL2 viewer, headless core, React 19 UI suite and optional Cesium
 camera synchronization.
 
-> **Release status:** `2.0.0-alpha.1`. The package is **not published on npm**. The local
-> package name is `potree2` because `potree` is already owned on the public registry. Commands
-> below use the local tarball (`npm install ./potree2-2.0.0-alpha.1.tgz`) until a release is
-> approved.
+> **Release status:** `2.0.0-alpha.1`. Commands below use the local tarball
+> (`npm install ./potree-2.0.0-alpha.1.tgz`) until a release is published.
 
 ## Requirements
 
@@ -17,7 +15,7 @@ camera synchronization.
 | Node.js | `>=20.19.0` for `require()`/CJS type resolution (ESM-only dependencies are loaded through Node's synchronous ESM support) |
 | three | `>=0.150.0 <0.190.0` (peer dependency) |
 | React | 18+ (optional peer; the suite is tested with React 19) |
-| Cesium | 1.100+ (optional peer, only for `potree2/cesium`) |
+| Cesium | 1.100+ (optional peer, only for `@hungtx2001/potree/cesium`) |
 
 No global `window.Potree`, `window.THREE`, jQuery or script-order dependency is used. Import the
 package through a bundler or native ESM; CSS is a separate, scoped entry point.
@@ -26,27 +24,27 @@ package through a bundler or native ESM; CSS is a separate, scoped entry point.
 
 ```bash
 # from the built tarball (package not published yet)
-npm install ./potree2-2.0.0-alpha.1.tgz three
+npm install ./potree-2.0.0-alpha.1.tgz three
 
 # after a release is approved
-npm install potree2 three
+npm install @hungtx2001/potree three
 
-npm install react react-dom      # only for potree2/react
-npm install cesium               # only for potree2/cesium
+npm install react react-dom      # only for potree/react
+npm install cesium               # only for potree/cesium
 ```
 
 ## Public entry points
 
 | Entry | Content | Needs DOM/WebGL |
 | :--- | :--- | :--- |
-| `potree2` | Full Viewer, scene, tools, exporters | at construction, not at import |
-| `potree2/core` | Loaders, octree/LOD, materials, renderers, measurements, exporters | only for rendering/tools that create GPU objects |
-| `potree2/react` | React 19 components and hooks | at mount |
-| `potree2/cesium` | `CesiumControls`, `CesiumPotreeOverlay` | at mount |
-| `potree2/css` | Scoped stylesheet (`dist/potree.css`) | n/a |
+| `@hungtx2001/potree` | Full Viewer, scene, tools, exporters | at construction, not at import |
+| `@hungtx2001/potree/core` | Loaders, octree/LOD, materials, renderers, measurements, exporters | only for rendering/tools that create GPU objects |
+| `@hungtx2001/potree/react` | React 19 components and hooks | at mount |
+| `@hungtx2001/potree/cesium` | `CesiumControls`, `CesiumPotreeOverlay` | at mount |
+| `@hungtx2001/potree/css` | Scoped stylesheet (`dist/potree.css`) | n/a |
 
-`potree2/core` is import-safe in Node (no top-level `document`/`window` access). Rendering and
-GPU-backed tools require a real WebGL 2 context. `potree2/react` and `potree2/cesium` must be
+`@hungtx2001/potree/core` is import-safe in Node (no top-level `document`/`window` access). Rendering and
+GPU-backed tools require a real WebGL 2 context. `@hungtx2001/potree/react` and `@hungtx2001/potree/cesium` must be
 rendered on the client; use a dynamic client-only import in Next.js (`ssr: false`).
 
 ## Quick start
@@ -54,8 +52,8 @@ rendered on the client; use a dynamic client-only import in Next.js (`ssr: false
 ### Full viewer
 
 ```js
-import { Viewer, loadPointCloud } from 'potree2';
-import 'potree2/css';
+import { Viewer, loadPointCloud } from '@hungtx2001/potree';
+import '@hungtx2001/potree/css';
 
 const container = document.getElementById('viewer');
 const viewer = new Viewer(container);          // adds the .potree_container scope class
@@ -79,7 +77,7 @@ viewer.destroy();
 
 ```js
 import * as THREE from 'three';
-import { loadPointCloud, updatePointClouds } from 'potree2/core';
+import { loadPointCloud, updatePointClouds } from '@hungtx2001/potree/core';
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 10000);
@@ -100,8 +98,8 @@ renderer.setAnimationLoop(() => {
 ### React 19
 
 ```tsx
-import { PotreeViewer } from 'potree2/react';
-import 'potree2/css';
+import { PotreeViewer } from '@hungtx2001/potree/react';
+import '@hungtx2001/potree/css';
 
 export function App() {
   return (
@@ -137,7 +135,7 @@ container and optional toolbar.
 Cesium is injected explicitly; the integration never reads `window.Cesium`.
 
 ```ts
-import { CesiumControls, CesiumPotreeOverlay } from 'potree2/cesium';
+import { CesiumControls, CesiumPotreeOverlay } from '@hungtx2001/potree/cesium';
 import * as Cesium from 'cesium';
 import proj4 from 'proj4';
 
@@ -164,7 +162,7 @@ workers. In bundlers that support `new Worker(new URL(...), { type: 'module' })`
 Webpack 5, Next.js client build) this works without copying files.
 
 ```js
-import { workerPool, runtime } from 'potree2/core';
+import { workerPool, runtime } from '@hungtx2001/potree/core';
 
 // Strict CSP that forbids Blob workers, or a custom asset host:
 workerPool.setWorkerUrl('DecoderWorker', new URL('./my-decoder-worker.js', import.meta.url));
@@ -183,7 +181,7 @@ GeoPackage support is an optional, injected integration and is not part of the d
 graph. Install `@ngageoint/geopackage`/`sql.js` yourself and register them:
 
 ```js
-import { setGeoPackageModule } from 'potree2/core';
+import { setGeoPackageModule } from '@hungtx2001/potree/core';
 import * as gpkg from '@ngageoint/geopackage';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 setGeoPackageModule(gpkg, sqlWasmUrl);
@@ -203,7 +201,7 @@ loading uses the `shapefile` dependency through the normal module graph.
 | EPT LAZ | `ept.json` + `.laz` | supported (LASzip worker) |
 | EPT zstandard | `ept.json` + `.zst` | supported (zstd worker) |
 | Potree LAS/LAZ node files | `cloud.js` + `data/*.las|*.laz` | supported node decoding |
-| Standalone LAS/LAZ files | `LASFile`, `LASDecoder` from `potree2/core` | decoding primitives (LAS 1.0-1.2 formats 0-3, plus LAZ node files); formats 9-10 are rejected |
+| Standalone LAS/LAZ files | `LASFile`, `LASDecoder` from `@hungtx2001/potree/core` | decoding primitives (LAS 1.0-1.2 formats 0-3, plus LAZ node files); formats 9-10 are rejected |
 
 Format detection in `loadPointCloud()` is URL-based (`metadata.json`, `cloud.js`, `ept.json`,
 `.copc.laz`). Relative URLs resolve against the document. HTTP Range and CORS must be enabled by
@@ -212,7 +210,7 @@ the dataset server for COPC.
 ## Exporters
 
 ```ts
-import { Exporters } from 'potree2/core';
+import { Exporters } from '@hungtx2001/potree/core';
 import proj4 from 'proj4';
 
 // RFC 7946 GeoJSON requires WGS84 lon/lat; projected coordinates need a transform.
@@ -231,25 +229,25 @@ scale/offset you pass; no implicit unit conversion is performed.
 
 ## SSR / Next.js
 
-- `potree2/core` can be imported during SSR.
-- `potree2/react` / `potree2/cesium` must be client-only:
+- `@hungtx2001/potree/core` can be imported during SSR.
+- `@hungtx2001/potree/react` / `@hungtx2001/potree/cesium` must be client-only:
 
 ```tsx
 'use client';
 import dynamic from 'next/dynamic';
-const PotreeViewer = dynamic(() => import('potree2/react').then((m) => m.PotreeViewer), { ssr: false });
+const PotreeViewer = dynamic(() => import('@hungtx2001/potree/react').then((m) => m.PotreeViewer), { ssr: false });
 ```
 
-- Import `potree2/css` from a client entry or layout. The compiled CSS is scoped to
+- Import `@hungtx2001/potree/css` from a client entry or layout. The compiled CSS is scoped to
   `.potree_container`; set `data-theme` on that container, not on `<html>`, for light/dark mode.
 
 ## Migration from legacy Potree
 
 | Legacy | Potree 2.0 |
 | :--- | :--- |
-| `<script src="potree.js">`, `window.Potree` | `import { Viewer } from 'potree2'` |
+| `<script src="potree.js">`, `window.Potree` | `import { Viewer } from '@hungtx2001/potree'` |
 | global `THREE` | `import * as THREE from 'three'` (peer) |
-| jQuery UI panels | React suite (`potree2/react`) or the imperative viewer |
+| jQuery UI panels | React suite (`@hungtx2001/potree/react`) or the imperative viewer |
 | copy `resources/` next to the script | resources ship in the package; set `runtime.setResourcePath()` if your bundler does not expose them |
 | `Potree.loadPointCloud(url, name, cb)` | `await loadPointCloud(url, name)` or `viewer.loadPointCloud(...)` |
 | `viewer.profileWindow.exportDXF()` | `Exporters.toDXF()` / `ProfileWindow` created by the viewer |
@@ -267,7 +265,7 @@ const PotreeViewer = dynamic(() => import('potree2/react').then((m) => m.PotreeV
   `https://potree.org/pointclouds/lion/metadata.json` through a local proxy and asserts rendered
   pixels plus a non-root LOD node. There is no checked-in 2.0 fixture, so those tests require
   network access; offline CI must supply a mirror via the same `/potree-lion` proxy contract.
-- **Cesium is optional and injected.** `potree2/cesium` does not bundle Cesium and does not
+- **Cesium is optional and injected.** `@hungtx2001/potree/cesium` does not bundle Cesium and does not
   look up a global.
 - **Bundle size.** The `core` entry exports the full engine; use a tree-shaking bundler and
   import only the entry you need. Local benchmark numbers are recorded in the release report,

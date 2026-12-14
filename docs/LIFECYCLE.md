@@ -80,7 +80,7 @@ close/unmount.
 
 ## Package-level imports
 
-Importing `potree2/core` must not touch `document`, `window`, or WebGL. Viewer and React
+Importing `@hungtx2001/potree/core` must not touch `document`, `window`, or WebGL. Viewer and React
 entries may access DOM only when constructed, not at module import time. SSR consumers use
 `ssr: false` / client-only boundaries for the viewer entry.
 
