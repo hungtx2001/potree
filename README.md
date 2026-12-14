@@ -1,571 +1,267 @@
+# @hungtx2001/potree
 
+Modern **ESM-only, TypeScript** point-cloud engine and WebGL 2 viewer for Potree 2.0, Potree 1.x, COPC, EPT, and LAS/LAZ datasets — with a headless core, React 19 UI suite, and optional Cesium camera synchronization.
 
-# About
+> **Status:** `2.0.0-alpha.1` (pre-release).
 
-* Potree is a free open-source WebGL based point cloud renderer for large point clouds. It is based on the [TU Wien Scanopy project](https://www.cg.tuwien.ac.at/research/projects/Scanopy/) and research projects [Harvest4D](https://harvest4d.org/), [GCD Doctoral College](https://gcd.tuwien.ac.at/) and [Superhumans](https://www.cg.tuwien.ac.at/research/projects/Superhumans/).
-* Newest information and work in progress is usually available on [twitter](https://twitter.com/m_schuetz)
-* Contact: Markus Schütz (mschuetz@potree.org)
-* References: 
-    * [Potree: Rendering Large Point Clouds in Web Browsers](https://www.cg.tuwien.ac.at/research/publications/2016/SCHUETZ-2016-POT/SCHUETZ-2016-POT-thesis.pdf) (2016)
-    * [Fast Out-of-Core Octree Generation for Massive Point Clouds](https://www.cg.tuwien.ac.at/research/publications/2020/SCHUETZ-2020-MPC/) (2020)
-    
-<a href="http://potree.org/wp/demo/" target="_blank"> ![](./docs/images/potree_screens.png) </a>
+## Highlights
 
-# Getting Started
+- **ESM-only & zero globals** — no `window.Potree`, `window.THREE`, jQuery, or script-order dependencies.
+- **Modular entry points** — use the full `Viewer`, the headless `core` in a custom `three.js` pipeline, the `react` UI suite, or `cesium` sync independently.
+- **Scoped styling** — CSS is distributed as a separate entry point (`@hungtx2001/potree/css`) scoped to `.potree_container` with light/dark theme support.
+- **Multi-format streaming** — Potree 2.0 (`metadata.json`), Potree 1.x (`cloud.js`), COPC (`*.copc.laz`), EPT (binary / LAZ / Zstandard), and LAS/LAZ decoding primitives.
+- **Built-in exporters** — RFC 7946 GeoJSON (with explicit CRS transform), CSV, DXF (2D/3D), and LAS.
 
-### Install on your PC
+## Requirements
 
-Install [node.js](http://nodejs.org/)
+| Runtime / Dependency | Requirement |
+| :--- | :--- |
+| Browser | WebGL 2 (`three` r163+ removed WebGL 1) |
+| Node.js | `>=20.19.0` (ESM-only package) |
+| `three` | `>=0.150.0 <0.190.0` (peer dependency) |
+| `react` / `react-dom` | `>=18.0.0` (optional peer; tested with React 19) |
+| `cesium` | `>=1.100.0` (optional peer, only for `@hungtx2001/potree/cesium`) |
+| `@ngageoint/geopackage` / `sql.js` | Optional peers, only for GeoPackage loading |
 
-Install dependencies, as specified in package.json, and create a build in ./build/potree.
+## Installation
 
 ```bash
-npm install
+npm install @hungtx2001/potree three
+
+# Optional integrations
+npm install react react-dom      # for @hungtx2001/potree/react
+npm install cesium               # for @hungtx2001/potree/cesium
 ```
 
-### Run on your PC
+> If installing from a local build before publishing to npm:
+> ```bash
+> npm pack
+> npm install ./hungtx2001-potree-2.0.0-alpha.1.tgz three
+> ```
 
-Use the `npm start` command to 
+## Entry Points
 
-* create ./build/potree 
-* watch for changes to the source code and automatically create a new build on change
-* start a web server at localhost:1234. 
+| Entry | Contents | DOM / WebGL |
+| :--- | :--- | :--- |
+| `@hungtx2001/potree` | Full `Viewer`, scene, tools, exporters | Required at construction, not at import |
+| `@hungtx2001/potree/core` | Loaders, octree/LOD, materials, renderers, measurements, exporters | Import-safe in Node; GPU objects need WebGL 2 |
+| `@hungtx2001/potree/react` | React components (`PotreeViewer`, `FloatingToolbar`, `LayersPanel`, `SettingsPanel`) and `usePotree` hook | Client-only (at mount) |
+| `@hungtx2001/potree/cesium` | `CesiumControls`, `CesiumPotreeOverlay` | Client-only (at mount) |
+| `@hungtx2001/potree/css` | Scoped stylesheet (`dist/potree.css`) | N/A |
 
-Go to http://localhost:1234/examples/ to test the examples.
+## Quick Start
 
-### Deploy to a server
+### Full Viewer
 
-* Simply upload the Potree folderm with all your point clouds, the build directory, and your html files to a web server.
-* It is not required to install node.js on your webserver. All you need is to host your files online. 
+```ts
+import { Viewer, loadPointCloud } from '@hungtx2001/potree';
+import '@hungtx2001/potree/css';
 
-### Convert Point Clouds to Potree Format
+const container = document.getElementById('viewer')!;
+const viewer = new Viewer(container); // adds the .potree_container scope class
+viewer.setPointBudget(2_000_000);
+viewer.setFOV(60);
+viewer.setEDLEnabled(true);
+viewer.setBackground('gradient');
 
-Download [PotreeConverter](https://github.com/potree/PotreeConverter) and run it like this:
+const { pointcloud } = await loadPointCloud('/pointclouds/lion/metadata.json', 'lion');
+viewer.scene.addPointCloud(pointcloud);
+viewer.fitToScreen();
 
-    ./PotreeConverter.exe C:/pointclouds/data.las -o C:/pointclouds/data_converted
-
-Copy the converted directory into &lt;potreeDirectory&gt;/pointclouds/data_converted. Then, duplicate and rename one of the examples and modify the path in the html file to your own point cloud.
-
-# Downloads
-
-* [Potree](https://github.com/potree/potree/releases)
-* [PotreeConverter ](https://github.com/potree/PotreeConverter/releases) - Convert your point cloud to the Potree format.
-* [PotreeDesktop ](https://github.com/potree/PotreeDesktop/releases) - Desktop version of Potree. Allows drag&drop of point clouds into the viewer.
-
-# Examples
-
-<table>
-	<tr>
-		<td style="padding: 0px">
-			<a href="http://potree.org/potree/examples/viewer.html" target="_blank">
-				<img src="examples/thumbnails/viewer.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/ca13.html" target="_blank">
-				<img src="examples/thumbnails/ca13.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/cesium_retz.html" target="_blank">
-				<img src="examples/thumbnails/cesium_retz.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/classifications.html" target="_blank">
-				<img src="examples/thumbnails/classifications.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/features_sorvilier.html" target="_blank">
-				<img src="examples/thumbnails/features_sorvilier.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/toolbar.html" target="_blank">
-				<img src="examples/thumbnails/toolbar.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Basic Viewer</th><th>CA13 (18 billion Points)</th><th>Retz (Potree + Cesium)</th><th>Classifications</th><th>Various Features</th><th>Toolbar</th>
-	</tr>
-</table>
-
-<details>
-<summary>More Examples</summary>
-
-
-<table>
-	<tr>
-		<td>
-			<a href="http://potree.org/potree/examples/load_project.html" target="_blank">
-				<img src="examples/thumbnails/load_project.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/matcap.html" target="_blank">
-				<img src="examples/thumbnails/matcap.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="https://potree.org/potree/examples/vr_heidentor.html" target="_blank">
-				<img src="examples/thumbnails/heidentor.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/heidentor.html" target="_blank">
-				<img src="examples/thumbnails/heidentor.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/lion.html" target="_blank">
-				<img src="examples/thumbnails/lion.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/lion_las.html" target="_blank">
-				<img src="examples/thumbnails/lion_las.png" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Load Project</th><th>Matcap</th><th>Virtual Reality</th><th>Heidentor</th><th>Lion</th><th>Lion LAS</th>
-	</tr><tr>
-		<td>
-			<a href="http://potree.org/potree/examples/lion_laz.html" target="_blank">
-				<img src="examples/thumbnails/lion_las.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/ept.html" target="_blank">
-				<img src="examples/thumbnails/lion.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/ept_binary.html" target="_blank">
-				<img src="examples/thumbnails/lion_las.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/ept_zstandard.html" target="_blank">
-				<img src="examples/thumbnails/lion_las.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/clipping_volume.html" target="_blank">
-				<img src="examples/thumbnails/clipping_volume.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/oriented_images.html" target="_blank">
-				<img src="examples/thumbnails/oriented_images.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Lion LAZ</th><th>EPT</th><th>EPT Binary</th><th>EPT zstandard</th><th>Clipping Volume</th><th>Oriented Images</th>
-	</tr><tr>
-		<td>
-			<a href="http://potree.org/potree/examples/elevation_profile.html" target="_blank">
-				<img src="examples/thumbnails/elevation_profile.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/measurements.html" target="_blank">
-				<img src="examples/thumbnails/measurements.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/meshes.html" target="_blank">
-				<img src="examples/thumbnails/meshes.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/multiple_pointclouds.html" target="_blank">
-				<img src="examples/thumbnails/multiple_point_clouds.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/camera_animation.html" target="_blank">
-				<img src="examples/thumbnails/camera_animation.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/features_ca13.html" target="_blank">
-				<img src="examples/thumbnails/features_ca13.png" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Elevation Profile</th><th>Measurements</th><th>Meshes</th><th>Multiple Point Clouds</th><th>Camera Animation</th><th>Features (CA13)</th>
-	</tr><tr>
-		<td>
-			<a href="http://potree.org/potree/examples/annotations.html" target="_blank">
-				<img src="examples/thumbnails/annotations.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/annotation_hierarchy.html" target="_blank">
-				<img src="examples/thumbnails/annotation_hierarchy.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/animation_paths.html" target="_blank">
-				<img src="examples/thumbnails/animation_paths.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/shapefiles.html" target="_blank">
-				<img src="examples/thumbnails/shapefiles.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/cesium_ca13.html" target="_blank">
-				<img src="examples/thumbnails/cesium_ca13.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/geopackage.html" target="_blank">
-				<img src="examples/thumbnails/geopackage.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Annotations</th><th>Hierarchical Annotations</th><th>Animation Path</th><th>Shapefiles</th><th>Cesium CA13</th><th>Geopackage</th>
-	</tr><tr>
-		<td>
-			<a href="http://potree.org/potree/examples/cesium_sorvilier.html" target="_blank">
-				<img src="examples/thumbnails/cesium_sorvilier.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/custom_sidebar_section.html" target="_blank">
-				<img src="examples/thumbnails/custom_sidebar_section.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/embedded_iframe.html" target="_blank">
-				<img src="examples/thumbnails/embedded_iframe.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/gradient_colors.html" target="_blank">
-				<img src="examples/thumbnails/gradient_colors.png" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Cesium Sorvilier</th><th>Custom Sidebar Section</th><th>Embedded Iframe</th><th>Gradient Colors</th>
-	</tr>
-</table>
-</details>
-
-# VR
-
-<table>
-	<tr>
-		<td>
-			<a href="https://potree.org/potree/examples/vr_heidentor.html" target="_blank">
-				<img src="examples/thumbnails/heidentor.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="https://potree.org/potree/examples/vr_eclepens.html" target="_blank">
-				<img src="examples/thumbnails/eclepens.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="https://potree.org/potree/examples/vr_morro_bay.html" target="_blank">
-				<img src="examples/thumbnails/ca13.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="https://potree.org/potree/examples/vr_lion.html" target="_blank">
-				<img src="examples/thumbnails/lion.png" width="100%" />
-			</a>
-		</td><td>
-			<a href="https://potree.org/potree/examples/vr_dechen_cave.html" target="_blank">
-				<img src="examples/thumbnails/dechen_cave.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Heidentor</th><th>Eclepens</th><th>Morro Bay</th><th>Lion</th><th>Dechen Cave</th>
-	</tr>
-</table>
-
-# Showcase
-
-<table>
-	<tr>
-		<td>
-			<a href="http://potree.org/potree/examples/showcase/matterhorn.html" target="_blank">
-				<img src="examples/thumbnails/matterhorn.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/retz.html" target="_blank">
-				<img src="examples/thumbnails/retz.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/lake_tahoe.html" target="_blank">
-				<img src="examples/thumbnails/lake_tahoe.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/sorvilier.html" target="_blank">
-				<img src="examples/thumbnails/vol_total.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/grab_15.html" target="_blank">
-				<img src="examples/thumbnails/grab_15.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/tern_auscover_chowilla.html" target="_blank">
-				<img src="examples/thumbnails/chowilla.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Matterhorn</th><th>Retz</th><th>Lake Tahoe</th><th>Sorvilier</th><th>Grave</th><th>Chowilla</th>
-	</tr>
-</table>
-
-<details>
-<summary>More</summary>
-
-<table>
-	<tr>
-		<td>
-			<a href="http://potree.org/potree/examples/showcase/chiller.html" target="_blank">
-				<img src="examples/thumbnails/chiller.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/cooler_tower.html" target="_blank">
-				<img src="examples/thumbnails/cooler_tower.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/dechen_cave.html" target="_blank">
-				<img src="examples/thumbnails/dechen_cave.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/doverMillRuins.html" target="_blank">
-				<img src="examples/thumbnails/DoverMillRuins.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/eclepens.html" target="_blank">
-				<img src="examples/thumbnails/eclepens.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/heidentor.html" target="_blank">
-				<img src="examples/thumbnails/heidentor.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Chiller</th><th>Cooler</th><th>Dechen Cave</th><th>Ruins</th><th>Eclepens</th><th>Heidentor</th>
-	</tr><tr>
-		<td>
-			<a href="http://potree.org/potree/examples/showcase/land_building.html" target="_blank">
-				<img src="examples/thumbnails/land_building.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/LDHI_module.html" target="_blank">
-				<img src="examples/thumbnails/LDHI_module.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/lion_head_simone_garagnani.html" target="_blank">
-				<img src="examples/thumbnails/lion_head.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/overpass.html" target="_blank">
-				<img src="examples/thumbnails/overpass.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/pielach.html" target="_blank">
-				<img src="examples/thumbnails/pielach.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/pompei.html" target="_blank">
-				<img src="examples/thumbnails/pompei.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Building</th><th>LDHI</th><th>Lion Head</th><th>Overpass</th><th>Pielach</th><th>pompei</th>
-	</tr><tr>
-		<td>
-			<a href="http://potree.org/potree/examples/showcase/santorini.html" target="_blank">
-				<img src="examples/thumbnails/santorini.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/skatepark.html" target="_blank">
-				<img src="examples/thumbnails/skatepark.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/subsea_equipment.html" target="_blank">
-				<img src="examples/thumbnails/subsea_equipment.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/subsea_manifold.html" target="_blank">
-				<img src="examples/thumbnails/subseamanifold.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/westend_palais.html" target="_blank">
-				<img src="examples/thumbnails/westend_palais.jpg" width="100%" />
-			</a>
-		</td><td>
-			<a href="http://potree.org/potree/examples/showcase/whitby.html" target="_blank">
-				<img src="examples/thumbnails/whitby.jpg" width="100%" />
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>Santorini</th><th>Skatepark</th><th>Subsea Eq.</th><th>Subsea Man.</th><th>Westend Palais</th><th>Whitby</th>
-	</tr>
-</table>
-
-</details>
-
-# Funding
-
-Potree is funded by a combination of research projects, companies and institutions. 
-
-Research projects who's funding contributes to Potree:
-
-<table>
-	<tr>
-		<th>Project Name</th>
-		<th>Funding Agency</th>
-	</tr>
-	<tr>
-		<td><a href="https://www.netidee.at/potree-next">Potree-Next</a></td>
-		<td><a href="https://www.netidee.at/">Netidee</a></td>
-	</tr>
-	<tr>
-		<td><a href="https://projekte.ffg.at/projekt/3851914">LargeClouds2BIM</a></td>
-		<td><a href="https://www.ffg.at/">FFG</a></td>
-	</tr>
-	<tr>
-		<td><a href="https://harvest4d.org/">Harvest4D</a></td>
-		<td><a href="https://ec.europa.eu/transport/themes/research/fp7_en">EU 7th Framework Program 323567</a></td>
-	</tr>
-	<tr>
-		<td><a href="https://gcd.tuwien.ac.at/">GCD Doctoral College</a></td>
-		<td><a href="https://www.tuwien.at/en/">TU Wien</a></td>
-	</tr>
-	<tr>
-		<td><a href="https://www.cg.tuwien.ac.at/research/projects/Superhumans/">Superhumans</a></td>
-		<td><a href="https://www.fwf.ac.at/">FWF</a></td>
-	</tr>
-</table>
-
-We would like to thank our sponsors for their financial contributions that keep this project up and running!
-
-<table>
-	<tr>
-		<th>
-			Diamond<br>
-			€ 15,000+
-		</th>
-		<td>
-			<a href="http://www.ne.ch/autorites/DDTE/SGRF/SITN/Pages/accueil.aspx">
-				<img src="docs/sponsors/sitn_logo.png" height="80px"/> &nbsp;
-			</a> &nbsp;
-			<a href="http://www.synth3d.co">
-				<img src="docs/sponsors/synth.png" height="120"/>
-			</a> &nbsp;
-			<a href="http://www.geocue.com">
-				<img src="docs/sponsors/geocue.png" height="120px"/>
-			</a> &nbsp;
-			<a href="http://rapidlasso.com">
-				<img src="./docs/sponsors/rapidlasso_square_256x2561.png" width="150" height="150"/>
-			</a> &nbsp;
-		</td>
-	</tr>
-	<tr>
-		<th>
-			Gold<br>
-			€ 10,000+
-		</th>
-		<td>
-			<a href="https://www.bart.gov">
-				<img src="docs/sponsors/bart.png" height="100"/>
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>
-			Silver<br>
-			€ 5,000+
-		</th>
-		<td>
-			<a href="https://www.skyebrowse.com/">
-				<img src="docs/sponsors/SkyeBrowse.png" height="60"/> &nbsp;
-			</a>
-			<a href="https://biology.anu.edu.au/research/facilities/australian-plant-phenomics-facility-anu">
-				<img src="docs/sponsors/APPF full logo.png" height="70"/> &nbsp;
-			</a>
-			<a href="https://www.limit-addict.fr/">
-				<img src="docs/sponsors/limitaddict.png" height="45"/>
-			</a>
-			<a href="http://georepublic.info">
-				<img src="docs/sponsors/georepublic.png" height="45"/>
-			</a>
-		</td>
-	</tr>
-	<tr>
-		<th>
-			Bronze<br>
-			€ 1,000+
-		</th>
-		<td>
-			<a href="https://www.kkc.co.jp/english/index.html/">
-				<img src="docs/sponsors/kokusaikogyo_logo_02.jpg" height="40"/> &nbsp;
-			</a>
-			<a href="https://www.unstruk.com/">
-				<img src="docs/sponsors/unstruk.png" height="33"/> &nbsp;
-			</a>
-			<a href="http://scanx.com/">
-				<img src="docs/sponsors/scanx.jpg" height="33"/> &nbsp;
-			</a>
-			<a href="https://www.phoenixlidar.com/">
-				<img src="docs/sponsors/PhoenixLidar_Logo.jpg" height="45"/> &nbsp;
-			</a>
-			<a href="https://www.eventart.at/">
-				<img src="docs/sponsors/eventart.png" height="55"/> &nbsp;
-			</a>
-			<a href="https://www.geodelta.com/">
-				<img src="docs/sponsors/geodelta.png" height="35"/> &nbsp;
-			</a>
-			<a href="https://www.e-cassini.fr/">
-				<img src="docs/sponsors/e_cassini.jpg" height="70"/> &nbsp;
-			</a>
-			<a href="https://www.sogelink.fr/">
-				<img src="docs/sponsors/SOGELINK_SO-EASY.png" height="40"/> &nbsp;
-			</a>
-			<b>Data-viewer</b>
-			<a href="http://www.helimap.com/">
-				<img src="docs/sponsors/helimap.gif" height="60"/> &nbsp;
-			</a>
-			<a href="http://www.vevey.ch/">
-				<img src="docs/sponsors/vevey.png" height="60"/> &nbsp;
-			</a>
-			<a href="https://www.yverdon-les-bains.ch/">
-				<img src="docs/sponsors/Logo-YLB.png" height="60"/> &nbsp;
-			</a>
-			<a href="http://archpro.lbg.ac.at">
-				<img src="docs/sponsors/archpro_EN_small.png" height="60"/> 
-			</a> &nbsp;
-			<br>
-			<a href="http://www.kts.co.jp">
-				<img src="docs/sponsors/kts.png" height="32"/> &nbsp;
-			</a>
-			<a href="http://veesus.com">
-				<img src="docs/sponsors/veesus_small.png" height="40"/> &nbsp;
-			</a>
-			<a href="http://www.sigeom.ch">
-				<img src="docs/sponsors/logo_sigeom.png" height="40"/> &nbsp;
-			</a>
-		</td>
-	</tr>
-</table>
-
-
-
-# Credits
-
-* The multi-res-octree algorithms used by this viewer were developed at the Vienna University of Technology by Michael Wimmer and Claus Scheiblauer as part of the [Scanopy Project](http://www.cg.tuwien.ac.at/research/projects/Scanopy/).
-* [Three.js](https://github.com/mrdoob/three.js), the WebGL 3D rendering library on which potree is built.
-* [plas.io](http://plas.io/) point cloud viewer. LAS and LAZ support have been taken from the laslaz.js implementation of plas.io. Thanks to [Uday Verma](https://twitter.com/udaykverma) and [Howard Butler](https://twitter.com/howardbutler) for this!
-* [Harvest4D](https://harvest4d.org/) Potree currently runs as Master Thesis under the Harvest4D Project
-* Christian Boucheny (EDL developer) and Daniel Girardeau-Montaut ([CloudCompare](http://www.danielgm.net/cc/)). The EDL shader was adapted from the CloudCompare source code!
-* [Martin Isenburg](http://rapidlasso.com/), [Georepublic](http://georepublic.de/en/),
-[Veesus](http://veesus.com/), [Sigeom Sa](http://www.sigeom.ch/), [SITN](http://www.ne.ch/sitn), [LBI ArchPro](http://archpro.lbg.ac.at/),  [Pix4D](http://pix4d.com/) as well as all the contributers to potree and PotreeConverter and many more for their support.
-
-# Bibtex 
-
+// Clean up when done
+viewer.destroy();
 ```
-@article{SCHUETZ-2020-MPC,
-	title =      "Fast Out-of-Core Octree Generation for Massive Point Clouds",
-	author =     "Markus Schütz and Stefan Ohrhallinger and Michael Wimmer",
-	year =       "2020",
-	month =      nov,
-	journal =    "Computer Graphics Forum",
-	volume =     "39",
-	number =     "7",
-	doi =        "10.1111/cgf.14134",
-	pages =      "13",
-	publisher =  "John Wiley & Sons, Inc.",
-	pages =      "1--13",
-	keywords =   "point clouds, point-based rendering, level of detail",
+
+### Headless Core (Custom `three.js` Pipeline)
+
+```ts
+import * as THREE from 'three';
+import { loadPointCloud, updatePointClouds } from '@hungtx2001/potree/core';
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 10000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+document.body.appendChild(renderer.domElement);
+
+const pointclouds = [];
+const { pointcloud } = await loadPointCloud('/data/metadata.json');
+scene.add(pointcloud);
+pointclouds.push(pointcloud);
+
+renderer.setAnimationLoop(() => {
+  updatePointClouds(pointclouds, camera, renderer);
+  renderer.render(scene, camera);
+});
+```
+
+### React 19
+
+```tsx
+import { PotreeViewer } from '@hungtx2001/potree/react';
+import '@hungtx2001/potree/css';
+
+export function App() {
+  return (
+    <div style={{ width: '100vw', height: '100vh' }}>
+      <PotreeViewer
+        pointcloudUrl="/data/metadata.json"
+        pointcloudName="site"
+        onViewerReady={(viewer) => viewer.fitToScreen()}
+      />
+    </div>
+  );
 }
 ```
+
+- The canvas always fills its container; a floating top-center toolbar groups navigation, display, measurement, clipping, annotation/camera, layers, classification, and settings actions.
+- Overlay drawers open on the right without resizing the render canvas. Press `Escape` to close the active panel or cancel an in-progress insertion.
+- Pass `toolbar={false}` to hide the toolbar, or `showSidebar` to open the Layers drawer initially.
+- For custom layouts, compose `usePotree` with `FloatingToolbar`, `LayersPanel`, and `SettingsPanel`. `usePotree` is React Strict-Mode safe, cancels in-flight loads on URL change/unmount, and exposes a stable `destroy()`.
+
+### Cesium Synchronization
+
+Cesium is injected explicitly and never read from `window.Cesium`:
+
+```ts
+import { CesiumControls, CesiumPotreeOverlay } from '@hungtx2001/potree/cesium';
+import * as Cesium from 'cesium';
+import proj4 from 'proj4';
+
+const projection = {
+  toMap: { forward: ([x, y]: [number, number]) => proj4('EPSG:32632', 'WGS84', [x, y]) },
+  toScene: { forward: ([lon, lat]: [number, number]) => proj4('WGS84', 'EPSG:32632', [lon, lat]) },
+};
+
+viewer.setCesiumViewer(cesiumViewer, projection, Cesium, {
+  // Optional explicit overrides (nothing is inferred or hardcoded):
+  // sceneCRS: 'EPSG:32632', utmZone: 32, datum: 'WGS84', south: false
+});
+```
+
+> `CesiumControls` does not convert ellipsoidal heights to a local vertical datum; supply a projection that matches your height reference.
+
+## Supported Formats
+
+| Format | Entry | Notes |
+| :--- | :--- | :--- |
+| Potree 2.0 octree | `metadata.json` | LOD streaming |
+| Potree 1.x octree | `cloud.js` | Legacy attributes converted automatically |
+| COPC | `*.copc.laz` | Requires HTTP Range & CORS on the file server |
+| EPT binary | `ept.json` | Supported |
+| EPT LAZ | `ept.json` + `.laz` | Decoded via LASzip worker |
+| EPT Zstandard | `ept.json` + `.zst` | Decoded via zstd worker |
+| Potree LAS/LAZ nodes | `cloud.js` + `data/*.las\|*.laz` | Node decoding |
+| Standalone LAS/LAZ | `LASFile`, `LASDecoder` (`@hungtx2001/potree/core`) | Decoding primitives (LAS 1.0–1.2 formats 0–3; formats 9–10 rejected) |
+
+Format detection in `loadPointCloud()` is URL-based (`metadata.json`, `cloud.js`, `ept.json`, `.copc.laz`).
+
+## Workers, Assets & Optional Loaders
+
+The package emits module workers for octree decoders, EPT (binary/LASzip/zstd), LAS/LAZ, and DEM workers. Modern bundlers (Vite, Webpack 5, Next.js client builds) resolve them automatically without manual file copying.
+
+For strict CSP environments or custom asset hosts:
+
+```ts
+import { workerPool, runtime } from '@hungtx2001/potree/core';
+
+workerPool.setWorkerUrl('DecoderWorker', new URL('./my-decoder-worker.js', import.meta.url));
+workerPool.setWorkerUrl('EptZstandardDecoderWorker', '/static/potree/workers/EptZstandardDecoderWorker.js');
+
+// Static resources (icons, skybox, textures) shipped in the package
+runtime.setResourcePath('/static/potree/resources');
+```
+
+When a worker cannot be resolved, the pool throws `WorkerUnavailableError` listing registered worker names.
+
+### GeoPackage (Optional)
+
+GeoPackage support is not bundled by default. Install `@ngageoint/geopackage` and `sql.js`, then register them before calling `GeoPackageLoader`:
+
+```ts
+import { setGeoPackageModule } from '@hungtx2001/potree/core';
+import * as gpkg from '@ngageoint/geopackage';
+import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+
+setGeoPackageModule(gpkg, sqlWasmUrl);
+```
+
+## Exporters
+
+```ts
+import { Exporters } from '@hungtx2001/potree/core';
+import proj4 from 'proj4';
+
+// RFC 7946 GeoJSON requires WGS84 lon/lat; projected coordinates require a transform
+const transform = Exporters.createGeoJSONTransform(proj4, { from: 'EPSG:32632' });
+const geojson = Exporters.toGeoJSON(measurements, { transform, sourceCrs: 'EPSG:32632' });
+
+const csv = Exporters.toCSV(points, { delimiter: ',' });
+const dxf2d = Exporters.toDXF(measurements, { mode: '2d' });
+const dxf3d = Exporters.toDXF(points, { mode: '3d' });
+const las = Exporters.toLAS(points, { scale: 0.001, offset: { x: 0, y: 0, z: 0 } });
+```
+
+GeoJSON export rejects projected input unless `transform` or `geographic: true` is provided. DXF, CSV, and LAS preserve the units, scale, and offset you pass without implicit conversion.
+
+## SSR / Next.js
+
+- `@hungtx2001/potree/core` is safe to import during SSR.
+- `@hungtx2001/potree/react` and `@hungtx2001/potree/cesium` must be loaded on the client:
+
+```tsx
+'use client';
+import dynamic from 'next/dynamic';
+
+const PotreeViewer = dynamic(
+  () => import('@hungtx2001/potree/react').then((m) => m.PotreeViewer),
+  { ssr: false }
+);
+```
+
+- Import `@hungtx2001/potree/css` in a client entry or layout. Set `data-theme="light"` or `data-theme="dark"` on `.potree_container` (not on `<html>`).
+
+## Migration from Legacy Potree
+
+| Legacy Potree | `@hungtx2001/potree` |
+| :--- | :--- |
+| `<script src="potree.js">`, `window.Potree` | `import { Viewer } from '@hungtx2001/potree'` |
+| Global `window.THREE` | `import * as THREE from 'three'` (peer dependency) |
+| jQuery UI sidebar | `@hungtx2001/potree/react` or imperative `Viewer` API |
+| Copy `resources/` next to script | Bundled in package; override with `runtime.setResourcePath()` if needed |
+| `Potree.loadPointCloud(url, name, cb)` | `await loadPointCloud(url, name)` or `viewer.loadPointCloud(...)` |
+| `viewer.profileWindow.exportDXF()` | `Exporters.toDXF()` / `ProfileWindow` |
+
+## Known Limitations
+
+- **WebGL 2 only** — no WebGPU rendering pipeline.
+- **No vertical-datum conversion** — heights are used as returned by the supplied projection.
+- **Standalone `.las`/`.laz` files** — decoding primitives and Potree node files are supported, but there is no high-level streaming viewer loader for single `.las`/`.laz` files. LAS 1.4 point formats 9–10 are rejected (`laz-perf` limit).
+- **Cesium is optional and injected** — not bundled and never resolved from globals.
+
+## Development
+
+```bash
+npm ci
+npm run dev               # start Vite dev server with examples/
+npm run typecheck         # tsc --noEmit
+npm run lint              # oxlint src
+npm test                  # vitest run
+npm run test:watch        # vitest in watch mode
+npm run build             # build ESM bundles, .d.ts types, workers, and scoped CSS
+npm run package:validate  # publint + are-the-types-wrong (esm-only)
+```
+
+### Examples & Docs
+
+- Examples (served via `npm run dev`):
+  - [examples/modern_viewer.html](examples/modern_viewer.html)
+  - [examples/react_demo.html](examples/react_demo.html)
+  - [examples/standalone_core.html](examples/standalone_core.html)
+- Architecture & lifecycle:
+  - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+  - [docs/LIFECYCLE.md](docs/LIFECYCLE.md)
+- Build output layout: `dist/{potree,core,react,cesium}.js`, `dist/*.d.ts`, chunk/worker/wasm assets, `dist/potree.css`, and `resources/`.
+
+## License & Credits
+
+`@hungtx2001/potree` is developed and maintained by **hungtx2001**, built upon and modernized from the original [Potree](https://github.com/potree/potree) project created by **Markus Schütz** at TU Wien (Scanopy project). Distributed under the **BSD-2-Clause** license. Three.js is by Mr.doob and contributors. See [LICENSE](LICENSE) and `resources/LICENSE`.

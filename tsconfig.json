@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "declaration": false,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "strictNullChecks": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@hungtx2001/potree": ["./src/index.ts"],
+      "@hungtx2001/potree/core": ["./src/core/index.ts"],
+      "@hungtx2001/potree/react": ["./src/react/index.ts"],
+      "@hungtx2001/potree/cesium": ["./src/cesium/index.ts"]
+    }
+  },
+  "include": ["src/**/*", "tests/**/*.ts", "tests/**/*.tsx"],
+  "exclude": ["node_modules", "dist", "tests/browser/test-results"]
+}

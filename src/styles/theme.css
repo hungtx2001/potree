@@ -1,0 +1,1233 @@
+/**
+ * Potree Modern Design System & CSS Token Architecture
+ * Replaces 2014 Paletton palette with sleek dark/light mode glassmorphism
+ */
+
+:root, [data-theme="dark"] {
+	/* Color Palette - Sleek Modern Dark (Default) */
+	--potree-bg-root: #0b0f19;
+	--potree-bg: rgba(15, 23, 42, 0.82);
+	--potree-bg-solid: #0f172a;
+	--potree-surface: rgba(30, 41, 59, 0.72);
+	--potree-surface-hover: rgba(51, 65, 85, 0.85);
+	--potree-surface-active: rgba(71, 85, 105, 0.9);
+	--potree-surface-glass: rgba(15, 23, 42, 0.65);
+
+	/* Accent & Glow */
+	--potree-accent: #38bdf8;
+	--potree-accent-hover: #0ea5e9;
+	--potree-accent-active: #0284c7;
+	--potree-accent-glow: rgba(56, 189, 248, 0.28);
+	--potree-accent-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+	--potree-success: #10b981;
+	--potree-warning: #f59e0b;
+	--potree-danger: #ef4444;
+
+	/* Typography Colors */
+	--potree-text-primary: #f8fafc;
+	--potree-text-secondary: #cbd5e1;
+	--potree-text-muted: #94a3b8;
+	--potree-text-inverse: #0f172a;
+
+	/* Borders & Dividers */
+	--potree-border: rgba(255, 255, 255, 0.08);
+	--potree-border-subtle: rgba(255, 255, 255, 0.04);
+	--potree-border-hover: rgba(56, 189, 248, 0.4);
+	--potree-border-focus: rgba(56, 189, 248, 0.8);
+
+	/* Shadows & Blurs */
+	--potree-glass-blur: blur(20px);
+	--potree-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+	--potree-shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.4);
+	--potree-shadow-lg: 0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 0 1px 1px var(--potree-border);
+	--potree-shadow-glow: 0 0 24px -2px var(--potree-accent-glow);
+
+	/* Legacy variable compatibility bridge */
+	--color-0: var(--potree-bg-solid);
+	--color-1: var(--potree-text-muted);
+	--color-2: var(--potree-surface);
+	--color-3: var(--potree-accent-active);
+	--color-4: var(--potree-accent);
+	--bg-color: var(--potree-bg);
+	--bg-color-2: var(--potree-surface);
+	--bg-light-color: var(--potree-surface-hover);
+	--bg-dark-color: var(--potree-bg-solid);
+	--bg-hover-color: var(--potree-surface-hover);
+	--font-color: var(--potree-text-secondary);
+	--font-color-2: var(--potree-text-primary);
+	--border-color: var(--potree-border);
+}
+
+[data-theme="light"] {
+	/* Color Palette - Modern Clean Light */
+	--potree-bg-root: #f1f5f9;
+	--potree-bg: rgba(255, 255, 255, 0.88);
+	--potree-bg-solid: #ffffff;
+	--potree-surface: rgba(248, 250, 252, 0.85);
+	--potree-surface-hover: rgba(241, 245, 249, 0.95);
+	--potree-surface-active: #e2e8f0;
+	--potree-surface-glass: rgba(255, 255, 255, 0.75);
+
+	/* Accent */
+	--potree-accent: #0284c7;
+	--potree-accent-hover: #0369a1;
+	--potree-accent-active: #075985;
+	--potree-accent-glow: rgba(2, 132, 199, 0.2);
+	--potree-accent-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+	--potree-success: #059669;
+	--potree-warning: #d97706;
+	--potree-danger: #dc2626;
+
+	/* Typography */
+	--potree-text-primary: #0f172a;
+	--potree-text-secondary: #334155;
+	--potree-text-muted: #64748b;
+	--potree-text-inverse: #f8fafc;
+
+	/* Borders */
+	--potree-border: rgba(15, 23, 42, 0.08);
+	--potree-border-subtle: rgba(15, 23, 42, 0.04);
+	--potree-border-hover: rgba(2, 132, 199, 0.4);
+	--potree-border-focus: rgba(2, 132, 199, 0.8);
+
+	/* Shadows */
+	--potree-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+	--potree-shadow-md: 0 6px 18px -2px rgba(0, 0, 0, 0.1);
+	--potree-shadow-lg: 0 16px 36px -6px rgba(0, 0, 0, 0.12), 0 0 1px 1px var(--potree-border);
+	--potree-shadow-glow: 0 0 20px -2px var(--potree-accent-glow);
+
+	/* Legacy bridge */
+	--color-0: var(--potree-bg-solid);
+	--color-1: var(--potree-text-muted);
+	--color-2: var(--potree-surface);
+	--color-3: var(--potree-accent-active);
+	--color-4: var(--potree-accent);
+	--bg-color: var(--potree-bg);
+	--bg-color-2: var(--potree-surface);
+	--bg-light-color: var(--potree-surface-hover);
+	--bg-dark-color: var(--potree-bg-solid);
+	--bg-hover-color: var(--potree-surface-hover);
+	--font-color: var(--potree-text-secondary);
+	--font-color-2: var(--potree-text-primary);
+	--border-color: var(--potree-border);
+}
+
+/* Global Typography & Sizing */
+:root {
+	--potree-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+	--potree-radius-xs: 4px;
+	--potree-radius-sm: 8px;
+	--potree-radius-md: 12px;
+	--potree-radius-lg: 16px;
+	--potree-radius-xl: 24px;
+	--potree-radius-full: 9999px;
+	--potree-transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+	--potree-transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+	--potree-transition-slow: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Base Styles */
+.potree_container {
+	font-family: var(--potree-font-family);
+	color: var(--potree-text-primary);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+/* Modern Glassmorphism Cards & Panels */
+.potree-glass {
+	background: var(--potree-surface-glass);
+	backdrop-filter: var(--potree-glass-blur);
+	-webkit-backdrop-filter: var(--potree-glass-blur);
+	border: 1px solid var(--potree-border);
+	box-shadow: var(--potree-shadow-lg);
+}
+
+.potree-glass-card {
+	background: var(--potree-surface);
+	backdrop-filter: var(--potree-glass-blur);
+	-webkit-backdrop-filter: var(--potree-glass-blur);
+	border: 1px solid var(--potree-border);
+	border-radius: var(--potree-radius-md);
+	box-shadow: var(--potree-shadow-md);
+	transition: all var(--potree-transition-base);
+}
+
+.potree-glass-card:hover {
+	border-color: var(--potree-border-hover);
+	box-shadow: var(--potree-shadow-lg), var(--potree-shadow-glow);
+}
+
+/* Modern Buttons */
+.potree-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 8px 14px;
+	font-family: var(--potree-font-family);
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--potree-text-primary);
+	background: var(--potree-surface);
+	border: 1px solid var(--potree-border);
+	border-radius: var(--potree-radius-sm);
+	cursor: pointer;
+	outline: none;
+	transition: all var(--potree-transition-fast);
+	user-select: none;
+}
+
+.potree-btn:hover {
+	background: var(--potree-surface-hover);
+	border-color: var(--potree-border-hover);
+	transform: translateY(-1px);
+}
+
+.potree-btn:active {
+	transform: translateY(0);
+	background: var(--potree-surface-active);
+}
+
+.potree-btn-primary {
+	background: var(--potree-accent-gradient);
+	color: #ffffff;
+	border: none;
+	box-shadow: 0 2px 10px -2px var(--potree-accent-glow);
+}
+
+.potree-btn-primary:hover {
+	filter: brightness(1.1);
+	box-shadow: 0 4px 16px -2px var(--potree-accent-glow);
+}
+
+.potree-btn-icon {
+	padding: 8px;
+	border-radius: var(--potree-radius-sm);
+	width: 36px;
+	height: 36px;
+}
+
+/* Modern Sliders */
+.potree-range-slider {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 100%;
+	height: 6px;
+	background: var(--potree-surface-active);
+	border-radius: var(--potree-radius-full);
+	outline: none;
+	transition: all var(--potree-transition-fast);
+}
+
+.potree-range-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 16px;
+	height: 16px;
+	border-radius: var(--potree-radius-full);
+	background: var(--potree-accent);
+	box-shadow: 0 0 10px var(--potree-accent-glow);
+	cursor: pointer;
+	border: 2px solid #ffffff;
+	transition: transform var(--potree-transition-fast), box-shadow var(--potree-transition-fast);
+}
+
+.potree-range-slider::-webkit-slider-thumb:hover {
+	transform: scale(1.2);
+	box-shadow: 0 0 14px var(--potree-accent);
+}
+
+.potree-range-slider::-moz-range-thumb {
+	width: 16px;
+	height: 16px;
+	border-radius: var(--potree-radius-full);
+	background: var(--potree-accent);
+	box-shadow: 0 0 10px var(--potree-accent-glow);
+	cursor: pointer;
+	border: 2px solid #ffffff;
+	transition: transform var(--potree-transition-fast), box-shadow var(--potree-transition-fast);
+}
+
+/* Modern Custom Scrollbars */
+.potree-scrollbar::-webkit-scrollbar,
+#potree_description::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+}
+
+.potree-scrollbar::-webkit-scrollbar-track,
+#potree_description::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.potree-scrollbar::-webkit-scrollbar-thumb,
+#potree_description::-webkit-scrollbar-thumb {
+	background: rgba(255, 255, 255, 0.15);
+	border-radius: var(--potree-radius-full);
+	transition: background var(--potree-transition-fast);
+}
+
+.potree-scrollbar::-webkit-scrollbar-thumb:hover,
+#potree_description::-webkit-scrollbar-thumb:hover {
+	background: var(--potree-accent);
+}
+
+/* Modern Toast Notification */
+.potree_message {
+	background: var(--potree-surface-glass) !important;
+	backdrop-filter: var(--potree-glass-blur) !important;
+	-webkit-backdrop-filter: var(--potree-glass-blur) !important;
+	border: 1px solid var(--potree-border) !important;
+	border-radius: var(--potree-radius-md) !important;
+	box-shadow: var(--potree-shadow-lg) !important;
+	color: var(--potree-text-primary) !important;
+	font-family: var(--potree-font-family) !important;
+	font-size: 13px !important;
+	animation: potreeFadeSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+@keyframes potreeFadeSlideIn {
+	from {
+		opacity: 0;
+		transform: translateY(-8px) scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+/* Modern Floating Toolbar */
+.potree-floating-toolbar {
+	position: absolute;
+	top: 16px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 8px;
+	border-radius: var(--potree-radius-full);
+	z-index: 1000;
+	box-shadow: var(--potree-shadow-lg), 0 0 25px -5px rgba(0, 0, 0, 0.4);
+	animation: potreeToolbarDrop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+	user-select: none;
+}
+
+@keyframes potreeToolbarDrop {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -16px) scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0) scale(1);
+	}
+}
+
+.potree-toolbar-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 34px;
+	height: 34px;
+	padding: 0 6px;
+	border: none;
+	background: transparent;
+	color: var(--potree-text-secondary);
+	border-radius: var(--potree-radius-full);
+	cursor: pointer;
+	transition: all var(--potree-transition-fast);
+	outline: none;
+}
+
+.potree-toolbar-btn:hover {
+	background: var(--potree-surface-hover);
+	color: var(--potree-accent);
+	transform: scale(1.08);
+}
+
+.potree-toolbar-btn:active {
+	transform: scale(0.95);
+}
+
+.potree-toolbar-label {
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.5px;
+	padding: 0 4px;
+}
+
+.potree-toolbar-divider {
+	width: 1px;
+	height: 18px;
+	background: var(--potree-border);
+	margin: 0 4px;
+}
+
+
+/* Modern Navigation Cube Container */
+#potree_nav_cube_container {
+	filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.4));
+}
+
+/* ==========================================================================
+   Modern Toggle Group (Segmented Pill Control)
+   ========================================================================== */
+.potree-toggle-group {
+	margin: 8px 0;
+	width: 100%;
+}
+
+.potree-toggle-group-title {
+	font-size: var(--potree-font-xs);
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.6px;
+	color: var(--potree-text-muted);
+	margin-bottom: 6px;
+	padding: 0 2px;
+}
+
+.potree-toggle-track {
+	display: flex;
+	background: rgba(0, 0, 0, 0.28);
+	border: 1px solid var(--potree-border);
+	border-radius: var(--potree-radius-md);
+	padding: 3px;
+	gap: 2px;
+}
+
+.potree-toggle-item {
+	flex: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	background: transparent;
+	border: none;
+	border-radius: var(--potree-radius-sm);
+	color: var(--potree-text-secondary);
+	font-family: var(--potree-font-family);
+	font-size: var(--potree-font-xs);
+	font-weight: 500;
+	padding: 6px 8px;
+	cursor: pointer;
+	transition: all var(--potree-transition-fast);
+	outline: none;
+	user-select: none;
+}
+
+.potree-toggle-item:hover {
+	color: var(--potree-text-primary);
+	background: rgba(255, 255, 255, 0.05);
+}
+
+.potree-toggle-item.active {
+	background: var(--potree-accent-gradient);
+	color: #ffffff;
+	font-weight: 600;
+	box-shadow: 0 2px 8px -2px var(--potree-accent-glow);
+}
+
+/* ==========================================================================
+   Modern Slider & Dual Range Slider
+   ========================================================================== */
+.potree-slider-wrapper {
+	position: relative;
+	width: 100%;
+	height: 28px;
+	display: flex;
+	align-items: center;
+}
+
+.potree-slider-track {
+	position: absolute;
+	width: 100%;
+	height: 6px;
+	background: rgba(255, 255, 255, 0.08);
+	border-radius: var(--potree-radius-full);
+	overflow: hidden;
+}
+
+.potree-slider-fill {
+	position: absolute;
+	height: 100%;
+	background: var(--potree-accent-gradient);
+	border-radius: var(--potree-radius-full);
+	box-shadow: 0 0 8px var(--potree-accent-glow);
+	pointer-events: none;
+}
+
+.potree-range-input {
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	-webkit-appearance: none;
+	appearance: none;
+	background: transparent;
+	outline: none;
+	cursor: pointer;
+	z-index: 2;
+}
+
+.potree-range-input::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 16px;
+	height: 16px;
+	border-radius: var(--potree-radius-full);
+	background: var(--potree-accent);
+	box-shadow: 0 0 10px var(--potree-accent-glow), 0 2px 4px rgba(0, 0, 0, 0.3);
+	cursor: pointer;
+	border: 2px solid #ffffff;
+	transition: transform var(--potree-transition-fast), box-shadow var(--potree-transition-fast);
+}
+
+.potree-range-input::-webkit-slider-thumb:hover {
+	transform: scale(1.25);
+	box-shadow: 0 0 14px var(--potree-accent);
+}
+
+.potree-range-input::-moz-range-thumb {
+	width: 16px;
+	height: 16px;
+	border-radius: var(--potree-radius-full);
+	background: var(--potree-accent);
+	box-shadow: 0 0 10px var(--potree-accent-glow), 0 2px 4px rgba(0, 0, 0, 0.3);
+	cursor: pointer;
+	border: 2px solid #ffffff;
+	transition: transform var(--potree-transition-fast), box-shadow var(--potree-transition-fast);
+}
+
+/* Dual-handle range adjustments */
+.potree-slider-range .potree-range-input {
+	pointer-events: none;
+}
+
+.potree-slider-range .potree-range-input::-webkit-slider-thumb {
+	pointer-events: auto;
+}
+
+.potree-slider-range .potree-range-input::-moz-range-thumb {
+	pointer-events: auto;
+}
+
+/* ==========================================================================
+   Modern Color Picker
+   ========================================================================== */
+.potree-colorpicker-wrapper {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.potree-colorpicker-swatch {
+	width: 28px;
+	height: 28px;
+	border-radius: var(--potree-radius-sm);
+	border: 2px solid rgba(255, 255, 255, 0.2);
+	box-shadow: var(--potree-shadow-sm);
+	cursor: pointer;
+	transition: transform var(--potree-transition-fast), border-color var(--potree-transition-fast);
+}
+
+.potree-colorpicker-swatch:hover {
+	transform: scale(1.1);
+	border-color: var(--potree-accent);
+	box-shadow: 0 0 10px var(--potree-accent-glow);
+}
+
+.potree-colorpicker-input {
+	opacity: 0;
+	position: absolute;
+	pointer-events: none;
+	width: 0;
+	height: 0;
+}
+
+/* ==========================================================================
+   Modern Scene Tree
+   ========================================================================== */
+.potree-scene-tree {
+	width: 100%;
+	user-select: none;
+	font-family: var(--potree-font-family);
+	font-size: var(--potree-font-sm);
+}
+
+.potree-tree-node {
+	display: flex;
+	flex-direction: column;
+}
+
+.potree-tree-header {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 8px;
+	border-radius: var(--potree-radius-sm);
+	cursor: pointer;
+	transition: background var(--potree-transition-fast), color var(--potree-transition-fast);
+	color: var(--potree-text-secondary);
+}
+
+.potree-tree-header:hover {
+	background: var(--potree-surface-hover);
+	color: var(--potree-text-primary);
+}
+
+.potree-tree-header.selected {
+	background: var(--potree-surface-active);
+	color: var(--potree-accent);
+	box-shadow: inset 2px 0 0 0 var(--potree-accent);
+}
+
+.potree-tree-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	cursor: pointer;
+	color: var(--potree-text-muted);
+}
+
+.potree-tree-toggle:hover {
+	color: var(--potree-text-primary);
+}
+
+.potree-tree-eye {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	background: transparent;
+	border: none;
+	border-radius: var(--potree-radius-sm);
+	color: var(--potree-text-muted);
+	cursor: pointer;
+	transition: all var(--potree-transition-fast);
+}
+
+.potree-tree-eye:hover {
+	background: rgba(255, 255, 255, 0.08);
+	color: var(--potree-text-primary);
+}
+
+.potree-tree-eye.active {
+	color: var(--potree-accent);
+}
+
+.potree-tree-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	color: var(--potree-text-muted);
+}
+
+.potree-tree-icon img {
+	width: 16px;
+	height: 16px;
+	filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+}
+
+.potree-tree-label {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+}
+
+.potree-tree-children {
+	padding-left: 18px;
+	border-left: 1px dashed var(--potree-border);
+	margin-left: 9px;
+	transition: max-height var(--potree-transition-slow) ease;
+}
+
+.potree-tree-children.collapsed {
+	display: none;
+}
+
+
+/* ==========================================================================
+   Floating viewer UI: grouped toolbar, overlay drawers, settings
+   The canvas is never resized; every surface below floats above it.
+   ========================================================================== */
+:root {
+	--potree-scrim-z: 999;
+	--potree-toolbar-z: 1000;
+	--potree-drawer-z: 1001;
+	--potree-profile-z: 1002;
+	--potree-toolbar-height: 44px;
+	--potree-toolbar-btn: 36px;
+	--potree-toolbar-gap: 4px;
+	--potree-toolbar-radius: 4px;
+	--potree-drawer-width: 320px;
+	--potree-drawer-inset: 12px;
+}
+
+/* Toolbar dock */
+.potree-toolbar-dock {
+	position: absolute;
+	top: 12px;
+	left: 0;
+	right: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+	z-index: var(--potree-toolbar-z);
+	pointer-events: none;
+}
+
+.potree-toolbar {
+	pointer-events: auto;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: var(--potree-toolbar-gap);
+	height: var(--potree-toolbar-height);
+	padding: 3px 4px;
+	border-radius: var(--potree-toolbar-radius);
+	background: var(--potree-surface-active);
+	border: 1px solid var(--potree-border);
+	box-shadow: var(--potree-shadow-lg);
+	max-width: calc(100% - 24px);
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+}
+
+.potree-toolbar::-webkit-scrollbar {
+	display: none;
+}
+
+.potree-toolbar-sub {
+	height: var(--potree-toolbar-height);
+}
+
+.potree-toolbar-sub .potree-toolbar-btn {
+	width: var(--potree-toolbar-btn);
+	min-width: var(--potree-toolbar-btn);
+	padding: 0;
+}
+
+.potree-toolbar-btn {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--potree-toolbar-btn);
+	height: var(--potree-toolbar-btn);
+	min-width: var(--potree-toolbar-btn);
+	padding: 0 4px;
+	border: none;
+	background: transparent;
+	color: var(--potree-text-secondary);
+	border-radius: var(--potree-toolbar-radius);
+	cursor: pointer;
+	transition: background var(--potree-transition-fast), color var(--potree-transition-fast);
+	outline: none;
+	user-select: none;
+}
+
+.potree-toolbar-btn:hover {
+	background: var(--potree-surface-hover);
+	color: var(--potree-text-primary);
+	transform: none;
+}
+
+.potree-toolbar-btn:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--potree-accent);
+}
+
+.potree-toolbar-btn.active {
+	background: var(--potree-accent);
+	color: #ffffff;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), var(--potree-shadow-glow);
+}
+
+.potree-toolbar-btn.danger:hover {
+	background: rgba(239, 68, 68, 0.18);
+	color: var(--potree-danger);
+}
+
+.potree-toolbar-btn:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.potree-toolbar-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+}
+
+.potree-toolbar-icon svg {
+	display: block;
+	width: 20px;
+	height: 20px;
+}
+
+/* Icon-only sub-bar: no text, square 36px targets. */
+.potree-toolbar-sub .potree-toolbar-label {
+	display: none;
+}
+
+.potree-toolbar-sub .potree-toolbar-separator {
+	height: 24px;
+}
+
+.potree-toolbar-label {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.2px;
+	padding: 0 3px;
+	white-space: nowrap;
+}
+
+.potree-toolbar-separator {
+	flex: 0 0 auto;
+	width: 1px;
+	height: 30px;
+	margin: 0 4px;
+	background: var(--potree-border);
+}
+
+.potree-toolbar-pos-top-center {
+	top: 12px;
+	align-items: center;
+}
+.potree-toolbar-pos-top-left {
+	top: 12px;
+	align-items: flex-start;
+	padding-left: 12px;
+}
+.potree-toolbar-pos-top-right {
+	top: 12px;
+	align-items: flex-end;
+	padding-right: 12px;
+}
+.potree-toolbar-pos-bottom-center {
+	top: auto;
+	bottom: 12px;
+	align-items: center;
+}
+.potree-toolbar-pos-bottom-left {
+	top: auto;
+	bottom: 12px;
+	align-items: flex-start;
+	padding-left: 12px;
+}
+.potree-toolbar-pos-bottom-right {
+	top: auto;
+	bottom: 12px;
+	align-items: flex-end;
+	padding-right: 12px;
+}
+
+/* Backdrop for an open drawer; the toolbar (z 1000) stays clickable above it. */
+.potree-scrim {
+	position: absolute;
+	inset: 0;
+	z-index: var(--potree-scrim-z);
+	background: rgba(6, 10, 18, 0.16);
+}
+
+/* Right-hand overlay drawer (one slot at a time) */
+.potree-drawer {
+	position: absolute;
+	top: var(--potree-drawer-inset);
+	right: var(--potree-drawer-inset);
+	bottom: var(--potree-drawer-inset);
+	width: var(--potree-drawer-width);
+	max-width: calc(100% - 24px);
+	z-index: var(--potree-drawer-z);
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	border-radius: var(--potree-radius-xs);
+	background: var(--potree-bg-solid);
+	color: var(--potree-text-primary);
+	font-size: 12px;
+	overflow: hidden;
+}
+
+.potree-drawer-header {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	height: 44px;
+	padding: 0 8px 0 12px;
+	border-bottom: 1px solid var(--potree-border);
+	background: var(--potree-surface-active);
+}
+
+.potree-drawer-title {
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.2px;
+}
+
+.potree-drawer-header-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.potree-drawer-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 30px;
+	height: 30px;
+	padding: 0 6px;
+	border: 1px solid transparent;
+	border-radius: var(--potree-radius-xs);
+	background: transparent;
+	color: var(--potree-text-secondary);
+	font-size: 11px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.potree-drawer-icon-btn:hover {
+	background: var(--potree-surface-hover);
+	color: var(--potree-text-primary);
+	border-color: var(--potree-border);
+}
+
+.potree-drawer-tabs {
+	flex: 0 0 auto;
+	display: flex;
+	gap: 2px;
+	padding: 6px;
+	border-bottom: 1px solid var(--potree-border);
+}
+
+.potree-drawer-tab {
+	flex: 1;
+	height: 30px;
+	border: none;
+	border-radius: var(--potree-radius-xs);
+	background: transparent;
+	color: var(--potree-text-muted);
+	font-size: 11px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.potree-drawer-tab:hover {
+	background: var(--potree-surface-hover);
+	color: var(--potree-text-primary);
+}
+
+.potree-drawer-tab.active {
+	background: var(--potree-surface-active);
+	color: var(--potree-accent);
+	box-shadow: inset 0 -2px 0 0 var(--potree-accent);
+}
+
+.potree-drawer-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 6px;
+}
+
+.potree-drawer-section {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.potree-drawer-properties {
+	flex: 0 0 auto;
+	max-height: 48%;
+	overflow-y: auto;
+	padding: 8px;
+	border-top: 1px solid var(--potree-border);
+}
+
+.potree-drawer-properties-title {
+	margin-bottom: 6px;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--potree-text-muted);
+}
+
+.potree-drawer-status {
+	padding: 6px 2px;
+	color: var(--potree-text-muted);
+	font-size: 11px;
+}
+
+.potree-drawer-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+	height: 32px;
+	border: none;
+	border-radius: var(--potree-radius-xs);
+	background: var(--potree-accent-gradient);
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.potree-drawer-section-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 2px;
+}
+
+.potree-drawer-section-title {
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--potree-text-muted);
+}
+
+.potree-drawer-segmented {
+	display: flex;
+	gap: 3px;
+	padding: 3px;
+	border-radius: var(--potree-radius-xs);
+	background: rgba(0, 0, 0, 0.28);
+	border: 1px solid var(--potree-border);
+}
+
+.potree-drawer-segmented button {
+	flex: 1;
+	height: 28px;
+	border: 1px solid transparent;
+	border-radius: var(--potree-radius-xs);
+	background: transparent;
+	color: var(--potree-text-secondary);
+	font-size: 11px;
+	font-weight: 600;
+	cursor: pointer;
+	text-transform: capitalize;
+}
+
+.potree-drawer-segmented button:hover {
+	background: var(--potree-surface-hover);
+	color: var(--potree-text-primary);
+}
+
+.potree-drawer-segmented button.active {
+	background: var(--potree-accent-active);
+	color: #ffffff;
+}
+
+/* Settings rows */
+.potree-settings-body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 10px 12px 16px;
+}
+
+.potree-settings-section {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.potree-settings-section h3 {
+	margin: 0;
+	padding: 6px 0 2px;
+	border-bottom: 1px solid var(--potree-border);
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--potree-text-muted);
+}
+
+.potree-settings-row {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 6px 8px;
+	color: var(--potree-text-secondary);
+	font-size: 12px;
+}
+
+.potree-settings-row > input[type="range"] {
+	grid-column: 1 / -1;
+	width: 100%;
+	accent-color: var(--potree-accent);
+}
+
+.potree-settings-check {
+	grid-template-columns: auto 1fr;
+	justify-content: start;
+	cursor: pointer;
+}
+
+.potree-settings-check input {
+	accent-color: var(--potree-accent);
+	width: 15px;
+	height: 15px;
+}
+
+.potree-settings-value {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--potree-accent);
+}
+
+.potree-settings-about p {
+	margin: 0;
+	line-height: 1.5;
+	color: var(--potree-text-muted);
+	font-size: 11px;
+}
+
+/* Classification panel */
+.potree-classification-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 2px;
+}
+
+.potree-classification-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	max-height: 46vh;
+	overflow-y: auto;
+}
+
+.potree-classification-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 6px;
+	border-radius: var(--potree-radius-xs);
+	cursor: pointer;
+	color: var(--potree-text-secondary);
+}
+
+.potree-classification-row:hover {
+	background: var(--potree-surface-hover);
+	color: var(--potree-text-primary);
+}
+
+.potree-classification-row.muted {
+	opacity: 0.55;
+}
+
+.potree-classification-row input {
+	accent-color: var(--potree-accent);
+}
+
+.potree-classification-swatch {
+	flex: 0 0 auto;
+	width: 12px;
+	height: 12px;
+	border-radius: 2px;
+	border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.potree-classification-name {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.potree-classification-code {
+	font-size: 10px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	color: var(--potree-text-muted);
+}
+
+.potree-range-row {
+	grid-template-columns: 1fr;
+}
+
+.potree-range-inputs {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.potree-range-inputs input {
+	width: 56px;
+	height: 28px;
+	padding: 0 6px;
+	border: 1px solid var(--potree-border);
+	border-radius: var(--potree-radius-xs);
+	background: var(--potree-bg-solid);
+	color: var(--potree-text-primary);
+	font-size: 12px;
+}
+
+.potree-tree-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+}
+
+/* Responsive: small screens keep the toolbar reachable and the drawer inside. */
+@media (max-width: 767px), (max-height: 479px) {
+	.potree-toolbar-dock {
+		top: 8px;
+	}
+
+	.potree-toolbar {
+		max-width: calc(100% - 16px);
+	}
+
+	.potree-toolbar-label {
+		font-size: 10px;
+	}
+
+	.potree-drawer {
+		top: 60px;
+		left: 8px;
+		right: 8px;
+		bottom: 8px;
+		width: auto;
+		max-width: none;
+	}
+
+	.potree-drawer-properties {
+		max-height: 42%;
+	}
+}
+
+@media (max-width: 700px) {
+	.potree-profile-viewer {
+		left: 8px !important;
+		right: 8px !important;
+		top: 60px !important;
+		width: auto !important;
+		height: 45% !important;
+		max-width: none !important;
+	}
+}

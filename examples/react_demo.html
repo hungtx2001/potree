@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+	<title>Potree 2.0 — React 19 UI Suite</title>
+	<link rel="stylesheet" href="/src/styles/theme.css" />
+	<style>
+		html, body, #root {
+			margin: 0;
+			padding: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: #07090e;
+			color: #f1f5f9;
+			font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+		}
+	</style>
+</head>
+<body>
+	<div id="root"></div>
+
+	<script type="module">
+		import React, { useState } from 'react';
+		import { createRoot } from 'react-dom/client';
+		import { PotreeViewer, PotreeSidebar } from '/src/react/index.ts';
+
+		function App() {
+			const [viewer, setViewer] = useState(null);
+
+			return React.createElement(
+				'div',
+				{ className: 'potree_container', style: { width: '100%', height: '100%', position: 'relative' } },
+				React.createElement(PotreeViewer, {
+					pointCloudUrl: '/pointclouds/lion_takanawa/cloud.js',
+					pointCloudName: 'lion_takanawa',
+					pointBudget: 2_000_000,
+					edlEnabled: true,
+					background: 'gradient',
+					onViewerReady: setViewer,
+				}),
+				viewer ? React.createElement(PotreeSidebar, { viewer }) : null
+			);
+		}
+
+		createRoot(document.getElementById('root')).render(React.createElement(App));
+	</script>
+</body>
+</html>

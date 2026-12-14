@@ -1,8 +1,7 @@
 {
-  "name": "potree",
-  "private": true,
-  "version": "1.8.0",
-  "description": "WebGL point cloud viewer",
+  "name": "@hungtx2001/potree",
+  "version": "2.0.0-alpha.1",
+  "description": "Modern WebGL point cloud engine and viewer for Potree 2.0, Potree 1.x, COPC, EPT, LAS and LAZ datasets",
   "keywords": [
     "point",
     "cloud",
@@ -15,20 +14,133 @@
     "browser",
     "tool"
   ],
-  "main": "./build/potree/potree.js",
+  "type": "module",
+  "main": "./dist/potree.js",
+  "module": "./dist/potree.js",
+  "types": "./dist/potree.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/potree.d.ts",
+      "import": "./dist/potree.js",
+      "default": "./dist/potree.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js",
+      "default": "./dist/core.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "default": "./dist/react.js"
+    },
+    "./cesium": {
+      "types": "./dist/cesium.d.ts",
+      "import": "./dist/cesium.js",
+      "default": "./dist/cesium.js"
+    },
+    "./css": {
+      "default": "./dist/potree.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/**/*.css",
+    "dist/**/*.wasm",
+    "resources",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
-    "start": "gulp watch",
-    "build": "gulp build pack",
-    "postinstall": "npm run build"
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "test": "vitest run",
+    "test:browser": "npm run build && playwright test -c tests/browser/playwright.config.ts",
+    "test:watch": "vitest",
+    "lint": "oxlint src",
+    "package:validate": "publint && attw --pack . --profile esm-only --exclude-entrypoints @hungtx2001/potree/css",
+    "preview": "vite preview",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@ngageoint/geopackage": ">=4.2.10",
+    "cesium": ">=1.100.0",
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0",
+    "sql.js": ">=1.8.0",
+    "three": ">=0.150.0 <0.190.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "cesium": {
+      "optional": true
+    },
+    "@ngageoint/geopackage": {
+      "optional": true
+    },
+    "sql.js": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.186.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^26.1.0",
+    "oxlint": "^1.97.0",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.186.1",
+    "typescript": "^6.0.3",
+    "vite": "^5.4.14",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^3.2.7"
   },
   "dependencies": {
-    "gulp": "^4.0.2",
-    "gulp-concat": "^2.6.1",
-    "gulp-connect": "^5.7.0",
-    "json5": "^2.1.3",
-    "rollup": "^1.31.1",
-    "through": "~2.3.4"
+    "@tweenjs/tween.js": "^18.6.4",
+    "copc": "^0.0.9",
+    "i18next": "^26.5.6",
+    "json5": "^2.2.3",
+    "laz-perf": "^0.0.7",
+    "proj4": "^2.15.0",
+    "shapefile": "^0.6.6",
+    "zstd-codec": "^0.1.5"
   },
-  "author": "Markus Schütz",
-  "license": "BSD-2-CLAUSE"
+  "author": "hungtx2001",
+  "contributors": [
+    "Markus Schütz (Original Potree author, TU Wien)",
+    "Potree contributors (https://github.com/potree/potree/graphs/contributors)"
+  ],
+  "license": "BSD-2-Clause",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hungtx2001/potree.git"
+  },
+  "homepage": "https://github.com/hungtx2001/potree#readme",
+  "bugs": {
+    "url": "https://github.com/hungtx2001/potree/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
