@@ -448,6 +448,7 @@ export class Annotation extends EventDispatcher {
 
 	/** Root annotation that owns the global show/hide switch for this subtree. */
 	get annotationsRoot(): Annotation {
+		// oxlint-disable-next-line no-this-alias -- walk must start at this subtree
 		let node: Annotation = this;
 		while (node.parent) node = node.parent;
 		return node;
@@ -593,8 +594,8 @@ export class Annotation extends EventDispatcher {
 			const descendants: Annotation[] = [];
 			annotation.traverse((a: Annotation) => { descendants.push(a); });
 
-			// oxlint-disable-next-line no-this-alias -- legacy walk keeps the original annotation
-for (const descendant of descendants) {
+			for (const descendant of descendants) {
+				// oxlint-disable-next-line no-this-alias -- legacy walk keeps the original annotation
 				let c: Annotation | null = this;
 				while (c !== null) {
 					c.dispatchEvent({

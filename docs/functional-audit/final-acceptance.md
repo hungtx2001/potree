@@ -39,7 +39,7 @@ the in-repo EPT/COPC fixtures have no normal values to decode and compare.
 | Consumer integration from tarball | PASS | 5 packed-tarball apps: Vite vanilla, Vite React 19, Webpack 5, Next.js 16, subpath/CDN |
 | `npm run package:validate` | PASS | publint `All good!`; attw exit 0 (esm-only) |
 | `npm pack --ignore-scripts` | PASS | 352 entries, 3.8 MB packed / 7.6 MB unpacked; no datasets/caches/tests/maps |
-| `npm run lint` | PASS | exit 0; 3 warnings (pre-existing enum/declaration merging) |
+| `npm run lint` | PASS | exit 0; 4 pre-existing warnings (enum values, declaration merging) |
 | npm publish / release tag | NOT PERFORMED | explicitly excluded |
 
 ## What changed
@@ -79,7 +79,7 @@ npm run build                                      PASS
 npm test                                           62 files / 379 tests PASS
 npx playwright test -c tests/browser/playwright.config.ts
                                                    51 tests / 11 files PASS (6.4 min)
-npm run lint                                       PASS (3 warnings)
+npm run lint                                       PASS (4 pre-existing warnings)
 npm run package:validate                           PASS
 npm pack --ignore-scripts --pack-destination /tmp  PASS 352 entries, 3.8 MB
 cd tests/consumer && npm run build && npx playwright test
