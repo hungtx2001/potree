@@ -124,10 +124,10 @@
     "shapefile": "^0.6.6",
     "zstd-codec": "^0.1.5"
   },
-  "author": "Markus Schütz",
+  "author": "hungtx2001",
   "contributors": [
-    "Potree contributors (https://github.com/potree/potree/graphs/contributors)",
-    "hungtx2001"
+    "Markus Schütz (Original Potree author, TU Wien)",
+    "Potree contributors (https://github.com/potree/potree/graphs/contributors)"
   ],
   "license": "BSD-2-Clause",
   "repository": {
