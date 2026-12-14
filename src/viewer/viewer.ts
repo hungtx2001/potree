@@ -45,7 +45,7 @@ import JSON5 from 'json5';
 import proj4 from 'proj4';
 import { runtime } from "../core/runtime/runtime.js";
 import { resolveResourceUrl } from "../core/runtime/resources.js";
-import { markVisibilityDirty, updatePointClouds } from "../core/rendering/Potree_update_visibility.js";
+import { forgetPointcloud, markVisibilityDirty, updatePointClouds } from "../core/rendering/Potree_update_visibility.js";
 import { saveProject } from "./SaveProject.js";
 import { loadProject } from "./LoadProject.js";
 import { GeoPackageLoader } from "../core/loader/GeoPackageLoader.js";
@@ -183,6 +183,16 @@ export class Viewer extends EventDispatcher {
 	description: string;
 	classifications: Record<string | number, any>;
 	private _clipSignature = '';
+	private _classificationVersion = 0;
+	private _previousCamera?: THREE.PerspectiveCamera | THREE.OrthographicCamera;
+	private _frameBoundingBox = new THREE.Box3();
+	private _visibleClouds: PointCloudOctree[] = [];
+	private _lightTarget = new THREE.Vector3();
+	private _classificationApplied = new WeakMap<object, number>();
+	private _bboxClouds: PointCloudOctree[] = [];
+	private _bboxMatrices: number[] = [];
+	private _bboxMinMax: number[] = [];
+	private _bboxScratch = new THREE.Box3();
 	moveSpeed: number;
 	lengthUnit: LengthUnits;
 	lengthUnitDisplay: LengthUnits;
@@ -603,6 +613,11 @@ export class Viewer extends EventDispatcher {
 		if (this.inputHandler) this.inputHandler.drag = null;
 
 		let oldScene = this.scene;
+		// The global visibility cache and LRU must not pin the retired scene's
+		// clouds once the viewer no longer renders them. The scene itself stays
+		// owned by the caller and can still be re-attached.
+		for (const pointcloud of oldScene?.pointclouds ?? []) forgetPointcloud(pointcloud);
+		markVisibilityDirty();
 		this.scene = scene;
 
 		this.dispatchEvent({
@@ -1018,6 +1033,10 @@ export class Viewer extends EventDispatcher {
 
 		if (this.useEDL !== value) {
 			this.useEDL = value;
+			if (!value && this.edlRenderer) {
+				this.edlRenderer.dispose?.();
+				this.edlRenderer = null;
+			}
 			this.store.setState({ edlEnabled: value });
 			this.dispatchEvent({'type': 'use_edl_changed', 'viewer': this});
 		}
@@ -1092,6 +1111,7 @@ export class Viewer extends EventDispatcher {
 
 	setClassifications(classifications){
 		this.classifications = classifications;
+		this._classificationVersion++;
 
 		this.dispatchEvent({'type': 'classifications_changed', 'viewer': this});
 	}
@@ -1099,9 +1119,11 @@ export class Viewer extends EventDispatcher {
 	setClassificationVisibility (key, value) {
 		if (!this.classifications[key]) {
 			this.classifications[key] = {visible: value, name: 'no name'};
+			this._classificationVersion++;
 			this.dispatchEvent({'type': 'classification_visibility_changed', 'viewer': this});
 		} else if (this.classifications[key].visible !== value) {
 			this.classifications[key].visible = value;
+			this._classificationVersion++;
 			this.dispatchEvent({'type': 'classification_visibility_changed', 'viewer': this});
 		}
 	}
@@ -1132,6 +1154,7 @@ export class Viewer extends EventDispatcher {
 		}
 
 		if(somethingChanged){
+			this._classificationVersion++;
 			this.dispatchEvent({'type': 'classification_visibility_changed', 'viewer': this});
 		}
 	}
@@ -1951,6 +1974,7 @@ export class Viewer extends EventDispatcher {
 		this.overlayCamera = null;
 		this.pRenderer = null;
 		this.potreeRenderer = null;
+		this.edlRenderer?.dispose?.();
 		this.edlRenderer = null;
 		this.mapView = null;
 		this.elMessages = null;
@@ -2218,13 +2242,18 @@ export class Viewer extends EventDispatcher {
 		// The global annotation switch must change real DOM hit-targets and POV
 		// sprites, not just the stored flag.
 		this.scene?.annotations?.setAnnotationsShown?.(this.showAnnotations !== false);
+
+		// Both cameras stay matrix-current for tools/raycasts even when no
+		// annotation exists; a camera-mode switch must not expose stale matrices.
+		this.scene.cameraP.updateMatrixWorld();
+		this.scene.cameraO.updateMatrixWorld();
+
 		if (!this.showAnnotations) {
 			return;
 		}
+		if (this.scene.annotations.children.length === 0) return;
 
 		this.scene.annotations.updateBounds();
-		this.scene.cameraP.updateMatrixWorld();
-		this.scene.cameraO.updateMatrixWorld();
 		
 		let renderAreaSize = this.renderer.getSize(new THREE.Vector2());
 
@@ -2372,6 +2401,50 @@ export class Viewer extends EventDispatcher {
 
 	}
 
+	/** World bounds for near/far only: recomputed when a cloud transform changes. */
+	private _updateFrameBoundingBox(): THREE.Box3 {
+		const clouds = this.scene.pointclouds;
+		let dirty = this._bboxClouds.length !== clouds.length;
+		if (!dirty) {
+			for (let i = 0; i < clouds.length; i++) {
+				if (this._bboxClouds[i] !== clouds[i]) { dirty = true; break; }
+				const e = clouds[i].matrixWorld.elements;
+				const base = i * 16;
+				for (let j = 0; j < 16; j++) {
+					if (this._bboxMatrices[base + j] !== e[j]) { dirty = true; break; }
+				}
+				if (dirty) break;
+				const box = (clouds[i] as any).pcoGeometry?.tightBoundingBox ?? clouds[i].boundingBox;
+				const minMax = [
+					box?.min.x ?? Infinity, box?.min.y ?? Infinity, box?.min.z ?? Infinity,
+					box?.max.x ?? -Infinity, box?.max.y ?? -Infinity, box?.max.z ?? -Infinity,
+				];
+				const bbase = i * 6;
+				for (let j = 0; j < 6; j++) {
+					if (this._bboxMinMax[bbase + j] !== minMax[j]) { dirty = true; break; }
+				}
+				if (dirty) break;
+			}
+		}
+		if (dirty) {
+			this._frameBoundingBox.copy(this.getBoundingBox());
+			this._bboxClouds.length = 0;
+			this._bboxMatrices.length = 0;
+			this._bboxMinMax.length = 0;
+			for (const cloud of clouds) {
+				this._bboxClouds.push(cloud);
+				const e = cloud.matrixWorld.elements;
+				for (let j = 0; j < 16; j++) this._bboxMatrices.push(e[j]);
+				const box = (cloud as any).pcoGeometry?.tightBoundingBox ?? cloud.boundingBox;
+				this._bboxMinMax.push(
+					box?.min.x ?? Infinity, box?.min.y ?? Infinity, box?.min.z ?? Infinity,
+					box?.max.x ?? -Infinity, box?.max.y ?? -Infinity, box?.max.z ?? -Infinity,
+				);
+			}
+		}
+		return this._frameBoundingBox;
+	}
+
 	updateMaterialDefaults(pointcloud){
 		// PROBLEM STATEMENT:
 		// * [min, max] of intensity, source id, etc. are computed as point clouds are loaded
@@ -2425,15 +2498,19 @@ export class Viewer extends EventDispatcher {
 		
 		const scene = this.scene;
 		const camera = scene.getActiveCamera();
-		const visiblePointClouds = this.scene.pointclouds.filter(pc => pc.visible)
-		
+		const visiblePointClouds = this._visibleClouds;
+		visiblePointClouds.length = 0;
+		for (const pc of this.scene.pointclouds) {
+			if (pc.visible) visiblePointClouds.push(pc);
+		}
+
 		runtime.pointLoadLimit = runtime.pointBudget * 2;
 
-		const lTarget = camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1000));
+		const lTarget = camera.getWorldDirection(this._lightTarget).multiplyScalar(1000).add(camera.position);
 		this.scene.directionalLight.position.copy(camera.position);
 		this.scene.directionalLight.lookAt(lTarget);
 
-
+		const classificationVersion = this._classificationVersion;
 		for (let pointcloud of visiblePointClouds) {
 
 			pointcloud.showBoundingBox = this.showBoundingBox;
@@ -2447,8 +2524,11 @@ export class Viewer extends EventDispatcher {
 			material.uniforms.uFilterGPSTimeClipRange.value = this.filterGPSTimeRange;
 			material.uniforms.uFilterPointSourceIDClipRange.value = this.filterPointSourceIDRange;
 
-			material.classification = this.classifications;
-			material.recomputeClassification();
+			if (this._classificationApplied.get(material) !== classificationVersion) {
+				material.classification = this.classifications;
+				material.recomputeClassification();
+				this._classificationApplied.set(material, classificationVersion);
+			}
 
 			this.updateMaterialDefaults(pointcloud);
 		}
@@ -2592,7 +2672,8 @@ export class Viewer extends EventDispatcher {
 
 			if(result.lowestSpacing !== Infinity){
 				let near = result.lowestSpacing * 10.0;
-				let far = -this.getBoundingBox().applyMatrix4(camera.matrixWorldInverse).min.z;
+				const frameBox = this._updateFrameBoundingBox();
+				let far = -this._bboxScratch.copy(frameBox).applyMatrix4(camera.matrixWorldInverse).min.z;
 
 				far = Math.max(far * 1.5, 10000);
 				near = Math.min(100.0, Math.max(0.01, near));
@@ -2627,17 +2708,21 @@ export class Viewer extends EventDispatcher {
 			controls.setScene(scene);
 			controls.update(delta);
 
-			if(typeof debugDisabled === "undefined" ){
-				this.scene.cameraP.position.copy(scene.view.position);
-				this.scene.cameraP.rotation.order = "ZXY";
-				this.scene.cameraP.rotation.x = Math.PI / 2 + this.scene.view.pitch;
-				this.scene.cameraP.rotation.z = this.scene.view.yaw;
-			}
+			// Cesium owns camera position/orientation while it is the active control;
+			// rewriting here discarded its up vector every frame.
+			if (!controls.directCamera) {
+				if(typeof debugDisabled === "undefined" ){
+					this.scene.cameraP.position.copy(scene.view.position);
+					this.scene.cameraP.rotation.order = "ZXY";
+					this.scene.cameraP.rotation.x = Math.PI / 2 + this.scene.view.pitch;
+					this.scene.cameraP.rotation.z = this.scene.view.yaw;
+				}
 
-			this.scene.cameraO.position.copy(scene.view.position);
-			this.scene.cameraO.rotation.order = "ZXY";
-			this.scene.cameraO.rotation.x = Math.PI / 2 + this.scene.view.pitch;
-			this.scene.cameraO.rotation.z = this.scene.view.yaw;
+				this.scene.cameraO.position.copy(scene.view.position);
+				this.scene.cameraO.rotation.order = "ZXY";
+				this.scene.cameraO.rotation.x = Math.PI / 2 + this.scene.view.pitch;
+				this.scene.cameraO.rotation.z = this.scene.view.yaw;
+			}
 		}
 		
 		camera.updateMatrix();
@@ -2647,16 +2732,10 @@ export class Viewer extends EventDispatcher {
 		{
 			if(this._previousCamera === undefined){
 				this._previousCamera = this.scene.getActiveCamera().clone();
-				this._previousCamera.rotation.copy(this.scene.getActiveCamera().rotation);
 			}
 
-			if(!this._previousCamera.matrixWorld.equals(camera.matrixWorld)){
-				this.dispatchEvent({
-					type: "camera_changed",
-					previous: this._previousCamera,
-					camera: camera
-				});
-			}else if(!this._previousCamera.projectionMatrix.equals(camera.projectionMatrix)){
+			if(!this._previousCamera.matrixWorld.equals(camera.matrixWorld)
+				|| !this._previousCamera.projectionMatrix.equals(camera.projectionMatrix)){
 				this.dispatchEvent({
 					type: "camera_changed",
 					previous: this._previousCamera,
@@ -2664,9 +2743,7 @@ export class Viewer extends EventDispatcher {
 				});
 			}
 
-			this._previousCamera = this.scene.getActiveCamera().clone();
-			this._previousCamera.rotation.copy(this.scene.getActiveCamera().rotation);
-
+			this._previousCamera.copy(camera);
 		}
 
 

@@ -324,8 +324,12 @@ export class PointCloudOctree extends PointCloudTree {
 		return node;
 	}
 
+	private _leafNodesScratch: PointCloudOctreeNode[] = [];
+	private _octreeSizeX: number | null = null;
+
 	public updateVisibleBounds(): void {
-		const leafNodes: PointCloudOctreeNode[] = [];
+		const leafNodes = this._leafNodesScratch;
+		leafNodes.length = 0;
 		for (let i = 0; i < this.visibleNodes.length; i++) {
 			const node = this.visibleNodes[i];
 			let isLeaf = true;
@@ -344,8 +348,7 @@ export class PointCloudOctree extends PointCloudTree {
 			}
 		}
 
-		this.visibleBounds.min = new THREE.Vector3(Infinity, Infinity, Infinity);
-		this.visibleBounds.max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+		this.visibleBounds.makeEmpty();
 		for (let i = 0; i < leafNodes.length; i++) {
 			const node = leafNodes[i];
 			this.visibleBounds.expandByPoint(node.getBoundingBox().min);
@@ -361,7 +364,11 @@ export class PointCloudOctree extends PointCloudTree {
 		material.near = camera.near;
 		material.far = camera.far;
 		if (material.uniforms?.octreeSize && this.pcoGeometry?.boundingBox) {
-			material.uniforms.octreeSize.value = this.pcoGeometry.boundingBox.getSize(new THREE.Vector3()).x;
+			if (this._octreeSizeX === null) {
+				const box = this.pcoGeometry.boundingBox;
+				this._octreeSizeX = box.max.x - box.min.x;
+			}
+			material.uniforms.octreeSize.value = this._octreeSizeX;
 		}
 	}
 

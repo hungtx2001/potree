@@ -318,6 +318,10 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 
 	setClipBoxes(clipBoxes: any[]): void {
 		if (!clipBoxes) return;
+		if (clipBoxes.length === 0 && this.clipBoxes.length === 0) {
+			this.uniforms.clipBoxCount.value = 0;
+			return;
+		}
 
 		const doUpdate = (this.clipBoxes.length !== clipBoxes.length) && (clipBoxes.length === 0 || this.clipBoxes.length === 0);
 		this.uniforms.clipBoxCount.value = clipBoxes.length;

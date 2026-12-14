@@ -101,12 +101,14 @@ export class WorkerPool {
 		], factoryError);
 	}
 
-	/** Return a worker to the pool for reuse. */
+	/** Return a worker to the pool for reuse, dropping the previous consumer's closures. */
 	public returnWorker(urlOrType: string, worker: Worker): void {
 		const key = this.resolveName(urlOrType);
 		if (!this.workers[key]) {
 			this.workers[key] = [];
 		}
+		worker.onmessage = null;
+		worker.onerror = null;
 		if (!this.workers[key].includes(worker)) {
 			this.workers[key].push(worker);
 		}

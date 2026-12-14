@@ -449,8 +449,13 @@ async function main() {
 	stopMotion();
 	state.metrics.gpuFrame = summarizeGpu(gpuTimer?.take());
 	if (params.get('timings') === '1') {
-		const loop = performance.getEntriesByType('measure').filter((entry) => entry.name === 'loop').map((entry) => entry.duration);
-		state.metrics.loopCpu = summarizeGpu(loop);
+		const measures = performance.getEntriesByType('measure');
+		const byName = {};
+		for (const entry of measures) (byName[entry.name] ??= []).push(entry.duration);
+		state.metrics.loopCpu = summarizeGpu(byName.loop ?? []);
+		state.metrics.timings = Object.fromEntries(
+			Object.entries(byName).sort((a, b) => b[1].length - a[1].length).map(([name, values]) => [name, summarizeGpu(values)])
+		);
 		performance.clearMeasures();
 	}
 	state.metrics.frameSamples = frameSamples;

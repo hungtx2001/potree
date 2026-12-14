@@ -173,6 +173,7 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 	update(_e?: any): void {}
 
 	render(): void {
+		if (this.scene.children.length === 0) return;
 		this.viewer.renderer.render(this.scene, this.viewer.scene.getActiveCamera());
 	}
 }

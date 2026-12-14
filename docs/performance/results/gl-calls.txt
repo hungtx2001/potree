@@ -1,0 +1,2 @@
+base {"frames":42,"perFrame":{"drawArrays":210,"drawElements":1.07,"uniformMatrix4fv":217.79,"vertexAttribPointer":1052.14,"enableVertexAttribArray":1050,"bindBuffer":1054.29,"bindVertexArray":217.5,"useProgram":10.71,"bindTexture":23.57,"activeTexture":28.93}}
+candidate {"frames":41,"perFrame":{"drawArrays":210.34,"drawElements":1.07,"uniformMatrix4fv":218.22,"vertexAttribPointer":8.12,"enableVertexAttribArray":5.98,"bindBuffer":10.27,"bindVertexArray":217.85,"useProgram":6.46,"bindTexture":23.61,"activeTexture":28.98}}

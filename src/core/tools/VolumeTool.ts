@@ -188,6 +188,7 @@ export class VolumeTool extends EventDispatcher {
 	}
 
 	render(e?: any): void {
+		if (this.scene.children.length === 0) return;
 		const camera = this.viewer.scene.getActiveCamera();
 		if (e?.renderTarget) {
 			this.viewer.renderer.setRenderTarget(e.renderTarget);

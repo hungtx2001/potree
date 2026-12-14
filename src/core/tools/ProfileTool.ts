@@ -256,7 +256,7 @@ export class ProfileTool extends EventDispatcher {
 	}
 
 	render(): void {
-		if (this._destroyed || !this.viewer?.renderer) return;
+		if (this._destroyed || !this.viewer?.renderer || this.scene.children.length === 0) return;
 		this.viewer.renderer.render(this.scene, this.viewer.scene.getActiveCamera());
 	}
 }

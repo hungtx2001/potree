@@ -365,7 +365,7 @@ export class PointCloudCopcGeometryNode extends PointCloudTreeNode {
 
 	dispose(): void {
 		this.abortLoading();
-		if (this.geometry && this.parent) {
+		if (this.geometry) {
 			this.geometry.dispose();
 			this.geometry = null;
 			this.loaded = false;

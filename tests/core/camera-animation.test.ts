@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import * as TWEEN from '@tweenjs/tween.js';
 import { Viewer } from '../../src/viewer/viewer.js';
 import { CesiumControls, type CesiumProjection } from '../../src/core/navigation/CesiumControls.js';
+import { CameraAnimation } from '../../src/core/tools/CameraAnimation.js';
 
 function createContainer(): HTMLDivElement {
 	const container = document.createElement('div');
@@ -323,5 +324,28 @@ describe('CesiumControls ownership', () => {
 		expect(viewer.renderer.domElement.style.pointerEvents).toBe('none');
 
 		controls.destroy();
+	});
+});
+
+describe('CameraAnimation update hook', () => {
+	it('skips hidden animations and rebuilds the path only when dirty', () => {
+		const viewer = createViewer();
+		const animation = new CameraAnimation(viewer);
+		animation.setVisible(false);
+		const updatePath = vi.spyOn(animation, 'updatePath');
+		viewer.dispatchEvent({ type: 'update' });
+		expect(updatePath).not.toHaveBeenCalled();
+
+		animation.createControlPoint();
+		animation.setVisible(true);
+		viewer.dispatchEvent({ type: 'update' });
+		expect(updatePath).toHaveBeenCalledTimes(1);
+
+		updatePath.mockClear();
+		viewer.dispatchEvent({ type: 'update' });
+		expect(updatePath).not.toHaveBeenCalled();
+
+		animation.destroy();
+		viewer.destroy();
 	});
 });

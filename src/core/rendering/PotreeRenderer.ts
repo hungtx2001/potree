@@ -107,6 +107,8 @@ class Shader {
 	public uniformBlockIndices: Record<string, any>;
 	public uniformBlocks: Record<string, any>;
 	public uniforms: Record<string, any>;
+	/** Last rendered define block; rebuilding identical sources is pure allocation. */
+	public definesString: string | null = null;
 
 	constructor(gl: any, name: string, vsSource: string, fsSource: string) {
 		this.gl = gl;
@@ -161,8 +163,6 @@ class Shader {
 		this.attributeLocations = {};
 		this.uniforms = {};
 
-		gl.useProgram(null);
-
 		let cached = this.cache.get(`${this.vsSource}, ${this.fsSource}`);
 		if (cached) {
 			this.program = cached.program;
@@ -175,6 +175,7 @@ class Shader {
 
 			return;
 		} else {
+			gl.useProgram(null);
 
 			this.vs = gl.createShader(gl.VERTEX_SHADER);
 			this.fs = gl.createShader(gl.FRAGMENT_SHADER);
@@ -493,6 +494,8 @@ class WebGLBuffer {
 	public numElements: number;
 	public vao: any;
 	public vbos: Map<any, any>;
+	/** Program whose attribute pointers are currently installed in this VAO. */
+	public attributeProgram: any = null;
 
 	constructor() {
 		this.numElements = 0;
@@ -519,6 +522,12 @@ export class Renderer {
 	private _nodeFadeStarts: WeakMap<object, number> = new WeakMap();
 	/** Reused uniform value for (node world translation - crop origin) in double precision. */
 	private _cropNodeOffset: [number, number] = [0, 0];
+	private _nodeWorldView = new THREE.Matrix4();
+	private _nodeMatrixHolder = new Float32Array(16);
+	private _identityWorld = new THREE.Matrix4();
+	private _cachedProjection = new THREE.Matrix4();
+	private _cachedProjectionInverse = new THREE.Matrix4();
+	private _cachedProjectionValid = false;
 
 	constructor(threeRenderer: any) {
 		this.threeRenderer = threeRenderer;
@@ -694,6 +703,7 @@ export class Renderer {
 
 		gl.bindBuffer(gl.ARRAY_BUFFER, null);
 		gl.bindVertexArray(null);
+		webglBuffer.attributeProgram = null;
 
 		let disposeHandler = (_event) => {
 			this.deleteBuffer(geometry);
@@ -749,6 +759,7 @@ export class Renderer {
 
 		gl.bindBuffer(gl.ARRAY_BUFFER, null);
 		gl.bindVertexArray(null);
+		webglBuffer.attributeProgram = null;
 	}
 
 	traverse(scene: any) {
@@ -795,11 +806,44 @@ export class Renderer {
 			view = params.viewOverride;
 		}
 
-		let worldView = new THREE.Matrix4();
+		// The scene traversal is the authoritative transform update. Re-forcing it
+		// per node was O(nodes * descendants) for nothing.
+		if (octree?.updateMatrixWorld) octree.updateMatrixWorld();
 
-		let mat4holder = new Float32Array(16);
+		let worldView = this._nodeWorldView;
+		const mat4holder = this._nodeMatrixHolder;
 		const clipPolygonVertexStride = MAX_CLIPPOLYGON_VERTICES * 3;
 		const fadeDuration = 200;
+
+		// Material-wide filters: identical for every node in this octree.
+		shader.setUniform2f("uFilterReturnNumberRange", material.uniforms.uFilterReturnNumberRange.value);
+		shader.setUniform2f("uFilterNumberOfReturnsRange", material.uniforms.uFilterNumberOfReturnsRange.value);
+		shader.setUniform2f("uFilterPointSourceIDClipRange", material.uniforms.uFilterPointSourceIDClipRange.value);
+
+		// Clip-polygon data is node-independent except for proj*view*world.
+		const clipPolygons = material.clipPolygons ?? [];
+		const clipPolygonCount = clipPolygons.length;
+		const clipPolygonVCount: number[] = [];
+		let clipPolygonVertices: Float32Array | null = null;
+		const clipPolygonBaseMatrices: THREE.Matrix4[] = [];
+		let clipPolygonMatrices: Float32Array | null = null;
+		const clipNodeMatrix = new THREE.Matrix4();
+		if (clipPolygonCount > 0) {
+			clipPolygonVertices = new Float32Array(clipPolygonVertexStride * clipPolygonCount);
+			clipPolygonMatrices = new Float32Array(16 * clipPolygonCount);
+			for (let p = 0; p < clipPolygonCount; p++) {
+				const clipPolygon = clipPolygons[p];
+				clipPolygonVCount.push(clipPolygon.markers.length);
+				clipPolygonBaseMatrices.push(
+					new THREE.Matrix4().multiplyMatrices(clipPolygon.projMatrix, clipPolygon.viewMatrix)
+				);
+				for (let j = 0; j < clipPolygon.markers.length; j++) {
+					clipPolygonVertices[p * clipPolygonVertexStride + (j * 3 + 0)] = clipPolygon.markers[j].position.x;
+					clipPolygonVertices[p * clipPolygonVertexStride + (j * 3 + 1)] = clipPolygon.markers[j].position.y;
+					clipPolygonVertices[p * clipPolygonVertexStride + (j * 3 + 2)] = clipPolygon.markers[j].position.z;
+				}
+			}
+		}
 
 		let i = 0;
 		for (let node of nodes) {
@@ -811,11 +855,7 @@ export class Renderer {
 				}
 			}
 
-			if (node.sceneNode) {
-				node.sceneNode.updateMatrixWorld(true);
-			}
-
-			let world = node.sceneNode ? node.sceneNode.matrixWorld : new THREE.Matrix4();
+			let world = node.sceneNode ? node.sceneNode.matrixWorld : this._identityWorld;
 			worldView.multiplyMatrices(view, world);
 
 			if (visibilityTextureData) {
@@ -862,46 +902,23 @@ export class Renderer {
 			gl.uniformMatrix4fv(lModelView, false, mat4holder);
 
 			{ // Clip Polygons
-				if(material.clipPolygons && material.clipPolygons.length > 0){
-
-					let clipPolygonVCount: any[] = [];
-					let worldViewProjMatrices: any[] = [];
-
-					for(let clipPolygon of material.clipPolygons){
-
-						let view = clipPolygon.viewMatrix;
-						let proj = clipPolygon.projMatrix;
-
-						let worldViewProj = proj.clone().multiply(view).multiply(world);
-
-						clipPolygonVCount.push(clipPolygon.markers.length);
-						worldViewProjMatrices.push(worldViewProj);
-					}
-
-					let flattenedMatrices: any = [].concat(...worldViewProjMatrices.map((m: any) => m.elements));
-
-					let flattenedVertices = new Float32Array(clipPolygonVertexStride * material.clipPolygons.length);
-					for(let i = 0; i < material.clipPolygons.length; i++){
-						let clipPolygon = material.clipPolygons[i];
-						for(let j = 0; j < clipPolygon.markers.length; j++){
-							flattenedVertices[i * clipPolygonVertexStride + (j * 3 + 0)] = clipPolygon.markers[j].position.x;
-							flattenedVertices[i * clipPolygonVertexStride + (j * 3 + 1)] = clipPolygon.markers[j].position.y;
-							flattenedVertices[i * clipPolygonVertexStride + (j * 3 + 2)] = clipPolygon.markers[j].position.z;
-						}
+				if (clipPolygonCount > 0 && clipPolygonVertices && clipPolygonMatrices) {
+					for (let p = 0; p < clipPolygonCount; p++) {
+						clipNodeMatrix.multiplyMatrices(clipPolygonBaseMatrices[p], world);
+						const offset = p * 16;
+						for (let j = 0; j < 16; j++) clipPolygonMatrices[offset + j] = clipNodeMatrix.elements[j];
 					}
 
 					const lClipPolygonVCount = shader.uniformLocations["uClipPolygonVCount[0]"];
 					gl.uniform1iv(lClipPolygonVCount, clipPolygonVCount);
 
 					const lClipPolygonVP = shader.uniformLocations["uClipPolygonWVP[0]"];
-					gl.uniformMatrix4fv(lClipPolygonVP, false, flattenedMatrices);
+					gl.uniformMatrix4fv(lClipPolygonVP, false, clipPolygonMatrices);
 
 					const lClipPolygons = shader.uniformLocations["uClipPolygonVertices[0]"];
-					gl.uniform3fv(lClipPolygons, flattenedVertices);
-
+					gl.uniform3fv(lClipPolygons, clipPolygonVertices);
 				}
 			}
-
 
 			{ // GPU crop polygon, relative to the material's double-precision crop origin.
 				if(material.cropVertices && material.cropVertices.length >= 6){
@@ -1017,17 +1034,6 @@ export class Renderer {
 				// shader.setUniform1f("uGpsOffset", bufferAttribute.potree.offset);
 			}
 
-			{
-				let uFilterReturnNumberRange = material.uniforms.uFilterReturnNumberRange.value;
-				let uFilterNumberOfReturnsRange = material.uniforms.uFilterNumberOfReturnsRange.value;
-				let uFilterPointSourceIDClipRange = material.uniforms.uFilterPointSourceIDClipRange.value;
-				
-				
-				
-				shader.setUniform2f("uFilterReturnNumberRange", uFilterReturnNumberRange);
-				shader.setUniform2f("uFilterNumberOfReturnsRange", uFilterNumberOfReturnsRange);
-				shader.setUniform2f("uFilterPointSourceIDClipRange", uFilterPointSourceIDClipRange);
-			}
 
 			let webglBuffer: any = null;
 			if(!this.buffers.has(geometry)){
@@ -1076,9 +1082,8 @@ export class Renderer {
 					gl.vertexAttribPointer(attributeLocation, bufferAttribute.itemSize, type, normalized, 0, 0);
 					gl.enableVertexAttribArray(attributeLocation);
 				}
-
-
-
+				// aExtra disables the normal slots; force a full re-spec next node.
+				webglBuffer.attributeProgram = null;
 
 				{
 					const attExtra = octree.pcoGeometry.pointAttributes.attributes
@@ -1109,7 +1114,7 @@ export class Renderer {
 					shader.setUniform1f("uExtraOffset", uniforms.offset);
 				}
 
-			}else{
+			}else if (webglBuffer.attributeProgram !== shader.program) {
 
 				for(const attributeName in geometry.attributes){
 					const bufferAttribute = geometry.attributes[attributeName];
@@ -1128,6 +1133,7 @@ export class Renderer {
 						
 					}
 				}
+				webglBuffer.attributeProgram = shader.program;
 			}
 
 			let numPoints = webglBuffer.numElements;
@@ -1159,7 +1165,12 @@ export class Renderer {
 		}
 
 		let proj = camera.projectionMatrix;
-		let projInv = proj.clone().invert();
+		if (!this._cachedProjectionValid || !this._cachedProjection.equals(proj)) {
+			this._cachedProjectionInverse.copy(proj).invert();
+			this._cachedProjection.copy(proj);
+			this._cachedProjectionValid = true;
+		}
+		let projInv = this._cachedProjectionInverse;
 		//let worldView = new THREE.Matrix4();
 
 		let shader: any = null;
@@ -1194,7 +1205,6 @@ export class Renderer {
 
 			shader = this.shaders.get(material);
 
-			//if(material.needsUpdate){
 			{
 				let [vs, fs] = [material.vertexShader, material.fragmentShader];
 

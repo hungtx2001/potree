@@ -34,8 +34,20 @@ export class CameraAnimation extends EventDispatcher {
 	name: string;
 	duration: number;
 	t: number;
-	curveType: 'centripetal' | 'chordal' | 'catmullrom';
+	private _curveType: 'centripetal' | 'chordal' | 'catmullrom' = 'centripetal';
 	visible: boolean;
+	/** Curve geometry only changes when control points or curve type change. */
+	private _pathDirty = true;
+
+	get curveType(): 'centripetal' | 'chordal' | 'catmullrom' {
+		return this._curveType;
+	}
+
+	set curveType(value: 'centripetal' | 'chordal' | 'catmullrom') {
+		if (this._curveType === value) return;
+		this._curveType = value;
+		this._pathDirty = true;
+	}
 	/** Update hook installed by `play()`; `stop()` removes exactly this listener. */
 	onPlay: (() => void) | null;
 	/** Visibility captured before playback so `stop()` can restore it. */
@@ -65,7 +77,6 @@ export class CameraAnimation extends EventDispatcher {
 		this.name = 'Camera Animation';
 		this.duration = 5;
 		this.t = 0;
-		this.curveType = 'centripetal';
 		this.visible = true;
 		this.onPlay = null;
 		this.wasVisible = true;
@@ -127,12 +138,13 @@ export class CameraAnimation extends EventDispatcher {
 		const viewer = this.viewer;
 
 		const hook = () => {
+			this.node.visible = this.visible;
+			if (!this.visible && !this.isPlaying()) return;
+
 			const camera = viewer.scene.getActiveCamera();
 			const { width, height } = viewer.renderer.getSize(new THREE.Vector2());
 
-			this.node.visible = this.visible;
-
-			for (const cp of this.controlPoints) {
+			if (this.visible) for (const cp of this.controlPoints) {
 				// position
 				if (cp.positionHandle?.svg) {
 					const projected = cp.position.clone().project(camera);
@@ -170,17 +182,18 @@ export class CameraAnimation extends EventDispatcher {
 
 			this.line.material.resolution.set(width, height);
 
-			this.updatePath();
+			if (this._pathDirty || this.isPlaying()) this.updatePath();
 
-			// frustum
-			const frame = this.at(this.t);
-			const frustum = this.frustum;
+			if (this.visible) {
+				const frame = this.at(this.t);
+				const frustum = this.frustum;
 
-			frustum.position.copy(frame.position);
-			frustum.lookAt(frame.target);
-			frustum.scale.set(20, 20, 20);
+				frustum.position.copy(frame.position);
+				frustum.lookAt(frame.target);
+				frustum.scale.set(20, 20, 20);
 
-			frustum.material.resolution.set(width, height);
+				frustum.material.resolution.set(width, height);
+			}
 		};
 
 		this._updateHook = hook;
@@ -255,6 +268,7 @@ export class CameraAnimation extends EventDispatcher {
 		cp.targetHandle = this.createHandle(cp.target);
 
 		this.controlPoints.splice(index, 0, cp);
+		this._pathDirty = true;
 
 		this.dispatchEvent({
 			type: 'controlpoint_added',
@@ -266,6 +280,7 @@ export class CameraAnimation extends EventDispatcher {
 
 	removeControlPoint(cp: ControlPoint): void {
 		this.controlPoints = this.controlPoints.filter(_cp => _cp !== cp);
+		this._pathDirty = true;
 
 		this.dispatchEvent({
 			type: 'controlpoint_removed',
@@ -336,7 +351,9 @@ export class CameraAnimation extends EventDispatcher {
 	}
 
 	updatePath(): void {
-		if (this.controlPoints.length === 0) return;
+		this._pathDirty = false;
+		// CatmullRomCurve3 needs at least two points; one point has no path.
+		if (this.controlPoints.length < 2) return;
 
 		// positions
 		const positions = this.controlPoints.map(cp => cp.position);
@@ -440,6 +457,7 @@ export class CameraAnimation extends EventDispatcher {
 
 				const unprojected = projected.clone().unproject(camera);
 				vector.set(unprojected.x, unprojected.y, unprojected.z);
+				this._pathDirty = true;
 			}
 		};
 

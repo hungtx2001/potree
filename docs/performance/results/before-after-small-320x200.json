@@ -1,0 +1,662 @@
+[
+  {
+    "target": "base",
+    "rep": 0,
+    "frames": {
+      "frames": 359,
+      "avgFps": 60.00434571887055,
+      "p1LowFps": 44.84304930338247,
+      "avgFrameMs": 16.66545960996144,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 18.30000001192093,
+      "p99FrameMs": 22.30000001192093,
+      "minFrameMs": 4.699999988079071,
+      "maxFrameMs": 31.5,
+      "spreadMs": 26.80000001192093
+    },
+    "update": {
+      "supported": true,
+      "samples": 1,
+      "medianMs": 0.2999999523162842,
+      "p95Ms": 0.2999999523162842,
+      "maxMs": 0.2999999523162842,
+      "avgMs": 0.2999999523162842
+    },
+    "render": {
+      "supported": true,
+      "samples": 1,
+      "medianMs": 1.199999988079071,
+      "p95Ms": 1.199999988079071,
+      "maxMs": 1.199999988079071,
+      "avgMs": 1.199999988079071
+    },
+    "loop": {
+      "supported": true,
+      "samples": 1,
+      "medianMs": 1.7999999523162842,
+      "p95Ms": 1.7999999523162842,
+      "maxMs": 1.7999999523162842,
+      "avgMs": 1.7999999523162842
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 798.5,
+    "firstVisibleMs": 1126.300000011921,
+    "heapAfterLoad": 27334525,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "candidate",
+    "rep": 0,
+    "frames": {
+      "frames": 356,
+      "avgFps": 59.32937804169964,
+      "p1LowFps": 47.84688987028047,
+      "avgFrameMs": 16.85505617970831,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 18.19999998807907,
+      "p99FrameMs": 20.900000035762787,
+      "minFrameMs": 6.899999976158142,
+      "maxFrameMs": 82.40000003576279,
+      "spreadMs": 75.50000005960464
+    },
+    "update": {
+      "supported": true,
+      "samples": 11,
+      "medianMs": 0.2999999523162842,
+      "p95Ms": 0.30000001192092896,
+      "maxMs": 0.30000001192092896,
+      "avgMs": 0.263636361468922
+    },
+    "render": {
+      "supported": true,
+      "samples": 11,
+      "medianMs": 0.40000003576278687,
+      "p95Ms": 1.399999976158142,
+      "maxMs": 1.5999999642372131,
+      "avgMs": 0.6818181818181818
+    },
+    "loop": {
+      "supported": true,
+      "samples": 11,
+      "medianMs": 0.800000011920929,
+      "p95Ms": 1.800000011920929,
+      "maxMs": 2,
+      "avgMs": 1.0454545454545454
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 158.69999998807907,
+    "firstVisibleMs": 79.39999997615814,
+    "heapAfterLoad": 27003523,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "base",
+    "rep": 1,
+    "frames": {
+      "frames": 360,
+      "avgFps": 59.99700015046929,
+      "p1LowFps": 51.5463916575545,
+      "avgFrameMs": 16.667499999867545,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.69999998807907,
+      "p99FrameMs": 19.400000035762787,
+      "minFrameMs": 11.199999988079071,
+      "maxFrameMs": 22.19999998807907,
+      "spreadMs": 11
+    },
+    "update": {
+      "supported": true,
+      "samples": 17,
+      "medianMs": 0.30000001192092896,
+      "p95Ms": 0.40000003576278687,
+      "maxMs": 3.5,
+      "avgMs": 0.47647058613160076
+    },
+    "render": {
+      "supported": true,
+      "samples": 17,
+      "medianMs": 0.5,
+      "p95Ms": 1.4000000357627869,
+      "maxMs": 2.299999952316284,
+      "avgMs": 0.6764705952476052
+    },
+    "loop": {
+      "supported": true,
+      "samples": 17,
+      "medianMs": 1,
+      "p95Ms": 2.699999988079071,
+      "maxMs": 4,
+      "avgMs": 1.2588235385277693
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 178,
+    "firstVisibleMs": 140,
+    "heapAfterLoad": 24907017,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "candidate",
+    "rep": 1,
+    "frames": {
+      "frames": 360,
+      "avgFps": 60.00500041670139,
+      "p1LowFps": 53.475935862967,
+      "avgFrameMs": 16.665277777777778,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.600000023841858,
+      "p99FrameMs": 18.69999998807907,
+      "minFrameMs": 13.200000047683716,
+      "maxFrameMs": 23.299999952316284,
+      "spreadMs": 10.099999904632568
+    },
+    "update": {
+      "supported": true,
+      "samples": 16,
+      "medianMs": 0.20000004768371582,
+      "p95Ms": 0.30000001192092896,
+      "maxMs": 0.30000001192092896,
+      "avgMs": 0.2187500037252903
+    },
+    "render": {
+      "supported": true,
+      "samples": 16,
+      "medianMs": 0.40000003576278687,
+      "p95Ms": 1.2999999523162842,
+      "maxMs": 1.4000000357627869,
+      "avgMs": 0.518750011920929
+    },
+    "loop": {
+      "supported": true,
+      "samples": 16,
+      "medianMs": 0.7000000476837158,
+      "p95Ms": 1.5999999642372131,
+      "maxMs": 1.699999988079071,
+      "avgMs": 0.8562499992549419
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 154.69999998807907,
+    "firstVisibleMs": 149.30000001192093,
+    "heapAfterLoad": 27247835,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "base",
+    "rep": 2,
+    "frames": {
+      "frames": 360,
+      "avgFps": 60.00500041670139,
+      "p1LowFps": 52.63157894736842,
+      "avgFrameMs": 16.665277777777778,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.80000001192093,
+      "p99FrameMs": 19,
+      "minFrameMs": 11.5,
+      "maxFrameMs": 22.80000001192093,
+      "spreadMs": 11.300000011920929
+    },
+    "update": {
+      "supported": true,
+      "samples": 14,
+      "medianMs": 0.30000001192092896,
+      "p95Ms": 0.40000003576278687,
+      "maxMs": 0.5,
+      "avgMs": 0.3499999940395355
+    },
+    "render": {
+      "supported": true,
+      "samples": 14,
+      "medianMs": 0.5999999642372131,
+      "p95Ms": 0.699999988079071,
+      "maxMs": 0.8999999761581421,
+      "avgMs": 0.5999999982970101
+    },
+    "loop": {
+      "supported": true,
+      "samples": 14,
+      "medianMs": 1,
+      "p95Ms": 1.100000023841858,
+      "maxMs": 1.399999976158142,
+      "avgMs": 1.0214285722800664
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 155.0999999642372,
+    "firstVisibleMs": 147,
+    "heapAfterLoad": 25779817,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "candidate",
+    "rep": 2,
+    "frames": {
+      "frames": 360,
+      "avgFps": 60.00500041670139,
+      "p1LowFps": 53.76344096358766,
+      "avgFrameMs": 16.665277777777778,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.69999998807907,
+      "p99FrameMs": 18.599999964237213,
+      "minFrameMs": 13.899999976158142,
+      "maxFrameMs": 19.80000001192093,
+      "spreadMs": 5.900000035762787
+    },
+    "update": {
+      "supported": true,
+      "samples": 15,
+      "medianMs": 0.19999998807907104,
+      "p95Ms": 1,
+      "maxMs": 1.899999976158142,
+      "avgMs": 0.37999999125798545
+    },
+    "render": {
+      "supported": true,
+      "samples": 15,
+      "medianMs": 0.5,
+      "p95Ms": 1.2000000476837158,
+      "maxMs": 1.300000011920929,
+      "avgMs": 0.6799999992052714
+    },
+    "loop": {
+      "supported": true,
+      "samples": 15,
+      "medianMs": 1.399999976158142,
+      "p95Ms": 2,
+      "maxMs": 2.400000035762787,
+      "avgMs": 1.2733333388964334
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 156.30000001192093,
+    "firstVisibleMs": 132.30000001192093,
+    "heapAfterLoad": 26943251,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "base",
+    "rep": 3,
+    "frames": {
+      "frames": 360,
+      "avgFps": 59.997000149873294,
+      "p1LowFps": 54.94505498104374,
+      "avgFrameMs": 16.667500000033115,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.899999976158142,
+      "p99FrameMs": 18.19999998807907,
+      "minFrameMs": 12.699999988079071,
+      "maxFrameMs": 19.5,
+      "spreadMs": 6.800000011920929
+    },
+    "update": {
+      "supported": true,
+      "samples": 16,
+      "medianMs": 0.30000001192092896,
+      "p95Ms": 0.5,
+      "maxMs": 1.2000000476837158,
+      "avgMs": 0.3687500059604645
+    },
+    "render": {
+      "supported": true,
+      "samples": 16,
+      "medianMs": 0.800000011920929,
+      "p95Ms": 2,
+      "maxMs": 2.300000011920929,
+      "avgMs": 1.050000000745058
+    },
+    "loop": {
+      "supported": true,
+      "samples": 16,
+      "medianMs": 1.300000011920929,
+      "p95Ms": 2.700000047683716,
+      "maxMs": 2.800000011920929,
+      "avgMs": 1.5312500037252903
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 156.9000000357628,
+    "firstVisibleMs": 151.19999998807907,
+    "heapAfterLoad": 25369661,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "candidate",
+    "rep": 3,
+    "frames": {
+      "frames": 360,
+      "avgFps": 60.01400326719053,
+      "p1LowFps": 54.64480870757285,
+      "avgFrameMs": 16.662777777844006,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.799999952316284,
+      "p99FrameMs": 18.30000001192093,
+      "minFrameMs": 12.199999988079071,
+      "maxFrameMs": 19.5,
+      "spreadMs": 7.300000011920929
+    },
+    "update": {
+      "supported": true,
+      "samples": 15,
+      "medianMs": 0.19999998807907104,
+      "p95Ms": 0.30000001192092896,
+      "maxMs": 0.30000001192092896,
+      "avgMs": 0.20666666825612387
+    },
+    "render": {
+      "supported": true,
+      "samples": 15,
+      "medianMs": 0.40000003576278687,
+      "p95Ms": 1.100000023841858,
+      "maxMs": 1.2000000476837158,
+      "avgMs": 0.5400000095367432
+    },
+    "loop": {
+      "supported": true,
+      "samples": 15,
+      "medianMs": 0.699999988079071,
+      "p95Ms": 1.300000011920929,
+      "maxMs": 1.5,
+      "avgMs": 0.8333333412806193
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 178.9000000357628,
+    "firstVisibleMs": 137.5,
+    "heapAfterLoad": 27309199,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "base",
+    "rep": 4,
+    "frames": {
+      "frames": 360,
+      "avgFps": 60.001000016905365,
+      "p1LowFps": 54.34782615737789,
+      "avgFrameMs": 16.666388888822663,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.5,
+      "p99FrameMs": 18.399999976158142,
+      "minFrameMs": 12.300000011920929,
+      "maxFrameMs": 19.19999998807907,
+      "spreadMs": 6.899999976158142
+    },
+    "update": {
+      "supported": true,
+      "samples": 13,
+      "medianMs": 0.30000001192092896,
+      "p95Ms": 0.40000003576278687,
+      "maxMs": 0.800000011920929,
+      "avgMs": 0.330769236271198
+    },
+    "render": {
+      "supported": true,
+      "samples": 13,
+      "medianMs": 0.6000000238418579,
+      "p95Ms": 1.199999988079071,
+      "maxMs": 1.5,
+      "avgMs": 0.7538461547631484
+    },
+    "loop": {
+      "supported": true,
+      "samples": 13,
+      "medianMs": 1.399999976158142,
+      "p95Ms": 1.7999999523162842,
+      "maxMs": 1.9000000357627869,
+      "avgMs": 1.307692303107335
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 155.5,
+    "firstVisibleMs": 128,
+    "heapAfterLoad": 25515905,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  },
+  {
+    "target": "candidate",
+    "rep": 4,
+    "frames": {
+      "frames": 360,
+      "avgFps": 60.00500041670139,
+      "p1LowFps": 54.054054054054056,
+      "avgFrameMs": 16.665277777777778,
+      "medianFrameMs": 16.69999998807907,
+      "p95FrameMs": 17.69999998807907,
+      "p99FrameMs": 18.5,
+      "minFrameMs": 11,
+      "maxFrameMs": 22.30000001192093,
+      "spreadMs": 11.300000011920929
+    },
+    "update": {
+      "supported": true,
+      "samples": 17,
+      "medianMs": 0.19999998807907104,
+      "p95Ms": 0.30000001192092896,
+      "maxMs": 0.6000000238418579,
+      "avgMs": 0.2294117668095757
+    },
+    "render": {
+      "supported": true,
+      "samples": 17,
+      "medianMs": 0.5,
+      "p95Ms": 1.399999976158142,
+      "maxMs": 1.800000011920929,
+      "avgMs": 0.6176470658358406
+    },
+    "loop": {
+      "supported": true,
+      "samples": 17,
+      "medianMs": 0.800000011920929,
+      "p95Ms": 1.699999988079071,
+      "maxMs": 2.100000023841858,
+      "avgMs": 0.9352941197507522
+    },
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 9,
+      "renderedPoints": 23649,
+      "drawCallsPerFrame": 10,
+      "pointsPerFrame": 23649
+    },
+    "loadMs": 161.39999997615814,
+    "firstVisibleMs": 142.19999998807907,
+    "heapAfterLoad": 27827907,
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 9,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 9
+    },
+    "errors": []
+  }
+]

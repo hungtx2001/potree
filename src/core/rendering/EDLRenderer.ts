@@ -12,14 +12,14 @@ export class EDLRenderer {
 	rtRegular!: THREE.WebGLRenderTarget;
 	rtEDL!: THREE.WebGLRenderTarget;
 	gl: WebGLRenderingContext | WebGL2RenderingContext;
-	shadowMap: PointCloudSM;
+	shadowMap: PointCloudSM | null;
 	screenshot?: { target: THREE.WebGLRenderTarget };
 
 	constructor(viewer: any) {
 		this.viewer = viewer;
 		this.edlMaterial = null;
 		this.gl = viewer.renderer.getContext();
-		this.shadowMap = new PointCloudSM(this.viewer.pRenderer);
+		this.shadowMap = null;
 	}
 
 	initEDL(): void {
@@ -111,6 +111,17 @@ export class EDLRenderer {
 		renderer.setRenderTarget(oldTarget);
 	}
 
+	/** Releases render targets and the shadow map owned by this renderer. */
+	dispose(): void {
+		this.rtEDL?.dispose?.();
+		this.rtRegular?.dispose?.();
+		this.shadowMap?.target?.dispose?.();
+		this.edlMaterial?.dispose?.();
+		this.screenshot?.target?.dispose?.();
+		this.shadowMap = null;
+		this.edlMaterial = null;
+	}
+
 	clear(): void {
 		this.initEDL();
 		const { renderer, background } = this.viewer;
@@ -134,6 +145,7 @@ export class EDLRenderer {
 		const doShadows = lights.length > 0 && !(lights[0].disableShadowUpdates);
 		if (doShadows) {
 			const light = lights[0];
+			if (!this.shadowMap) this.shadowMap = new PointCloudSM(this.viewer.pRenderer);
 			this.shadowMap.setLight(light);
 
 			const originalAttributes = new Map();
@@ -145,8 +157,9 @@ export class EDLRenderer {
 
 			this.shadowMap.render(viewer.scene.scenePointCloud, camera);
 
-			for (const pointcloud of visiblePointClouds) {
-				const originalAttribute = originalAttributes.get(pointcloud);
+			// Restore every cloud touched above, including hidden ones that are not
+			// part of visiblePointClouds.
+			for (const [pointcloud, originalAttribute] of originalAttributes) {
 				pointcloud.material.activeAttributeName = originalAttribute;
 				pointcloud.material.enableEvents();
 			}
@@ -225,7 +238,7 @@ export class EDLRenderer {
 		if (lights.length > 0) {
 			viewer.pRenderer.render(viewer.scene.scenePointCloud, camera, this.rtEDL, {
 				clipSpheres: viewer.scene.volumes.filter((v: any) => (v instanceof SphereVolume)),
-				shadowMaps: [this.shadowMap],
+				shadowMaps: this.shadowMap ? [this.shadowMap] : [],
 				transparent: false,
 			});
 		} else {

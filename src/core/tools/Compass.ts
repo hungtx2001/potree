@@ -14,6 +14,7 @@ export class Compass {
 		this.dom = this.createElement();
 
 		viewer.addEventListener('update', () => {
+			if (!this.visible) return;
 			const direction = viewer.scene.view.direction.clone();
 			direction.z = 0;
 			direction.normalize();
