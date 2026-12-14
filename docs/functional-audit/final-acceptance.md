@@ -159,3 +159,20 @@ lack a real fixture (R13).
 - Details and artifacts: [performance report](../performance/README.md).
 - Final gates on this tree: 63 Vitest files / 381 tests, 51 Playwright tests /
   11 files, typecheck/build/lint pass.
+
+## Performance work order (HEAD after `24ebc913`)
+
+- CPU render loop reduced on SwiftShader: small-view update 0.30 → 0.20 ms,
+  render 0.60 → 0.40 ms, loop 1.30 → 0.80 ms (median of five interleaved runs);
+  4-cloud render 3.70–3.90 → 2.40 ms.
+- Redundant GL submission removed: `vertexAttribPointer` 1052 → 8 per frame,
+  `enableVertexAttribArray` 1050 → 6, `bindBuffer(ARRAY_BUFFER)` 1054 → 10,
+  `useProgram` 10.7 → 6.5.
+- Memory/lifecycle fixes: old-scene visibility cache release, pooled-worker
+  handler teardown, EPT/COPC root eviction, lazy EDL shadow target and EDL
+  disposal, hidden-cloud attribute restore.
+- FPS on software WebGL is GPU-emulation-bound and unchanged; no 60 FPS GPU
+  claim. Physical-GPU acceptance remains in `docs/release/GPU-ACCEPTANCE.md`.
+- Details and artifacts: [performance report](../performance/README.md).
+- Final gates on this tree: 63 Vitest files / 381 tests, 51 Playwright tests /
+  11 files, typecheck/build/lint pass.
