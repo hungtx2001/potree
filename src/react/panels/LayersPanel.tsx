@@ -267,7 +267,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
 								<IconFit size={14} /> Zoom to point cloud
 							</button>
 						)}
-						<PointCloudPropertyPanel pointcloud={selectedPointCloud} />
+						<PointCloudPropertyPanel pointcloud={selectedPointCloud} viewer={viewer} />
 					</div>
 				)}
 
@@ -280,7 +280,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
 						{isPointCloudSelection ? 'Point cloud properties' : 'Selected object'}
 					</div>
 					{isPointCloudSelection ? (
-						<PointCloudPropertyPanel pointcloud={selectedPointCloud} />
+						<PointCloudPropertyPanel pointcloud={selectedPointCloud} viewer={viewer} />
 					) : (
 						<SelectedObjectInspector
 							object={selectedObject}

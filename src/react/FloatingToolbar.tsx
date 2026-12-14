@@ -2,16 +2,60 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { FloatingToolbarProps, ToolbarAction, ToolbarGroup, ToolbarItem } from './types.js';
 import { CameraMode, ClipMethod, ClipTask } from '../core/types.js';
 import {
-	IconBox,
+	IconAngle,
+	IconArea,
+	IconAzimuth,
 	IconCamera,
+	IconCircle,
+	IconClipMethodAll,
+	IconClipMethodAny,
+	IconClipPolygon,
+	IconClipScreen,
+	IconClipTaskHighlight,
+	IconClipTaskInside,
+	IconClipTaskNone,
+	IconClipTaskOutside,
+	IconClipVolume,
+	IconClassification,
+	IconCompass,
+	IconDistance,
+	IconEarth,
+	IconEdl,
+	IconElevation,
 	IconEye,
 	IconFilter,
 	IconFit,
+	IconFlight,
+	IconHeight,
+	IconHelicopter,
+	IconIntensity,
 	IconLayers,
+	IconMaximize,
+	IconMinimize,
+	IconMoon,
+	IconNormals,
+	IconOrbit,
+	IconOrthographic,
+	IconPerspective,
+	IconPoint,
+	IconPov,
+	IconProfile,
+	IconRgb,
+	IconReturns,
 	IconRuler,
+	IconScissors,
 	IconSettings,
+	IconSliders,
+	IconSun,
 	IconTag,
-	IconTool,
+	IconTrash,
+	IconVolume,
+	IconViewBack,
+	IconViewBottom,
+	IconViewFront,
+	IconViewLeft,
+	IconViewRight,
+	IconViewTop,
 } from './icons.js';
 import { usePotreeStore } from './usePotree.js';
 
@@ -24,6 +68,8 @@ const VIEWER_EVENTS = [
 	'clipmethod_changed',
 	'pointcloud_added',
 	'pointcloud_removed',
+	'controls_changed',
+	'attribute_changed',
 ];
 
 function getStore(viewer: any): any {
@@ -130,6 +176,42 @@ export function setPointCloudAttribute(viewer: any, attribute: string): void {
 		const material = pointcloud?.material;
 		if (material) material.activeAttributeName = attribute;
 	}
+	viewer?.dispatchEvent?.({ type: 'attribute_changed', attribute });
+}
+
+function activeAttributeOf(viewer: any): string {
+	return viewer?.scene?.pointclouds?.[0]?.material?.activeAttributeName ?? 'rgba';
+}
+
+const ATTRIBUTE_SOURCES: Record<string, string[]> = {
+	elevation: [],
+	rgba: ['COLOR_PACKED', 'rgba'],
+	classification: ['CLASSIFICATION', 'classification'],
+	intensity: ['INTENSITY', 'intensity'],
+	return_number: ['RETURN_NUMBER', 'NUMBER_OF_RETURNS', 'return number', 'return_number'],
+	normal: ['NORMAL', 'NORMAL_FLOATS', 'NORMAL_SPHEREMAPPED', 'NORMAL_OCT16'],
+	'gps-time': ['GPS_TIME', 'gps-time'],
+};
+
+/** Whether every loaded cloud can shade by this attribute. */
+export function supportsDisplayAttribute(viewer: any, attribute: string): boolean {
+	const clouds = viewer?.scene?.pointclouds ?? [];
+	if (clouds.length === 0) return true;
+	if (attribute === 'normal') {
+		return clouds.every((cloud: any) =>
+			Boolean(
+				cloud?.getAttribute?.('NORMAL') ||
+				cloud?.getAttribute?.('NORMAL_FLOATS') ||
+				cloud?.getAttribute?.('NORMAL_SPHEREMAPPED') ||
+				cloud?.getAttribute?.('NORMAL_OCT16') ||
+				(cloud?.getAttribute?.('NormalX') &&
+					cloud?.getAttribute?.('NormalY') &&
+					cloud?.getAttribute?.('NormalZ'))
+			)
+		);
+	}
+	const sources = ATTRIBUTE_SOURCES[attribute] ?? [];
+	return clouds.every((cloud: any) => sources.some((name) => cloud?.getAttribute?.(name)));
 }
 
 const MEASUREMENT_OPTIONS: Record<string, { args: Record<string, unknown>; name: string }> = {
@@ -183,7 +265,7 @@ export function startTool(viewer: any, type: string): void {
 			viewer.clippingTool?.startInsertion?.({ type: 'polygon' });
 			break;
 		case 'clip-screen':
-			viewer.clippingTool?.startInsertion?.({ type: 'screen' });
+			viewer.screenBoxSelectTool?.startInsertion?.();
 			break;
 		case 'clip-remove':
 			viewer.scene?.removeAllClipVolumes?.();
@@ -245,173 +327,184 @@ function buildDefaultGroups(viewer: any): ToolbarGroup[] {
 	const edlEnabled = Boolean(viewer?.getEDLEnabled?.());
 	const clipTask = viewer?.getClipTask?.() ?? ClipTask.HIGHLIGHT;
 	const clipMethod = viewer?.getClipMethod?.() ?? ClipMethod.INSIDE_ANY;
+	const activeAttribute = activeAttributeOf(viewer);
+	const supports = (attribute: string) => supportsDisplayAttribute(viewer, attribute);
+	const controls = viewer?.controls;
+	const fpControls = viewer?.fpControls;
 	const setCameraMode = (mode: number) => viewer?.setCameraMode?.(mode);
 
 	const navigation: ToolbarItem[] = [
-		{ id: 'orbit', title: 'Orbit navigation', label: 'Orbit', onClick: (v) => v.setControls?.(v.orbitControls) },
-		{ id: 'earth', title: 'Earth navigation', label: 'Earth', onClick: (v) => v.setControls?.(v.earthControls) },
+		{ id: 'orbit', title: 'Orbit navigation', icon: <IconOrbit size={20} />, active: controls != null && controls === viewer?.orbitControls, onClick: (v) => v.setControls?.(v.orbitControls) },
+		{ id: 'earth', title: 'Earth navigation', icon: <IconEarth size={20} />, active: controls != null && controls === viewer?.earthControls, onClick: (v) => v.setControls?.(v.earthControls) },
 		{
 			id: 'flight',
 			title: 'Flight navigation',
-			label: 'Flight',
+			icon: <IconFlight size={20} />,
+			active: controls != null && controls === fpControls && fpControls?.lockElevation === false,
 			onClick: (v) => {
-				v.setControls?.(v.fpControls);
 				if (v.fpControls) v.fpControls.lockElevation = false;
+				v.setControls?.(v.fpControls);
+				// setControls is a no-op when flight is already active; still refresh the
+				// lockElevation-dependent active state.
+				v.dispatchEvent?.({ type: 'controls_changed' });
 			},
 		},
 		{
 			id: 'helicopter',
 			title: 'Helicopter navigation',
-			label: 'Heli',
+			icon: <IconHelicopter size={20} />,
+			active: controls != null && controls === fpControls && fpControls?.lockElevation === true,
 			onClick: (v) => {
-				v.setControls?.(v.fpControls);
 				if (v.fpControls) v.fpControls.lockElevation = true;
+				v.setControls?.(v.fpControls);
+				v.dispatchEvent?.({ type: 'controls_changed' });
 			},
 		},
-		{ id: 'fit', title: 'Fit to screen', icon: <IconFit size={18} />, onClick: (v) => v.fitToScreen?.() },
-		{ id: 'left', title: 'Left view', label: 'L', onClick: (v) => v.setLeftView?.() },
-		{ id: 'right', title: 'Right view', label: 'R', onClick: (v) => v.setRightView?.() },
-		{ id: 'front', title: 'Front view', label: 'F', onClick: (v) => v.setFrontView?.() },
-		{ id: 'back', title: 'Back view', label: 'B', onClick: (v) => v.setBackView?.() },
-		{ id: 'top', title: 'Top view', label: 'T', onClick: (v) => v.setTopView?.() },
-		{ id: 'bottom', title: 'Bottom view', label: 'D', onClick: (v) => v.setBottomView?.() },
+		{ id: 'navigation-sep-1', separator: true },
+		{ id: 'fit', title: 'Fit to screen', icon: <IconFit size={20} />, onClick: (v) => v.fitToScreen?.() },
+		{ id: 'navigation-sep-2', separator: true },
+		{ id: 'left', title: 'Left view', icon: <IconViewLeft size={20} />, onClick: (v) => v.setLeftView?.() },
+		{ id: 'right', title: 'Right view', icon: <IconViewRight size={20} />, onClick: (v) => v.setRightView?.() },
+		{ id: 'front', title: 'Front view', icon: <IconViewFront size={20} />, onClick: (v) => v.setFrontView?.() },
+		{ id: 'back', title: 'Back view', icon: <IconViewBack size={20} />, onClick: (v) => v.setBackView?.() },
+		{ id: 'top', title: 'Top view', icon: <IconViewTop size={20} />, onClick: (v) => v.setTopView?.() },
+		{ id: 'bottom', title: 'Bottom view', icon: <IconViewBottom size={20} />, onClick: (v) => v.setBottomView?.() },
+		{ id: 'navigation-sep-3', separator: true },
 		{
 			id: 'perspective',
 			title: 'Perspective projection',
-			label: 'Persp',
+			icon: <IconPerspective size={20} />,
 			active: cameraMode === CameraMode.PERSPECTIVE,
 			onClick: () => setCameraMode(CameraMode.PERSPECTIVE),
 		},
 		{
 			id: 'orthographic',
 			title: 'Orthographic projection',
-			label: 'Ortho',
+			icon: <IconOrthographic size={20} />,
 			active: cameraMode === CameraMode.ORTHOGRAPHIC,
 			onClick: () => setCameraMode(CameraMode.ORTHOGRAPHIC),
 		},
 	];
 
 	const display: ToolbarItem[] = [
-		{ id: 'rgba', title: 'RGB colours', label: 'RGB', onClick: (v) => setPointCloudAttribute(v, 'rgba') },
-		{ id: 'elevation', title: 'Elevation colours', label: 'Elev', onClick: (v) => setPointCloudAttribute(v, 'elevation') },
-		{ id: 'classification', title: 'Classification colours', label: 'Class', onClick: (v) => setPointCloudAttribute(v, 'classification') },
-		{ id: 'intensity', title: 'Intensity colours', label: 'Int', onClick: (v) => setPointCloudAttribute(v, 'intensity') },
-		{ id: 'returns', title: 'Return-number colours', label: 'Ret', onClick: (v) => setPointCloudAttribute(v, 'return_number') },
-		{ id: 'normals', title: 'Normal colours', label: 'Norm', onClick: (v) => setPointCloudAttribute(v, 'normal') },
+		{ id: 'rgba', title: 'RGB colours', icon: <IconRgb size={20} />, active: activeAttribute === 'rgba', onClick: (v) => setPointCloudAttribute(v, 'rgba') },
+		{ id: 'elevation', title: 'Elevation colours', icon: <IconElevation size={20} />, active: activeAttribute === 'elevation', onClick: (v) => setPointCloudAttribute(v, 'elevation') },
+		{ id: 'classification', title: 'Classification colours', icon: <IconClassification size={20} />, active: activeAttribute === 'classification', disabled: !supports('classification'), onClick: (v) => setPointCloudAttribute(v, 'classification') },
+		{ id: 'intensity', title: 'Intensity colours', icon: <IconIntensity size={20} />, active: activeAttribute === 'intensity', disabled: !supports('intensity'), onClick: (v) => setPointCloudAttribute(v, 'intensity') },
+		{ id: 'returns', title: 'Return-number colours', icon: <IconReturns size={20} />, active: activeAttribute === 'return_number', disabled: !supports('return_number'), onClick: (v) => setPointCloudAttribute(v, 'return_number') },
+		{ id: 'normals', title: 'Normal colours', icon: <IconNormals size={20} />, active: activeAttribute === 'normal', disabled: !supports('normal'), onClick: (v) => setPointCloudAttribute(v, 'normal') },
+		{ id: 'display-sep-1', separator: true },
 		{
 			id: 'edl',
 			title: 'Eye-dome lighting',
-			label: 'EDL',
+			icon: <IconEdl size={20} />,
 			active: edlEnabled,
 			onClick: (v) => v.setEDLEnabled?.(!v.getEDLEnabled?.()),
 		},
+		{ id: 'display-sep-2', separator: true },
 		{
 			id: 'pointcloud-settings',
 			title: 'Point cloud settings',
-			icon: <IconCloudGlyph />,
+			icon: <IconSliders size={20} />,
 			onClick: (v) => openPanel(v, 'layers', 'pointcloud'),
 		},
 	];
 
 	const measurements: ToolbarItem[] = [
-		{ id: 'point', title: 'Point coordinates', label: 'Point', onClick: (v) => startTool(v, 'point') },
-		{ id: 'distance', title: 'Distance measurement', label: 'Dist', onClick: (v) => startTool(v, 'distance') },
-		{ id: 'area', title: 'Area measurement', label: 'Area', onClick: (v) => startTool(v, 'area') },
-		{ id: 'circle', title: 'Circle measurement', label: 'Circle', onClick: (v) => startTool(v, 'circle') },
-		{ id: 'height', title: 'Height measurement', label: 'Height', onClick: (v) => startTool(v, 'height') },
-		{ id: 'angle', title: 'Angle measurement', label: 'Angle', onClick: (v) => startTool(v, 'angle') },
-		{ id: 'azimuth', title: 'Azimuth measurement', label: 'Azim', onClick: (v) => startTool(v, 'azimuth') },
-		{ id: 'volume', title: 'Volume measurement', label: 'Volume', onClick: (v) => startTool(v, 'volume') },
-		{ id: 'profile', title: 'Height profile', label: 'Profile', onClick: (v) => startTool(v, 'profile') },
-		{ id: 'clear', title: 'Remove all measurements', label: 'Clear', onClick: (v) => startTool(v, 'clear') },
+		{ id: 'point', title: 'Point coordinates', icon: <IconPoint size={20} />, onClick: (v) => startTool(v, 'point') },
+		{ id: 'distance', title: 'Distance measurement', icon: <IconDistance size={20} />, onClick: (v) => startTool(v, 'distance') },
+		{ id: 'area', title: 'Area measurement', icon: <IconArea size={20} />, onClick: (v) => startTool(v, 'area') },
+		{ id: 'circle', title: 'Circle measurement', icon: <IconCircle size={20} />, onClick: (v) => startTool(v, 'circle') },
+		{ id: 'height', title: 'Height measurement', icon: <IconHeight size={20} />, onClick: (v) => startTool(v, 'height') },
+		{ id: 'angle', title: 'Angle measurement', icon: <IconAngle size={20} />, onClick: (v) => startTool(v, 'angle') },
+		{ id: 'azimuth', title: 'Azimuth measurement', icon: <IconAzimuth size={20} />, onClick: (v) => startTool(v, 'azimuth') },
+		{ id: 'volume', title: 'Volume measurement', icon: <IconVolume size={20} />, onClick: (v) => startTool(v, 'volume') },
+		{ id: 'profile', title: 'Height profile', icon: <IconProfile size={20} />, onClick: (v) => startTool(v, 'profile') },
+		{ id: 'measurements-sep-1', separator: true },
+		{ id: 'clear', title: 'Remove all measurements', icon: <IconTrash size={20} />, danger: true, onClick: (v) => startTool(v, 'clear') },
 	];
 
 	const clipping: ToolbarItem[] = [
-		{ id: 'clip-volume', title: 'Clip volume', label: 'Box', onClick: (v) => startTool(v, 'clip-volume') },
-		{ id: 'clip-polygon', title: 'Polygon clip', label: 'Polygon', onClick: (v) => startTool(v, 'clip-polygon') },
-		{ id: 'clip-screen', title: 'Screen clip', label: 'Screen', onClick: (v) => startTool(v, 'clip-screen') },
+		{ id: 'clip-volume', title: 'Clip volume', icon: <IconClipVolume size={20} />, onClick: (v) => startTool(v, 'clip-volume') },
+		{ id: 'clip-polygon', title: 'Polygon clip', icon: <IconClipPolygon size={20} />, onClick: (v) => startTool(v, 'clip-polygon') },
+		{ id: 'clip-screen', title: 'Screen clip', icon: <IconClipScreen size={20} />, onClick: (v) => startTool(v, 'clip-screen') },
+		{ id: 'clipping-sep-1', separator: true },
 		{
 			id: 'clip-task-none',
 			title: 'Clip task: none',
-			label: 'None',
+			icon: <IconClipTaskNone size={20} />,
 			active: clipTask === ClipTask.NONE,
 			onClick: (v) => v.setClipTask?.(ClipTask.NONE),
 		},
 		{
 			id: 'clip-task-highlight',
 			title: 'Clip task: highlight',
-			label: 'Highlight',
+			icon: <IconClipTaskHighlight size={20} />,
 			active: clipTask === ClipTask.HIGHLIGHT,
 			onClick: (v) => v.setClipTask?.(ClipTask.HIGHLIGHT),
 		},
 		{
 			id: 'clip-task-inside',
 			title: 'Clip task: show inside',
-			label: 'Inside',
+			icon: <IconClipTaskInside size={20} />,
 			active: clipTask === ClipTask.SHOW_INSIDE,
 			onClick: (v) => v.setClipTask?.(ClipTask.SHOW_INSIDE),
 		},
 		{
 			id: 'clip-task-outside',
 			title: 'Clip task: show outside',
-			label: 'Outside',
+			icon: <IconClipTaskOutside size={20} />,
 			active: clipTask === ClipTask.SHOW_OUTSIDE,
 			onClick: (v) => v.setClipTask?.(ClipTask.SHOW_OUTSIDE),
 		},
+		{ id: 'clipping-sep-2', separator: true },
 		{
 			id: 'clip-method-any',
 			title: 'Clip method: inside any',
-			label: 'Any',
+			icon: <IconClipMethodAny size={20} />,
 			active: clipMethod === ClipMethod.INSIDE_ANY,
 			onClick: (v) => v.setClipMethod?.(ClipMethod.INSIDE_ANY),
 		},
 		{
 			id: 'clip-method-all',
 			title: 'Clip method: inside all',
-			label: 'All',
+			icon: <IconClipMethodAll size={20} />,
 			active: clipMethod === ClipMethod.INSIDE_ALL,
 			onClick: (v) => v.setClipMethod?.(ClipMethod.INSIDE_ALL),
 		},
-		{ id: 'clip-remove', title: 'Remove all clips', label: 'Remove', onClick: (v) => startTool(v, 'clip-remove') },
+		{ id: 'clipping-sep-3', separator: true },
+		{ id: 'clip-remove', title: 'Remove all clips', icon: <IconTrash size={20} />, danger: true, onClick: (v) => startTool(v, 'clip-remove') },
 	];
 
 	return [
-		{ id: 'navigation', title: 'Navigation', icon: <IconTool size={18} />, items: navigation },
-		{ id: 'display', title: 'Display', icon: <IconEye size={18} />, items: display },
-		{ id: 'measurements', title: 'Measurements', icon: <IconRuler size={18} />, items: measurements },
-		{ id: 'clipping', title: 'Clipping', icon: <IconBox size={18} />, items: clipping },
+		{ id: 'navigation', title: 'Navigation', icon: <IconCompass size={20} />, items: navigation },
+		{ id: 'display', title: 'Display', icon: <IconEye size={20} />, items: display },
+		{ id: 'measurements', title: 'Measurements', icon: <IconRuler size={20} />, items: measurements },
+		{ id: 'clipping', title: 'Clipping', icon: <IconScissors size={20} />, items: clipping },
 		{
 			id: 'annotation',
 			title: 'Add annotation',
-			icon: <IconTag size={18} />,
+			icon: <IconTag size={20} />,
 			onClick: (v) => startTool(v, 'annotation'),
 		},
-		{ id: 'camera', title: 'Camera', icon: <IconCamera size={18} />, items: [
-			{ id: 'pov', title: 'Point of view annotation', label: 'POV', onClick: (v) => startTool(v, 'pov') },
+		{ id: 'camera', title: 'Camera', icon: <IconCamera size={20} />, items: [
+			{ id: 'pov', title: 'Point of view annotation', icon: <IconPov size={20} />, onClick: (v) => startTool(v, 'pov') },
 		] },
 		{ id: 'sep-1', separator: true },
 		{
 			id: 'layers',
 			title: 'Layers and scene',
-			icon: <IconLayers size={18} />,
+			icon: <IconLayers size={20} />,
 			onClick: (v) => openPanel(v, 'layers', 'scene'),
 		},
 		{
 			id: 'classification',
 			title: 'Classification filter',
-			icon: <IconFilter size={18} />,
+			icon: <IconFilter size={20} />,
 			onClick: (v) => openPanel(v, 'layers', 'classes'),
 		},
-		{ id: 'settings', title: 'Settings', icon: <IconSettings size={18} />, onClick: (v) => openPanel(v, 'settings') },
+		{ id: 'settings', title: 'Settings', icon: <IconSettings size={20} />, onClick: (v) => openPanel(v, 'settings') },
 	];
-}
-
-function IconCloudGlyph() {
-	return (
-		<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-			<path d="M17.5 19a4.5 4.5 0 0 0 1.5-8.8A6 6 0 0 0 7.1 9.3 4 4 0 0 0 7 19z" />
-		</svg>
-	);
 }
 
 export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
@@ -429,7 +522,11 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 	const [uncontrolledOpen, setUncontrolledOpen] = useState<string | null>(null);
 	const [activeTool, setActiveTool] = useState<string | null>(null);
 	const [version, setVersion] = useState(0);
-	const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+	const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+		const root = viewer?.renderArea?.closest?.('.potree-viewer') as HTMLElement | null;
+		const container = root ?? (viewer?.renderArea?.closest?.('.potree_container') as HTMLElement | null);
+		return container?.getAttribute('data-theme') !== 'light';
+	});
 	const [isFullscreen, setIsFullscreen] = useState<boolean>(Boolean(typeof document !== 'undefined' && document.fullscreenElement));
 
 	const openGroup = controlledOpenGroup !== undefined ? controlledOpenGroup : uncontrolledOpen;
@@ -479,15 +576,21 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [controlledOpenGroup, onOpenGroupChange]);
 
+	// viewer.renderArea lives in the inner canvas container; the themed/fullscreen
+	// surface is the outermost .potree_container, which also owns the toolbar.
+	const viewerContainer = (): HTMLElement | null => {
+		const root = viewer?.renderArea?.closest?.('.potree-viewer') as HTMLElement | null;
+		return root ?? (viewer?.renderArea?.closest?.('.potree_container') as HTMLElement | null);
+	};
+
 	const toggleTheme = () => {
 		const next = !isDarkMode;
 		setIsDarkMode(next);
-		const container = viewer?.renderArea?.closest?.('.potree_container') as HTMLElement | null;
-		container?.setAttribute('data-theme', next ? 'dark' : 'light');
+		viewerContainer()?.setAttribute('data-theme', next ? 'dark' : 'light');
 	};
 
 	const toggleFullscreen = () => {
-		const container = (viewer?.renderArea?.closest?.('.potree_container') as HTMLElement | null) ?? document.documentElement;
+		const container = viewerContainer() ?? document.documentElement;
 		if (!document.fullscreenElement) {
 			container.requestFullscreen?.().catch(() => {});
 		} else {
@@ -505,31 +608,13 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 		{
 			id: 'theme-toggle',
 			title: isDarkMode ? 'Switch to light theme' : 'Switch to dark theme',
-			icon: isDarkMode ? (
-				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-					<circle cx="12" cy="12" r="5" />
-					<line x1="12" y1="1" x2="12" y2="3" />
-					<line x1="12" y1="21" x2="12" y2="23" />
-					<line x1="4.2" y1="4.2" x2="5.6" y2="5.6" />
-					<line x1="18.4" y1="18.4" x2="19.8" y2="19.8" />
-					<line x1="1" y1="12" x2="3" y2="12" />
-					<line x1="21" y1="12" x2="23" y2="12" />
-				</svg>
-			) : (
-				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-					<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-				</svg>
-			),
+			icon: isDarkMode ? <IconSun size={20} /> : <IconMoon size={20} />,
 			onClick: toggleTheme,
 		},
 		{
 			id: 'fullscreen-toggle',
 			title: isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen',
-			icon: (
-				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-					<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-				</svg>
-			),
+			icon: isFullscreen ? <IconMinimize size={20} /> : <IconMaximize size={20} />,
 			onClick: toggleFullscreen,
 		},
 	];
@@ -570,7 +655,9 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 	const runItem = (item: ToolbarItem) => {
 		if (item.disabled) return;
 		cancelInsertions(viewer);
-		setActiveTool(item.id);
+		// Toggle-like items derive active from viewer state; only insertion tools
+		// (which have no `active` contract) use the local selection marker.
+		setActiveTool(item.active === undefined ? item.id : null);
 		item.onClick?.(viewer);
 	};
 
@@ -632,23 +719,28 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
 			{openGroupDef && (
 				<nav className="potree-toolbar potree-toolbar-sub" role="toolbar" aria-label={`${openGroupDef.title} tools`}>
-					{openGroupDef.items!.map((item) =>
-						item.visible === false ? null : (
+					{openGroupDef.items!.map((item) => {
+						if (item.visible === false) return null;
+						if (item.separator) {
+							return <div key={item.id} className="potree-toolbar-separator" role="separator" />;
+						}
+						const isActive = Boolean(item.active || activeTool === item.id);
+						return (
 							<button
 								key={item.id}
 								type="button"
-								className={`potree-toolbar-btn ${item.active || activeTool === item.id ? 'active' : ''}`}
+								className={`potree-toolbar-btn ${isActive ? 'active' : ''} ${item.danger ? 'danger' : ''}`}
 								title={item.title}
 								aria-label={item.title}
-								aria-pressed={Boolean(item.active || activeTool === item.id)}
+								aria-pressed={isActive}
 								disabled={item.disabled}
 								onClick={() => runItem(item)}
 							>
 								{item.icon && <span className="potree-toolbar-icon">{item.icon}</span>}
 								{item.label && <span className="potree-toolbar-label">{item.label}</span>}
 							</button>
-						)
-					)}
+						);
+					})}
 				</nav>
 			)}
 		</div>

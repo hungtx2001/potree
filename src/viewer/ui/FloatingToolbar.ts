@@ -40,7 +40,8 @@ export interface FloatingToolbarOptions {
 export class FloatingToolbar {
 	public viewer: any;
 	public element!: HTMLElement;
-	public isDarkMode = true;
+	public isDarkMode =
+		document.querySelector('.potree_container')?.getAttribute('data-theme') !== 'light';
 	public position: string;
 
 	private actions: Map<string, ToolbarAction> = new Map();
@@ -78,7 +79,7 @@ export class FloatingToolbar {
 				id: 'sidebar-toggle',
 				group: 'navigation',
 				title: 'Toggle Sidebar',
-				icon: () => getIcon('menu', 18),
+				icon: () => getIcon('menu', 20),
 				execute: ({ viewer }) => {
 					if (typeof viewer.toggleSidebar === 'function') {
 						viewer.toggleSidebar();
@@ -94,7 +95,7 @@ export class FloatingToolbar {
 				id: 'fit-to-screen',
 				group: 'view',
 				title: 'Fit to Screen',
-				icon: () => getIcon('focus', 18),
+				icon: () => getIcon('fit', 20),
 				execute: ({ viewer }) => {
 					if (typeof viewer.fitToScreen === 'function') {
 						viewer.fitToScreen();
@@ -105,7 +106,7 @@ export class FloatingToolbar {
 				id: 'top-view',
 				group: 'view',
 				title: 'Top View',
-				label: 'TOP',
+				icon: () => getIcon('viewTop', 20),
 				execute: ({ viewer }) => {
 					if (typeof viewer.setTopView === 'function') {
 						viewer.setTopView();
@@ -116,7 +117,7 @@ export class FloatingToolbar {
 				id: 'front-view',
 				group: 'view',
 				title: 'Front View',
-				label: 'FRONT',
+				icon: () => getIcon('viewFront', 20),
 				execute: ({ viewer }) => {
 					if (typeof viewer.setFrontView === 'function') {
 						viewer.setFrontView();
@@ -131,8 +132,13 @@ export class FloatingToolbar {
 					viewer.scene?.cameraMode === CameraMode.PERSPECTIVE
 						? 'Switch to Orthographic (Currently Perspective)'
 						: 'Switch to Perspective (Currently Orthographic)',
-				label: ({ viewer }) =>
-					viewer.scene?.cameraMode === CameraMode.PERSPECTIVE ? 'PERSP' : 'ORTHO',
+				icon: ({ viewer }) =>
+					getIcon(
+						viewer.scene?.cameraMode === CameraMode.PERSPECTIVE
+							? 'perspective'
+							: 'orthographic',
+						20
+					),
 				active: ({ viewer }) => viewer.scene?.cameraMode === CameraMode.ORTHOGRAPHIC,
 				execute: ({ viewer, toolbar }) => {
 					const current = viewer.scene?.cameraMode;
@@ -155,7 +161,7 @@ export class FloatingToolbar {
 				id: 'measure-distance',
 				group: 'tools',
 				title: 'Measure Distance',
-				icon: () => getIcon('ruler', 18),
+				icon: () => getIcon('distance', 20),
 				execute: ({ viewer }) => {
 					viewer.measuringTool?.startInsertion?.({
 						showDistances: true,
@@ -170,7 +176,7 @@ export class FloatingToolbar {
 				id: 'clip-box',
 				group: 'tools',
 				title: 'Volume Clip Box',
-				icon: () => getIcon('box', 18),
+				icon: () => getIcon('clipVolume', 20),
 				execute: ({ viewer }) => {
 					viewer.volumeTool?.startInsertion?.({ type: 'BoxVolume' });
 				},
@@ -186,7 +192,7 @@ export class FloatingToolbar {
 				type: 'toggle',
 				title: ({ toolbar }) =>
 					toolbar.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-				icon: ({ toolbar }) => getIcon(toolbar.isDarkMode ? 'sun' : 'moon', 18),
+				icon: ({ toolbar }) => getIcon(toolbar.isDarkMode ? 'sun' : 'moon', 20),
 				execute: ({ toolbar }) => {
 					toolbar.toggleTheme();
 				},
@@ -195,7 +201,7 @@ export class FloatingToolbar {
 				id: 'fullscreen-toggle',
 				group: 'system',
 				title: () => (document.fullscreenElement ? 'Exit Fullscreen' : 'Enter Fullscreen'),
-				icon: () => getIcon(document.fullscreenElement ? 'minimize' : 'maximize', 18),
+				icon: () => getIcon(document.fullscreenElement ? 'minimize' : 'maximize', 20),
 				execute: ({ toolbar }) => {
 					toolbar.toggleFullscreen();
 				},

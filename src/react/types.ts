@@ -78,6 +78,9 @@ export interface ToolbarItem {
 	active?: boolean;
 	disabled?: boolean;
 	visible?: boolean;
+	danger?: boolean;
+	/** Render a divider instead of a button. */
+	separator?: boolean;
 	onClick?: (viewer: any, event?: React.MouseEvent) => void;
 }
 

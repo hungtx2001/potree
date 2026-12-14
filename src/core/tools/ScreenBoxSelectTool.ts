@@ -1,8 +1,48 @@
 import * as THREE from 'three';
 import { BoxVolume } from './Volume.js';
 import { Utils } from '../utils/Utils.js';
-import { PointSizeType } from '../types.js';
 import { EventDispatcher } from '../EventDispatcher.js';
+
+
+const tmpDirection = new THREE.Vector3();
+
+/** World-space depth range of the visible clouds along the camera's view direction. */
+function sceneDepthRange(viewer: any, camera: THREE.Camera): { min: number; max: number } | null {
+	const box = new THREE.Box3();
+	let found = false;
+	for (const pointcloud of viewer?.scene?.pointclouds ?? []) {
+		if (pointcloud.visible === false || !pointcloud.boundingBox) continue;
+		box.union(pointcloud.boundingBox);
+		found = true;
+	}
+	if (!found) return null;
+
+	camera.getWorldDirection(tmpDirection);
+	let near = Infinity;
+	let far = -Infinity;
+	for (let i = 0; i < 8; i++) {
+		const corner = new THREE.Vector3(
+			(i & 1) ? box.max.x : box.min.x,
+			(i & 2) ? box.max.y : box.min.y,
+			(i & 4) ? box.max.z : box.min.z,
+		).sub(camera.position).dot(tmpDirection);
+		near = Math.min(near, corner);
+		far = Math.max(far, corner);
+	}
+	return far > near ? { min: Math.max((camera as any).near ?? 0.01, near), max: far } : null;
+}
+
+/** Visible world width/height of an NDC-sized rectangle at a given view depth. */
+function worldSizeAtDepth(camera: any, depth: number, ndcWidth: number, ndcHeight: number): { width: number; height: number } {
+	if (camera.isPerspectiveCamera) {
+		const height = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+		return { width: ndcWidth * height * camera.aspect, height: ndcHeight * height };
+	}
+	return {
+		width: ndcWidth * (camera.right - camera.left),
+		height: ndcHeight * (camera.top - camera.bottom),
+	};
+}
 
 export class ScreenBoxSelectTool extends EventDispatcher {
 	viewer: any;
@@ -34,6 +74,9 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 		this.viewer.scene?.addVolume(volume);
 
 		this.importance = 10;
+		const controls = this.viewer.controls;
+		const controlsEnabled = controls?.enabled ?? true;
+		if (controls) controls.enabled = false;
 
 		const selectionBox = document.createElement('div');
 		selectionBox.style.cssText = 'position: absolute; border: 2px solid white; pointer-events: none; border-style: dashed; right: 10px; bottom: 10px;';
@@ -41,132 +84,72 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 			domElement.parentElement.appendChild(selectionBox);
 		}
 
+		// Size the box in the camera plane at the cloud's mid-depth. A perspective
+		// camera has no left/right/top/bottom frustum bounds, so use fov + aspect.
+		const updateVolume = (e: any) => {
+			const camera = e.viewer.scene.getActiveCamera();
+			const size = e.viewer.renderer.getSize(new THREE.Vector2());
+			const centroid = new THREE.Vector2().addVectors(e.drag.end, e.drag.start).multiplyScalar(0.5);
+			const ray = Utils.mouseToRay(centroid, camera, size.width, size.height);
+			const depthRange = sceneDepthRange(this.viewer, camera);
+			const depth = depthRange ? (depthRange.min + depthRange.max) / 2 : 10;
+			const ndcWidth = Math.abs(e.drag.end.x - e.drag.start.x) / size.x;
+			const ndcHeight = Math.abs(e.drag.end.y - e.drag.start.y) / size.y;
+			const world = worldSizeAtDepth(camera, depth, ndcWidth, ndcHeight);
+
+			volume.position.copy(ray.origin).addScaledVector(ray.direction, depth);
+			volume.up.copy(camera.up);
+			volume.rotation.copy(camera.rotation);
+			volume.scale.set(
+				world.width,
+				world.height,
+				depthRange ? Math.max(0.01, (depthRange.max - depthRange.min) * 1.1) : 1000,
+			);
+		};
+
 		const drag = (e: any) => {
 			volume.visible = true;
 
-			const mStart = e.drag.start;
-			const mEnd = e.drag.end;
-
 			const box2D = new THREE.Box2();
-			box2D.expandByPoint(mStart);
-			box2D.expandByPoint(mEnd);
+			box2D.expandByPoint(e.drag.start);
+			box2D.expandByPoint(e.drag.end);
 
 			selectionBox.style.left = `${box2D.min.x}px`;
 			selectionBox.style.top = `${box2D.min.y}px`;
 			selectionBox.style.width = `${box2D.max.x - box2D.min.x}px`;
 			selectionBox.style.height = `${box2D.max.y - box2D.min.y}px`;
 
-			const camera = e.viewer.scene.getActiveCamera();
-			const size = e.viewer.renderer.getSize(new THREE.Vector2());
-			const frustumSize = new THREE.Vector2(
-				camera.right - camera.left,
-				camera.top - camera.bottom
-			);
-
-			const screenCentroid = new THREE.Vector2().addVectors(e.drag.end, e.drag.start).multiplyScalar(0.5);
-			const ray = Utils.mouseToRay(screenCentroid, camera, size.width, size.height);
-
-			const diff = new THREE.Vector2().subVectors(e.drag.end, e.drag.start);
-			diff.divide(size).multiply(frustumSize);
-
-			volume.position.copy(ray.origin);
-			volume.up.copy(camera.up);
-			volume.rotation.copy(camera.rotation);
-			volume.scale.set(diff.x, diff.y, 1000 * 100);
-
+			updateVolume(e);
 			e.consume();
 		};
 
-		const drop = (e: any) => {
+		const finish = () => {
 			this.importance = 0;
-
 			selectionBox.remove();
-
-			this.viewer.inputHandler?.deselectAll();
-			this.viewer.inputHandler?.toggleSelection(volume);
-
-			const camera = e.viewer.scene.getActiveCamera();
-			const size = e.viewer.renderer.getSize(new THREE.Vector2());
-			const screenCentroid = new THREE.Vector2().addVectors(e.drag.end, e.drag.start).multiplyScalar(0.5);
-			const ray = Utils.mouseToRay(screenCentroid, camera, size.width, size.height);
-
 			this.removeEventListener('drag', drag);
 			this.removeEventListener('drop', drop);
+			this.viewer.removeEventListener('cancel_insertions', cancel);
+			this.viewer.inputHandler?.removeInputListener(this);
+			if (controls) controls.enabled = controlsEnabled;
+		};
 
-			const allPointsNear: any[] = [];
-			const allPointsFar: any[] = [];
+		const cancel = () => {
+			volume.visible = false;
+			this.viewer.scene?.removeVolume(volume);
+			finish();
+		};
 
-			if (this.viewer.scene?.pointclouds) {
-				for (const pointcloud of this.viewer.scene.pointclouds) {
-					if (!pointcloud.visible) {
-						continue;
-					}
-
-					const volCam = camera.clone();
-					volCam.left = -volume.scale.x / 2;
-					volCam.right = +volume.scale.x / 2;
-					volCam.top = +volume.scale.y / 2;
-					volCam.bottom = -volume.scale.y / 2;
-					volCam.near = -volume.scale.z / 2;
-					volCam.far = +volume.scale.z / 2;
-					volCam.rotation.copy(volume.rotation);
-					volCam.position.copy(volume.position);
-
-					volCam.updateMatrix();
-					volCam.updateMatrixWorld();
-					volCam.updateProjectionMatrix();
-					volCam.matrixWorldInverse.copy(volCam.matrixWorld).invert();
-
-					const pRay = new THREE.Ray(volCam.getWorldPosition(new THREE.Vector3()), volCam.getWorldDirection(new THREE.Vector3()));
-					const rayInverse = new THREE.Ray(
-						pRay.origin.clone().add(pRay.direction.clone().multiplyScalar(volume.scale.z)),
-						pRay.direction.clone().multiplyScalar(-1)
-					);
-
-					const pickerSettings = {
-						width: 8,
-						height: 8,
-						pickWindowSize: 8,
-						all: true,
-						pickClipped: true,
-						pointSizeType: PointSizeType.FIXED,
-						pointSize: 1
-					};
-					const pointsNear = pointcloud.pick(this.viewer, volCam, pRay, pickerSettings);
-
-					volCam.rotateX(Math.PI);
-					volCam.updateMatrix();
-					volCam.updateMatrixWorld();
-					volCam.updateProjectionMatrix();
-					volCam.matrixWorldInverse.copy(volCam.matrixWorld).invert();
-					const pointsFar = pointcloud.pick(this.viewer, volCam, rayInverse, pickerSettings);
-
-					if (pointsNear) allPointsNear.push(...pointsNear);
-					if (pointsFar) allPointsFar.push(...pointsFar);
-				}
-			}
-
-			if (allPointsNear.length > 0 && allPointsFar.length > 0) {
-				const viewLine = new THREE.Line3(ray.origin, new THREE.Vector3().addVectors(ray.origin, ray.direction));
-
-				const closestOnLine = allPointsNear.map((p: any) => viewLine.closestPointToPoint(p.position, false, new THREE.Vector3()));
-				const closest = closestOnLine.sort((a: THREE.Vector3, b: THREE.Vector3) => ray.origin.distanceTo(a) - ray.origin.distanceTo(b))[0];
-
-				const farthestOnLine = allPointsFar.map((p: any) => viewLine.closestPointToPoint(p.position, false, new THREE.Vector3()));
-				const farthest = farthestOnLine.sort((a: THREE.Vector3, b: THREE.Vector3) => ray.origin.distanceTo(b) - ray.origin.distanceTo(a))[0];
-
-				const distance = closest.distanceTo(farthest);
-				const centroid = new THREE.Vector3().addVectors(closest, farthest).multiplyScalar(0.5);
-				volume.scale.z = distance * 1.1;
-				volume.position.copy(centroid);
-			}
-
+		const drop = (e: any) => {
+			finish();
+			this.viewer.inputHandler?.deselectAll();
+			this.viewer.inputHandler?.toggleSelection(volume);
+			updateVolume(e);
 			volume.clip = true;
 		};
 
 		this.addEventListener('drag', drag);
 		this.addEventListener('drop', drop);
-
+		this.viewer.addEventListener('cancel_insertions', cancel);
 		this.viewer.inputHandler?.addInputListener(this);
 
 		return volume;

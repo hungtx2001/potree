@@ -1,0 +1,197 @@
+{
+  "before": {
+    "errors": [],
+    "groupInfo": {
+      "navigation": {
+        "buttons": 13,
+        "text": [
+          "Orbit",
+          "Earth",
+          "Flight",
+          "Heli",
+          "L",
+          "R",
+          "F",
+          "B",
+          "T",
+          "D",
+          "Persp",
+          "Ortho"
+        ],
+        "svg": false,
+        "sizes": [
+          "55x36",
+          "56x36",
+          "59x36",
+          "47x36",
+          "36x36",
+          "58x36"
+        ],
+        "disabled": []
+      },
+      "display": {
+        "buttons": 8,
+        "text": [
+          "RGB",
+          "Elev",
+          "Class",
+          "Int",
+          "Ret",
+          "Norm",
+          "EDL"
+        ],
+        "svg": false,
+        "sizes": [
+          "48x36",
+          "49x36",
+          "55x36",
+          "40x36",
+          "44x36",
+          "56x36",
+          "46x36",
+          "36x36"
+        ],
+        "disabled": []
+      },
+      "measurements": {
+        "buttons": 10,
+        "text": [
+          "Point",
+          "Dist",
+          "Area",
+          "Circle",
+          "Height",
+          "Angle",
+          "Azim",
+          "Volume",
+          "Profile",
+          "Clear"
+        ],
+        "svg": false,
+        "sizes": [
+          "55x36",
+          "48x36",
+          "52x36",
+          "58x36",
+          "65x36",
+          "53x36",
+          "69x36",
+          "64x36"
+        ],
+        "disabled": []
+      },
+      "clipping": {
+        "buttons": 10,
+        "text": [
+          "Box",
+          "Polygon",
+          "Screen",
+          "None",
+          "Highlight",
+          "Inside",
+          "Outside",
+          "Any",
+          "All",
+          "Remove"
+        ],
+        "svg": false,
+        "sizes": [
+          "46x36",
+          "73x36",
+          "66x36",
+          "55x36",
+          "81x36",
+          "61x36",
+          "72x36",
+          "39x36"
+        ],
+        "disabled": []
+      },
+      "camera": {
+        "buttons": 1,
+        "text": [
+          "POV"
+        ],
+        "svg": false,
+        "sizes": [
+          "48x36"
+        ],
+        "disabled": []
+      }
+    },
+    "mobile": {
+      "x": 8,
+      "right": 382,
+      "width": 374,
+      "viewport": 390
+    },
+    "mobileSub": {
+      "scrollWidth": 590,
+      "clientWidth": 372
+    }
+  },
+  "after": {
+    "errors": [],
+    "groupInfo": {
+      "navigation": {
+        "buttons": 13,
+        "text": [],
+        "svg": true,
+        "sizes": [
+          "36x36"
+        ],
+        "disabled": []
+      },
+      "display": {
+        "buttons": 8,
+        "text": [],
+        "svg": true,
+        "sizes": [
+          "36x36"
+        ],
+        "disabled": [
+          "Classification colours",
+          "Intensity colours",
+          "Return-number colours"
+        ]
+      },
+      "measurements": {
+        "buttons": 10,
+        "text": [],
+        "svg": true,
+        "sizes": [
+          "36x36"
+        ],
+        "disabled": []
+      },
+      "clipping": {
+        "buttons": 10,
+        "text": [],
+        "svg": true,
+        "sizes": [
+          "36x36"
+        ],
+        "disabled": []
+      },
+      "camera": {
+        "buttons": 1,
+        "text": [],
+        "svg": true,
+        "sizes": [
+          "36x36"
+        ],
+        "disabled": []
+      }
+    },
+    "mobile": {
+      "x": 8,
+      "right": 382,
+      "width": 374,
+      "viewport": 390
+    },
+    "mobileSub": {
+      "scrollWidth": 417,
+      "clientWidth": 372
+    }
+  }
+}

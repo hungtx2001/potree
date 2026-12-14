@@ -16,6 +16,7 @@ import { AnnotationTool } from "../core/tools/AnnotationTool.js";
 import { MeasuringTool } from "../core/tools/MeasuringTool.js";
 import { ProfileTool } from "../core/tools/ProfileTool.js";
 import { VolumeTool } from "../core/tools/VolumeTool.js";
+import { ScreenBoxSelectTool } from "../core/tools/ScreenBoxSelectTool.js";
 import { Compass } from "../core/tools/Compass.js";
 import { BoxVolume } from "../core/tools/Volume.js";
 import { Utils } from "../core/utils/Utils.js";
@@ -124,6 +125,7 @@ export class Viewer extends EventDispatcher {
 	measuringTool: MeasuringTool;
 	profileTool: ProfileTool;
 	volumeTool: VolumeTool;
+	screenBoxSelectTool: ScreenBoxSelectTool;
 	skybox: any;
 	clock: THREE.Clock;
 	background: string | null;
@@ -348,6 +350,7 @@ export class Viewer extends EventDispatcher {
 					speed = speed / 5;
 					this.setMoveSpeed(speed);
 				}
+				this.dispatchEvent({ type: 'pointcloud_added', pointcloud: e.pointcloud });
 			};
 
 			let onVolumeRemoved = (e) => {
@@ -356,6 +359,7 @@ export class Viewer extends EventDispatcher {
 
 			const onPointcloudRemoved = (e) => {
 				this.hqRenderer?.removePointCloud?.(e.pointcloud);
+				this.dispatchEvent({ type: 'pointcloud_removed', pointcloud: e.pointcloud });
 			};
 
 			// One stable bundle per viewer: a retained old Scene must not keep dispatching
@@ -418,6 +422,7 @@ export class Viewer extends EventDispatcher {
 		this.measuringTool = new MeasuringTool(this);
 		this.profileTool = new ProfileTool(this);
 		this.volumeTool = new VolumeTool(this);
+		this.screenBoxSelectTool = new ScreenBoxSelectTool(this);
 
 		}catch(e){
 			this.onCrash(e);
@@ -511,6 +516,8 @@ export class Viewer extends EventDispatcher {
 			this.controls = controls;
 			this.controls.enabled = true;
 			this.inputHandler.addInputListener(this.controls);
+
+			this.dispatchEvent({ type: 'controls_changed', controls });
 		}
 	}
 

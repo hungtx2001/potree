@@ -47,17 +47,8 @@ export function markVisibilityDirty(): void {
 }
 
 // Scratch objects for clipping boxes (zero GC)
-let _cbPcWorldInv: THREE.Matrix4 | null = null;
-let _cbPx: THREE.Vector3, _cbNx: THREE.Vector3;
-let _cbPy: THREE.Vector3, _cbNy: THREE.Vector3;
-let _cbPz: THREE.Vector3, _cbNz: THREE.Vector3;
-let _cbPxN: THREE.Vector3, _cbNxN: THREE.Vector3;
-let _cbPyN: THREE.Vector3, _cbNyN: THREE.Vector3;
-let _cbPzN: THREE.Vector3, _cbNzN: THREE.Vector3;
-let _cbPxPlane: THREE.Plane, _cbNxPlane: THREE.Plane;
-let _cbPyPlane: THREE.Plane, _cbNyPlane: THREE.Plane;
-let _cbPzPlane: THREE.Plane, _cbNzPlane: THREE.Plane;
-let _cbFrustum: THREE.Frustum | null = null;
+const _cbUnitBox = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5));
+const _cbNodeBounds = new THREE.Box3();
 
 export function updatePointClouds(pointclouds: any[], camera: any, renderer: any): any {
 	for (const pointcloud of pointclouds) {
@@ -236,48 +227,11 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 		if (clipBoxes && clipBoxes.length > 0) {
 			let numIntersecting = 0;
 			const numIntersectionVolumes = clipBoxes.length;
-
-			for (const _clipBox of clipBoxes) {
-				if (!_cbPcWorldInv) {
-					_cbPcWorldInv = new THREE.Matrix4();
-					_cbPx = new THREE.Vector3(); _cbNx = new THREE.Vector3();
-					_cbPy = new THREE.Vector3(); _cbNy = new THREE.Vector3();
-					_cbPz = new THREE.Vector3(); _cbNz = new THREE.Vector3();
-					_cbPxN = new THREE.Vector3(); _cbNxN = new THREE.Vector3();
-					_cbPyN = new THREE.Vector3(); _cbNyN = new THREE.Vector3();
-					_cbPzN = new THREE.Vector3(); _cbNzN = new THREE.Vector3();
-					_cbPxPlane = new THREE.Plane(); _cbNxPlane = new THREE.Plane();
-					_cbPyPlane = new THREE.Plane(); _cbNyPlane = new THREE.Plane();
-					_cbPzPlane = new THREE.Plane(); _cbNzPlane = new THREE.Plane();
-					_cbFrustum = new THREE.Frustum();
-				}
-
-				_cbPcWorldInv.copy(pointcloud.matrixWorld).invert();
-				_cbPx.set(+0.5, 0, 0).applyMatrix4(_cbPcWorldInv);
-				_cbNx.set(-0.5, 0, 0).applyMatrix4(_cbPcWorldInv);
-				_cbPy.set(0, +0.5, 0).applyMatrix4(_cbPcWorldInv);
-				_cbNy.set(0, -0.5, 0).applyMatrix4(_cbPcWorldInv);
-				_cbPz.set(0, 0, +0.5).applyMatrix4(_cbPcWorldInv);
-				_cbNz.set(0, 0, -0.5).applyMatrix4(_cbPcWorldInv);
-
-				_cbPxN.subVectors(_cbNx, _cbPx).normalize();
-				_cbNxN.copy(_cbPxN).multiplyScalar(-1);
-				_cbPyN.subVectors(_cbNy, _cbPy).normalize();
-				_cbNyN.copy(_cbPyN).multiplyScalar(-1);
-				_cbPzN.subVectors(_cbNz, _cbPz).normalize();
-				_cbNzN.copy(_cbPzN).multiplyScalar(-1);
-
-				_cbPxPlane.setFromNormalAndCoplanarPoint(_cbPxN, _cbPx);
-				_cbNxPlane.setFromNormalAndCoplanarPoint(_cbNxN, _cbNx);
-				_cbPyPlane.setFromNormalAndCoplanarPoint(_cbPyN, _cbPy);
-				_cbNyPlane.setFromNormalAndCoplanarPoint(_cbNyN, _cbNy);
-				_cbPzPlane.setFromNormalAndCoplanarPoint(_cbPzN, _cbPz);
-				_cbNzPlane.setFromNormalAndCoplanarPoint(_cbNzN, _cbNz);
-
-				_cbFrustum!.set(_cbPxPlane, _cbNxPlane, _cbPyPlane, _cbNyPlane, _cbPzPlane, _cbNzPlane);
-				const intersects = _cbFrustum!.intersectsBox(box);
-
-				if (intersects) {
+			for (const clipBox of clipBoxes) {
+				// Node bounds are world-space; clipBox.inverse maps world into the
+				// [-0.5, 0.5] clip cube used by the shader.
+				const clipBounds = _cbNodeBounds.copy(box).applyMatrix4(clipBox.inverse);
+				if (clipBounds.intersectsBox(_cbUnitBox)) {
 					numIntersecting++;
 				}
 			}

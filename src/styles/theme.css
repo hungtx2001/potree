@@ -716,9 +716,9 @@
 }
 
 .potree-toolbar-sub .potree-toolbar-btn {
-	width: auto;
+	width: var(--potree-toolbar-btn);
 	min-width: var(--potree-toolbar-btn);
-	padding: 0 8px;
+	padding: 0;
 }
 
 .potree-toolbar-btn {
@@ -741,7 +741,7 @@
 }
 
 .potree-toolbar-btn:hover {
-	background: rgba(255, 255, 255, 0.14);
+	background: var(--potree-surface-hover);
 	color: var(--potree-text-primary);
 	transform: none;
 }
@@ -751,8 +751,14 @@
 }
 
 .potree-toolbar-btn.active {
-	background: var(--potree-accent-active);
+	background: var(--potree-accent);
 	color: #ffffff;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), var(--potree-shadow-glow);
+}
+
+.potree-toolbar-btn.danger:hover {
+	background: rgba(239, 68, 68, 0.18);
+	color: var(--potree-danger);
 }
 
 .potree-toolbar-btn:disabled {
@@ -766,6 +772,21 @@
 	justify-content: center;
 	width: 20px;
 	height: 20px;
+}
+
+.potree-toolbar-icon svg {
+	display: block;
+	width: 20px;
+	height: 20px;
+}
+
+/* Icon-only sub-bar: no text, square 36px targets. */
+.potree-toolbar-sub .potree-toolbar-label {
+	display: none;
+}
+
+.potree-toolbar-sub .potree-toolbar-separator {
+	height: 24px;
 }
 
 .potree-toolbar-label {

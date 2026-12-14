@@ -5,6 +5,7 @@ import { Gradients } from '../core/materials/Gradients.js';
 
 export interface PointCloudPropertyPanelProps {
 	pointcloud: PointCloudOctree | null;
+	viewer?: { dispatchEvent?: (event: { type: string; attribute: string }) => void } | null;
 	className?: string;
 	style?: React.CSSProperties;
 }
@@ -29,6 +30,7 @@ const GRADIENT_OPTIONS = [
 
 export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = ({
 	pointcloud,
+	viewer,
 	className = '',
 	style,
 }) => {
@@ -84,6 +86,7 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 	const handleAttributeChange = (attr: string) => {
 		setActiveAttribute(attr);
 		material.activeAttributeName = attr;
+		viewer?.dispatchEvent?.({ type: 'attribute_changed', attribute: attr });
 	};
 
 	const handleOpacityChange = (val: number) => {
