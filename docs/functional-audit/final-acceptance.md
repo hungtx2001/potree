@@ -151,6 +151,8 @@ lack a real fixture (R13).
 - Redundant GL submission removed: `vertexAttribPointer` 1052 → 8 per frame,
   `enableVertexAttribArray` 1050 → 6, `bindBuffer(ARRAY_BUFFER)` 1054 → 10,
   `useProgram` 10.7 → 6.5.
+- React toolbar no longer re-renders on every camera frame: one orbit drag went
+  from 59 commits to 0 while camera-mode active state remains store-driven.
 - Memory/lifecycle fixes: old-scene visibility cache release, pooled-worker
   handler teardown, EPT/COPC root eviction, lazy EDL shadow target and EDL
   disposal, hidden-cloud attribute restore.

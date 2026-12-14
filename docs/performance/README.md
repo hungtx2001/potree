@@ -36,6 +36,7 @@ Chromium 141, ANGLE/SwiftShader software WebGL 2). No physical GPU was used.
 | 4 clouds, 640x400 | update CPU | 1.30–1.40 ms | 1.00–1.10 ms | −20% |
 | 4 clouds, 640x400 | render CPU | 3.70–3.90 ms | 2.40 ms | −35% |
 | 4 clouds, 640x400 | draw calls/frame | 197 | 197 | unchanged |
+| React UI, one orbit drag | React commits | 59 | 0 | −100% |
 | GL calls/frame (4 clouds) | `vertexAttribPointer` | 1052 | 8 | −99.2% |
 | GL calls/frame (4 clouds) | `enableVertexAttribArray` | 1050 | 6 | −99.4% |
 | GL calls/frame (4 clouds) | `bindBuffer(ARRAY_BUFFER)` | 1054 | 10 | −99.0% |
@@ -66,6 +67,7 @@ for physical-GPU work.**
 | Old scene clouds removed from the global visibility cache on `setScene` | `viewer.ts` | old-scene tree no longer pinned by the cache |
 | Pooled workers drop `onmessage`/`onerror` on return | `WorkerPool.ts` | previous consumer's node tree no longer pinned |
 | EPT/COPC root node eviction disposes its geometry | `PointCloudEptGeometry.ts` | root eviction previously did nothing and left geometry in LRU accounting |
+| Toolbar no longer re-renders on every `camera_changed`; camera-mode active state subscribes to the store instead | `src/react/FloatingToolbar.tsx` | one orbit drag: 59 → 0 React commits, toolbar active state still verified |
 | Adaptive camera matrices (`cameraP`/`cameraO`) updated even with zero annotations | `viewer.ts` | required for raycasts after a camera-mode switch; regression found by N07 |
 
 ## Memory / lifecycle evidence

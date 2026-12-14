@@ -64,7 +64,6 @@ import { usePotreeStore } from './usePotree.js';
 import { SphereVolume } from '../core/tools/Volume.js';
 
 const VIEWER_EVENTS = [
-	'camera_changed',
 	'use_edl_changed',
 	'classifications_changed',
 	'classification_visibility_changed',
@@ -545,6 +544,10 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 	const store = viewer?.store ?? null;
 	// Subscribe to the UI store so panel buttons reflect the actual drawer state.
 	usePotreeStore(store, (state) => `${state.activePanel ?? ''}|${state.profileOpen ? 1 : 0}`);
+	// Camera mode is mirrored in the store; subscribing here refreshes the
+	// perspective/orthographic active states without re-rendering on every
+	// camera_changed frame during navigation.
+	const cameraModeForToolbar = usePotreeStore(store, (state) => state.cameraMode ?? '');
 	const [uncontrolledOpen, setUncontrolledOpen] = useState<string | null>(null);
 	const [activeTool, setActiveTool] = useState<string | null>(null);
 	const [version, setVersion] = useState(0);
@@ -628,7 +631,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 	const groups = useMemo(
 		() => customGroups ?? buildDefaultGroups(viewer),
 		// The version counter intentionally rebuilds labels/active states after viewer events.
-		[customGroups, viewer, version]
+		[customGroups, viewer, version, cameraModeForToolbar]
 	);
 
 	const utilityActions: ToolbarAction[] = [
