@@ -293,6 +293,16 @@ test('profile panel renders at its real size and annotation removal updates the 
 	await click(0.5, 0.56, 'right');
 	await expect(page.locator('.potree-profile-viewer')).toBeVisible();
 	await expect.poll(async () => await page.evaluate(() => window.__potreeUi!.profileCanvasSize()?.width ?? 0)).toBeGreaterThan(300);
+	const profileSize = await page.evaluate(() => window.__potreeUi!.profileCanvasSize());
+	const scaleBeforeWheel = await page.evaluate(() => window.__potreeUi!.profileScale());
+	await page.mouse.move(
+		(await page.evaluate(() => document.querySelector('.potree-profile-viewer canvas')!.getBoundingClientRect().x)) + profileSize!.clientWidth * 0.6,
+		(await page.evaluate(() => document.querySelector('.potree-profile-viewer canvas')!.getBoundingClientRect().y)) + profileSize!.clientHeight * 0.5,
+	);
+	await page.mouse.wheel(0, -300);
+	await expect.poll(async () => (await page.evaluate(() => window.__potreeUi!.profileScale()))?.x).not.toBe(scaleBeforeWheel?.x);
+	await page.getByTitle('Căn vừa khung nhìn (Fit View)').click();
+	await expect(page.locator('.potree-profile-viewer')).toBeVisible();
 
 	await openGroup(page, 'Camera');
 	await page.getByRole('button', { name: 'Point of view annotation', exact: true }).click();

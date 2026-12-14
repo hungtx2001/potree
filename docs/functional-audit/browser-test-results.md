@@ -22,7 +22,7 @@ Final HEAD-tree run: **13 tests passed** (4.4 min).
 | polygon clip + zero-area screen clip | 3 clicks + right click; click without drag | initialized polygon clip; zero-area leaves no volume/matrix | PASS |
 | POV + orthographic HQ | click annotation; mode/HQ/shape switches | POV has camera position+target; ortho HQ renders >100 point pixels; no errors | PASS |
 | wheel during screen clip | wheel while tool owns input | camera does not move | PASS |
-| profile panel + annotation | 2 clicks + right; POV; Delete | profile canvas width >300; tree remains responsive | PASS |
+| profile panel + annotation | 2 clicks + right; wheel; Fit View; POV; Delete | profile canvas width >300, wheel changes scale, Fit does not crash; tree remains responsive | PASS |
 | project drop | real DragEvent with File | no `viewer is not defined` console error | PASS |
 | toolbar audit | every group/item click; theme; fullscreen; nav/display/clip/measure/volume/profile/POV | icons, active/disabled, state transitions, escape cleanup | PASS |
 | georeferenced screen clip | x=500000 translated cloud + drag + tasks | inside pixels retained, outside removed; recovery after remove | PASS |

@@ -30,6 +30,10 @@ have a regression test or a browser assertion listed.
 | L10 | Orbit wheel zoom could drive radius negative and diverge | Clamp radius to `1e-6` | Source + wheel test (input blocked during screen clip) |
 | L11 | `controls.enabled`/`inputHandler.enabled` was not enforced for drag/wheel/touch | Filter disabled input listeners and early-return mouse/touch handlers when disabled | Wheel-during-screen-clip browser test |
 | L12 | Cameras mode buttons did not update their active highlight | Dispatch `camera_changed` from `setCameraMode` | POV/ortho browser test checks `aria-pressed` |
+| L21 | Orthographic `vRadius` still used a fake perspective factor after the NaN fix | Use `pointSize * uOrthoHeight / uScreenHeight` for ortho splat radius | Ortho HQ pixel test |
+| L22 | Profile Fit View passed plain objects to `Box3.getSize/getCenter`, crashing on a populated profile | Use `THREE.Vector3` targets | Browser Fit View click after `numPoints > 0` |
+| L23 | Profile pointer/wheel listeners stayed on the old render area after React reparenting | Bind to `renderer.domElement` | Browser wheel changes profile scale |
+| L24 | Legacy `NORMAL_FLOATS` mapped to lowercase `normal`, decoded as one scalar | Map to `NORMAL`; decoder emits three floats | Decode unit test reads XYZ |
 | L13 | Orthographic fov NaN and POV had no camera fields | finite ortho fov; POV captures camera position/target before insertion | Ortho + POV browser tests |
 | L14 | Annotation deletion emitted no `annotation_removed`; Layers stayed on old scene | Dispatch removal; subscribe Layers to `scene_changed` | Functional annotation/tree test |
 | L15 | React profile canvas stayed 300×200 because ProfileWindow still sized its old container | Point `ProfileWindow.renderArea` at the React canvas container and restore on unmount | Profile panel size test |

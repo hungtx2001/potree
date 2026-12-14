@@ -19,7 +19,7 @@ export function parseAttributes(cloudjs: any): PointAttributes {
 		'RETURN_NUMBER': 'return number',
 		'NUMBER_OF_RETURNS': 'number of returns',
 		'SOURCE_ID': 'source id',
-		'NORMAL_FLOATS': 'normal',
+		'NORMAL_FLOATS': 'NORMAL',
 	};
 
 	const replaceOldNames = (old: string) => {

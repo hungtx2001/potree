@@ -15,10 +15,10 @@ feature gaps explicitly recorded below, not silent passes.
 | Open defects not marked PASS | PASS | O1-O10 listed; matrix uses PARTIAL/FAIL/UNSUPPORTED/BLOCKED |
 | Independent measurement/math tests | PASS | `mathematical-validation.md`, 29 measurement tests |
 | Rendering visual evidence | PASS | toolbar screenshots, georef clip, consumer mounts; software GL |
-| No regression in previously working features | PASS | 275 Vitest tests, 13 Playwright tests |
+| No regression in previously working features | PASS | 276 Vitest tests, 13 Playwright tests |
 | `npm run typecheck` | PASS | no output |
 | `npm run build` | PASS | dist ESM |
-| `npm test` | PASS | 47 files / 275 tests |
+| `npm test` | PASS | 47 files / 276 tests |
 | Browser E2E on final HEAD tree | PASS | 13/13 in 4.4 min |
 | Consumer integration for affected APIs | PASS | tarball Node/TS/Vite vanilla+React |
 | No uncaught console/page errors | PASS | each browser test asserts empty arrays |

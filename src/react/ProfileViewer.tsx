@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
+import * as THREE from 'three';
 import type { Viewer } from '../viewer/viewer.js';
 import { ProfileWindow, ProfileWindowController } from '../viewer/profile.js';
 import { resolveDisplayUnit, formatLength, applyAxisTickUnits, type ResolvedDisplayUnit } from './displayUnits.js';
@@ -244,10 +245,10 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 		if (box && !box.isEmpty()) {
 			const width = pw.renderArea?.clientWidth || 300;
 			const height = pw.renderArea?.clientHeight || 200;
-			const size = box.getSize({ x: 0, y: 0, z: 0 });
+			const size = box.getSize(new THREE.Vector3());
 			const scale = Math.min(width / Math.max(size.x, 1e-6), height / Math.max(size.z, 1e-6));
 			pw.scale.set(scale, scale, 1);
-			pw.camera.position.copy(box.getCenter({ x: 0, y: 0, z: 0 }));
+			pw.camera.position.copy(box.getCenter(new THREE.Vector3()));
 			pw.requestScaleUpdate?.();
 		}
 		pw.render();

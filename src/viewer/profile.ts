@@ -517,12 +517,13 @@ export class ProfileWindow extends EventDispatcher {
 			}
 		});
 
-		if (this.renderArea) {
-			this._on(this.renderArea, 'mousedown', () => {
+		const inputElement = this.renderer?.domElement ?? this.renderArea;
+		if (inputElement) {
+			this._on(inputElement, 'mousedown', () => {
 				this.mouseIsDown = true;
 			});
 
-			this._on(this.renderArea, 'mouseup', () => {
+			this._on(inputElement, 'mouseup', () => {
 				this.mouseIsDown = false;
 			});
 		}
@@ -644,8 +645,8 @@ export class ProfileWindow extends EventDispatcher {
 			this.mouse.copy(newMouse);
 		};
 
-		if (this.renderArea) {
-			this._on(this.renderArea, 'mousemove', onMouseMove);
+		if (inputElement) {
+			this._on(inputElement, 'mousemove', onMouseMove);
 		}
 
 		let onWheel = e => {
@@ -680,8 +681,8 @@ export class ProfileWindow extends EventDispatcher {
 			this.render();
 			this.updateScales();
 		};
-		if (this.renderArea) {
-			this._on(this.renderArea, 'wheel', onWheel, { passive: false });
+		if (inputElement) {
+			this._on(inputElement, 'wheel', onWheel, { passive: false });
 		}
 	}
 

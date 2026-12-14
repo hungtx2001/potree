@@ -35,7 +35,7 @@ TS = Three.js scene/material semantics. All file paths are in this repository.
 | V13 | Clip save/load | P1 project | none/API | n/a | boxes load; clipTask/method and polygons not saved | serialization gap | n/a | project load | synthetic | source trace | read-only | FAIL (open) |
 | P01 | Profile insertion | P1 profile | Measurements → Height profile | 2 clicks + right | profile with 2 points | XY length + Z | Escape/right removes incomplete | switch | lion | ui.spec, functional | browser | PASS |
 | P02 | Profile width edit | P1 | none | n/a | API only | width/2 cut plane | n/a | project load | synthetic | source trace | read-only | UNSUPPORTED (editing) |
-| P03 | Profile window/chart | P1 | Profile panel | open after insertion | real canvas >300px, samples >0 | mileage/elevation | close destroys | scene swap | lion | ui.spec, functional | browser | PASS (chart size fixed) |
+| P03 | Profile window/chart | P1 | Profile panel | open after insertion, wheel, Fit View | real canvas >300px, wheel changes scale, Fit stays responsive | mileage/elevation | close destroys | scene swap | lion | ui.spec, functional | browser | PASS |
 | P04 | Profile fit button | P1 | Fit View | click | recomputes scale from projected box | min(width/size) | n/a | n/a | lion | source trace + functional | source | PASS (implemented; static) |
 | P05 | Profile export | P1 | export menu | select format | DXF/CSV/LAS blobs | exporter unit tests | n/a | n/a | synthetic | exporters tests | unit | PASS |
 | P06 | Direct API profile cancel | P1 | none | n/a | pending profile can remain for direct API consumers | n/a | React cleanup only | n/a | synthetic | source trace | read-only | FAIL (open, non-UI) |
@@ -59,7 +59,7 @@ TS = Three.js scene/material semantics. All file paths are in this repository.
 | R03 | Point shape | P1 | Property panel | select | material define changes | shader branch | n/a | HQ ignores shape | lion | material unit | unit + browser | PARTIAL (HQ forces circle) |
 | R04 | Point sizing mode | P1 | Property panel | select | fixed/adaptive define | shader branch | n/a | attenuated unavailable | lion | material unit | unit | PASS |
 | R05 | EDL | P1 | toolbar/settings | click | renderer swap + EDL | EDL pass | toggle back | HQ | lion | browser, source | browser | PASS |
-| R06 | HQ splats | P1 | Settings | click | setQuality/dispose path | two-pass splat | toggle | ortho | lion | functional, settings-hq | browser + unit | PASS (ortho NaN fixed) |
+| R06 | HQ splats | P1 | Settings | click | setQuality/dispose path | two-pass splat, ortho radius | toggle | ortho | lion | functional, settings-hq | browser + unit | PASS (ortho NaN/radius fixed) |
 | R07 | Background | P1 | Settings | select | clear color/gradient/skybox | renderer path | n/a | n/a | lion | ui.spec | browser | PASS |
 | R08 | RGB/RGBA | P1 | Display | click | attribute rgba | color attribute | n/a | missing color fallback | lion | toolbar | browser | PASS |
 | R09 | Elevation | P1 | Display | click | gradient renders | z range | n/a | missing attrs | lion | toolbar, ui.spec | browser | PASS |

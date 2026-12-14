@@ -263,7 +263,34 @@ describe('legacy POC attribute names', () => {
 		expect(names).toContain('return number');
 		expect(names).toContain('number of returns');
 		expect(names).toContain('source id');
-		expect(names).toContain('normal');
+		expect(names).toContain('NORMAL');
 		expect(names).not.toContain('RETURN_NUMBER');
+	});
+});
+
+describe('legacy NORMAL_FLOATS decoding', () => {
+	it('decodes NORMAL as three floats, not one scalar', async () => {
+		const { decodeBinaryPoints } = await import('../../src/workers/potree/decodeBinaryPoints.js');
+		const values = [1, 2, 3, 0, 1, 0];
+		const buffer = new ArrayBuffer(values.length * 4);
+		const view = new DataView(buffer);
+		values.forEach((value, index) => view.setFloat32(index * 4, value, true));
+		const result = decodeBinaryPoints({
+			buffer,
+			version: '1.7',
+			offset: [0, 0, 0],
+			scale: 1,
+			pointAttributes: {
+				byteSize: 24,
+				attributes: [
+					{ name: 'POSITION_CARTESIAN', type: { name: 'float', size: 4 }, byteSize: 12 },
+					{ name: 'NORMAL', type: { name: 'float', size: 4 }, byteSize: 12 },
+				],
+				vectors: [],
+			},
+		});
+		const normal = result.message.attributeBuffers.NORMAL;
+		expect(normal.buffer.byteLength).toBe(12);
+		expect(Array.from(new Float32Array(normal.buffer))).toEqual([0, 1, 0]);
 	});
 });

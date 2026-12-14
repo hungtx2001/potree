@@ -710,7 +710,9 @@ float getPointSize(){
 	pointSize = max(minSize, pointSize);
 	pointSize = min(maxSize, pointSize);
 	
-	vRadius = pointSize / projFactor;
+	vRadius = uUseOrthographicCamera
+		? pointSize * uOrthoHeight / uScreenHeight
+		: pointSize / projFactor;
 
 	return pointSize;
 }

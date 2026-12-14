@@ -72,6 +72,7 @@ interface ViewerLike {
 	clipMethod?: number;
 	getEDLEnabled?: () => boolean;
 	fitToScreen?: () => void;
+	render?: () => void;
 	setQuality?: (quality: string) => void;
 	scene?: {
 		cameraMode?: number;
@@ -144,6 +145,7 @@ const api = {
 	consoleErrors: [] as string[],
 	viewer: null as ViewerLike | null,
 	capture(name: string) {
+		api.viewer?.render?.();
 		const frame = captureFrame(api.viewer);
 		if (!frame) return false;
 		frames.set(name, frame);
@@ -329,6 +331,10 @@ const api = {
 		const canvas = (api.viewer?.profileWindow as any)?.renderer?.domElement;
 		const rect = canvas?.getBoundingClientRect?.();
 		return canvas ? { width: canvas.width, height: canvas.height, clientWidth: rect?.width ?? 0, clientHeight: rect?.height ?? 0 } : null;
+	},
+	profileScale() {
+		const scale = (api.viewer?.profileWindow as any)?.scale;
+		return scale ? { x: scale.x, y: scale.y, z: scale.z } : null;
 	},
 	profilePoints() {
 		return (api.viewer?.scene?.profiles ?? []).map((profile) => profile.points.length);
