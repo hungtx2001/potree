@@ -157,8 +157,11 @@ Every gate below ran after the last code change, on this machine:
 
 ## 10. Handover
 
-- Branch `refactor/npm-package`; acceptance commit hash is in the commit itself
-  and in every artifact (`commit` field), base `7540325f`.
+- Branch `refactor/npm-package`, acceptance commit `b8598126` pushed to origin.
+  Artifacts embed `commit: 7540325f...` because they were produced from the
+  uncommitted working tree whose base was `7540325f`; that tree was committed
+  unchanged as `b8598126` apart from documentation and the soak frame-counter
+  fix noted in §6.
 - Verified tarball: `potree2-2.0.0-alpha.1.tgz`, 4,619,182 bytes packed /
   9,531,642 unpacked, produced by `npm pack` from this commit. It is not
   committed (`*.tgz` is ignored); regenerate with `npm pack`.
