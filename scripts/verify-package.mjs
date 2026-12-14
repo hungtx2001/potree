@@ -67,7 +67,8 @@ const tgz = join(packDir, packOutput[0].filename);
 console.log(`tarball: ${tgz} (${packOutput[0].size} bytes packed, ${packOutput[0].unpackedSize} unpacked)`);
 
 // Tarball contents.
-const tarList = run('tar', ['-tzf', tgz], ROOT).output.split('\n').filter(Boolean);
+// Windows bsdtar ends lines with CRLF; a stray \r makes every entry compare unequal.
+const tarList = run('tar', ['-tzf', tgz], ROOT).output.split(/\r?\n/).filter(Boolean);
 const mustInclude = [
 	'package/dist/potree.js',
 	'package/dist/potree.cjs',
@@ -504,7 +505,8 @@ async function runBrowserScenario() {
 	} catch (error) {
 		if (error instanceof Error && error.message.includes('already in use')) throw error;
 	}
-	const server = spawn('npx', ['vite', 'preview', '--port', '5199', '--strictPort'], {
+	// Vite's `localhost` binds ::1 only on Windows; the runner polls 127.0.0.1.
+	const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', '5199', '--strictPort'], {
 		cwd: dir,
 		stdio: 'ignore',
 		detached: true,
@@ -520,10 +522,14 @@ async function runBrowserScenario() {
 			if (Date.now() - started > 30_000) throw new Error('preview server did not start');
 			await new Promise((r) => setTimeout(r, 250));
 		}
+		// POTREE_BROWSER_GPU=1 runs the packed-consumer browser check on the
+		// physical GPU (hardware acceptance); the default stays portable.
 		browser = await chromium.launch({
 			headless: true,
 			channel: 'chromium',
-			args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+			args: process.env.POTREE_BROWSER_GPU === '1'
+				? ['--ignore-gpu-blocklist', '--enable-gpu-rasterization']
+				: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 		});
 		const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 		const failed = [];
@@ -562,5 +568,11 @@ if (failures > 0) {
 	console.error(`FAIL: ${failures} check(s) failed.`);
 	process.exitCode = 1;
 } else if (!process.argv.includes('--keep')) {
-	rmSync(work, { recursive: true, force: true });
+	// Windows keeps handles on the temp tree for a moment after the child
+	// processes exit; a failed cleanup must not turn 23/23 into a failure.
+	try {
+		rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+	} catch (error) {
+		console.warn(`could not remove ${work}: ${error.code || error.message}`);
+	}
 }

@@ -1,0 +1,280 @@
+{
+  "label": "rtx2060-pair3",
+  "version": "2.0.0-alpha.1",
+  "dataset": "/pointclouds/lion_takanawa/cloud.js",
+  "startedAt": "2026-12-13T16:36:26.406Z",
+  "passed": true,
+  "errors": [],
+  "metrics": {
+    "viewerInitMs": 44.59999996423721,
+    "renderer": {
+      "webgl2": true,
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "glslVersion": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+      "antialias": false,
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hardwareAccelerated": true,
+      "gpuTimerQuery": true,
+      "maxTextureSize": 16384,
+      "contextLost": false
+    },
+    "gpuTimer": {
+      "supported": true,
+      "samples": 6543
+    },
+    "heapBeforeLoad": {
+      "usedHeapBytes": 17246918,
+      "totalHeapBytes": 27221282,
+      "heapLimitBytes": 4395630592
+    },
+    "loadMs": 59.40000003576279,
+    "firstVisibleMs": 182.10000002384186,
+    "initialPoints": 3751,
+    "heapAfterLoad": {
+      "usedHeapBytes": 29991117,
+      "totalHeapBytes": 48889949,
+      "heapLimitBytes": 4395630592
+    },
+    "visiblePoints": 272768,
+    "frames": {
+      "frames": 6542,
+      "avgFps": 1308.50468038379,
+      "p1LowFps": 833.3333416117563,
+      "avgFrameMs": 0.7642311219755789,
+      "medianFrameMs": 0.7999999523162842,
+      "p95FrameMs": 0.9000000357627869,
+      "p99FrameMs": 1.199999988079071,
+      "minFrameMs": 0.5999999642372131,
+      "maxFrameMs": 1.800000011920929,
+      "spreadMs": 1.2000000476837158
+    },
+    "gpuFrame": {
+      "supported": true,
+      "samples": 6543,
+      "medianMs": 0.42336,
+      "p95Ms": 0.48128,
+      "maxMs": 1.005376,
+      "avgMs": 0.40838993244688965
+    },
+    "frameSamples": [
+      {
+        "t": 1,
+        "nodes": 167
+      },
+      {
+        "t": 250,
+        "nodes": 167
+      },
+      {
+        "t": 501,
+        "nodes": 167
+      },
+      {
+        "t": 750,
+        "nodes": 167
+      },
+      {
+        "t": 1000,
+        "nodes": 167
+      },
+      {
+        "t": 1250,
+        "nodes": 167
+      },
+      {
+        "t": 1500,
+        "nodes": 167
+      },
+      {
+        "t": 1750,
+        "nodes": 167
+      },
+      {
+        "t": 2001,
+        "nodes": 167
+      },
+      {
+        "t": 2250,
+        "nodes": 167
+      },
+      {
+        "t": 2501,
+        "nodes": 167
+      },
+      {
+        "t": 2751,
+        "nodes": 167
+      },
+      {
+        "t": 3000,
+        "nodes": 167
+      },
+      {
+        "t": 3251,
+        "nodes": 167
+      },
+      {
+        "t": 3500,
+        "nodes": 167
+      },
+      {
+        "t": 3751,
+        "nodes": 167
+      },
+      {
+        "t": 4000,
+        "nodes": 167
+      },
+      {
+        "t": 4250,
+        "nodes": 167
+      },
+      {
+        "t": 4501,
+        "nodes": 167
+      },
+      {
+        "t": 4751,
+        "nodes": 167
+      },
+      {
+        "t": 5000,
+        "nodes": 167
+      }
+    ],
+    "drawCalls": {
+      "instrumented": true,
+      "perFrame": 168,
+      "pointsPerFrame": 272768
+    },
+    "scene": {
+      "clouds": 1,
+      "visibleNodes": 167,
+      "renderedPoints": 272768,
+      "drawCallsPerFrame": 168,
+      "pointsPerFrame": 272768
+    },
+    "rendererCounters": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 167,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 167
+    },
+    "buffers": 167,
+    "renderCalls": 168,
+    "sceneMemory": {
+      "geometries": 1,
+      "textures": 1
+    },
+    "visibleNodes": 167,
+    "workerThroughput": {
+      "pointsPerSecond": 4592054
+    },
+    "features": {
+      "cropVertexCount": 4,
+      "clipSelected": [
+        0,
+        1
+      ],
+      "clipHighlight": [
+        0,
+        1
+      ]
+    },
+    "cycleHeaps": [
+      {
+        "index": 0,
+        "loadMs": 541,
+        "firstVisibleMs": 34.19999998807907,
+        "heap": {
+          "usedHeapBytes": 30330689,
+          "totalHeapBytes": 56501345,
+          "heapLimitBytes": 4395630592
+        },
+        "resources": {
+          "programs": 1,
+          "geometries": 1,
+          "textures": 1,
+          "potreeBuffers": 167,
+          "potreeShaders": 1,
+          "potreeTextures": 4,
+          "potreeTextureOwners": 4,
+          "lruItems": 167,
+          "canvases": 1
+        }
+      },
+      {
+        "index": 1,
+        "loadMs": 521.6000000238419,
+        "firstVisibleMs": 17,
+        "heap": {
+          "usedHeapBytes": 30425793,
+          "totalHeapBytes": 66724961,
+          "heapLimitBytes": 4395630592
+        },
+        "resources": {
+          "programs": 1,
+          "geometries": 1,
+          "textures": 1,
+          "potreeBuffers": 167,
+          "potreeShaders": 1,
+          "potreeTextures": 4,
+          "potreeTextureOwners": 4,
+          "lruItems": 167,
+          "canvases": 1
+        }
+      },
+      {
+        "index": 2,
+        "loadMs": 521.8999999761581,
+        "firstVisibleMs": 17.399999976158142,
+        "heap": {
+          "usedHeapBytes": 30611553,
+          "totalHeapBytes": 67511393,
+          "heapLimitBytes": 4395630592
+        },
+        "resources": {
+          "programs": 1,
+          "geometries": 1,
+          "textures": 1,
+          "potreeBuffers": 167,
+          "potreeShaders": 1,
+          "potreeTextures": 4,
+          "potreeTextureOwners": 4,
+          "lruItems": 167,
+          "canvases": 1
+        }
+      }
+    ],
+    "finalVisiblePoints": 272768,
+    "finalResources": {
+      "programs": 1,
+      "geometries": 1,
+      "textures": 1,
+      "potreeBuffers": 167,
+      "potreeShaders": 1,
+      "potreeTextures": 4,
+      "potreeTextureOwners": 4,
+      "lruItems": 167,
+      "canvases": 1
+    },
+    "canvasAfterDestroy": 0,
+    "heapAfterDestroy": {
+      "usedHeapBytes": 20914927,
+      "totalHeapBytes": 58782451,
+      "heapLimitBytes": 4395630592
+    }
+  },
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.23.0",
+    "browserVersion": "160.0.8195.19",
+    "requireGpu": true
+  }
+}

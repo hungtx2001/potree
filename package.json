@@ -88,17 +88,20 @@
     "package:validate": "publint && attw --pack . --profile node16 --exclude-entrypoints potree2/css",
     "benchmark": "node benchmarks/run.mjs",
     "benchmark:pc": "node benchmarks/run.mjs --require-gpu",
+    "benchmark:matrix": "node benchmarks/matrix.mjs",
+    "benchmark:visual": "node benchmarks/visual.mjs",
+    "benchmark:legacy": "node benchmarks/legacy.mjs",
     "acceptance:pc": "powershell -ExecutionPolicy Bypass -File benchmarks/pc-acceptance.ps1",
     "preview": "vite preview",
     "prepack": "npm run build"
   },
   "peerDependencies": {
+    "@ngageoint/geopackage": ">=4.2.10",
     "cesium": ">=1.100.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0",
-    "three": ">=0.150.0 <0.190.0",
-    "@ngageoint/geopackage": ">=4.2.10",
-    "sql.js": ">=1.8.0"
+    "sql.js": ">=1.8.0",
+    "three": ">=0.150.0 <0.190.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -121,6 +124,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@playwright/test": "^1.66.0",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.186.0",
@@ -146,7 +150,7 @@
     "shapefile": "^0.6.6",
     "zstd-codec": "^0.1.5"
   },
-  "author": "Markus Sch\u00fctz",
+  "author": "Markus Schütz",
   "contributors": [
     "Potree contributors (https://github.com/potree/potree/graphs/contributors)",
     "hungtx2001"

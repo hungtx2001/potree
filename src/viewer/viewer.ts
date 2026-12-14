@@ -1,6 +1,6 @@
 // @ts-nocheck
 import * as THREE from 'three';
-import { ClipTask, ClipMethod, CameraMode, LengthUnits, ElevationGradientRepeat } from "../core/types.js";
+import { ClipTask, ClipMethod, CameraMode, LengthUnits, ElevationGradientRepeat, PointSizeType } from "../core/types.js";
 import { CesiumControls } from "../core/navigation/CesiumControls.js";
 import { Renderer } from "../core/rendering/PotreeRenderer.js";
 import { StandardRenderer as PotreeRenderer } from "../core/rendering/StandardRenderer.js";
@@ -660,6 +660,90 @@ export class Viewer extends EventDispatcher {
 
 	getPointBudget () {
 		return runtime.pointBudget;
+	};
+
+	// `loadSettingsFromURL()` calls these for the documented query parameters
+	// (`?pointSize`, `?material`, `?pointSizing`, `?quality`, `?opacity`). They
+	// were never implemented, so any of those parameters threw a TypeError
+	// inside the constructor. Each one applies to every cloud currently in the
+	// scene; clouds attached later keep their own defaults.
+	setPointSize (size) {
+		const value = Number(size);
+		if (!Number.isFinite(value)) return;
+		for (const pointcloud of this.scene.pointclouds) {
+			pointcloud.material.size = value;
+		}
+		this.dispatchEvent({'type': 'point_size_changed', 'viewer': this});
+	};
+
+	setPointSizing (sizing) {
+		const map = {
+			fixed: PointSizeType.FIXED,
+			attenuated: PointSizeType.ATTENUATED,
+			adaptive: PointSizeType.ADAPTIVE,
+		};
+		const type = map[String(sizing).trim().toLowerCase()];
+		if (type === undefined) return;
+		for (const pointcloud of this.scene.pointclouds) {
+			pointcloud.material.pointSizeType = type;
+		}
+		this.dispatchEvent({'type': 'point_sizing_changed', 'viewer': this});
+	};
+
+	setOpacity (opacity) {
+		const value = Number(opacity);
+		if (!Number.isFinite(value)) return;
+		for (const pointcloud of this.scene.pointclouds) {
+			pointcloud.material.opacity = Math.min(1, Math.max(0, value));
+		}
+		this.dispatchEvent({'type': 'opacity_changed', 'viewer': this});
+	};
+
+	setMaterial (kind) {
+		// Colour modes are attribute names in this renderer; resolve each kind
+		// against the attributes the dataset actually carries.
+		const aliases = {
+			rgb: ['rgba', 'rgb'],
+			rgba: ['rgba', 'rgb'],
+			elevation: ['elevation'],
+			height: ['elevation'],
+			intensity: ['intensity'],
+			'intensity gradient': ['intensity'],
+			classification: ['classification'],
+			'return number': ['return number', 'returnNumber'],
+			returnnumber: ['return number', 'returnNumber'],
+			source: ['source', 'sourceId', 'point source id'],
+			'gps time': ['gps time', 'gpsTime'],
+			normals: ['normal'],
+			normal: ['normal'],
+			phong: ['normal'],
+			indices: ['indices'],
+			composite: ['rgba', 'rgb'],
+		};
+		const wanted = aliases[String(kind).trim().toLowerCase()];
+		if (!wanted) return;
+		for (const pointcloud of this.scene.pointclouds) {
+			const attributes = pointcloud.pcoGeometry?.pointAttributes?.attributes;
+			if (!Array.isArray(attributes)) continue;
+			const available = attributes.map((attribute) => String(attribute.name).toLowerCase());
+			for (const name of wanted) {
+				if (available.includes(name)) {
+					pointcloud.material.activeAttributeName = name;
+					break;
+				}
+			}
+		}
+		this.dispatchEvent({'type': 'material_changed', 'viewer': this});
+	};
+
+	setQuality (quality) {
+		const value = String(quality).trim().toLowerCase();
+		this.useHQ = value === 'splats' || value === 'splat' || value === 'hq';
+		if (!this.useHQ && this.hqRenderer) {
+			this.hqRenderer.dispose();
+			this.hqRenderer = null;
+		}
+		this.dispatchEvent({'type': 'quality_changed', 'viewer': this});
 	};
 
 	setShowAnnotations (value) {
@@ -2506,22 +2590,6 @@ export class Viewer extends EventDispatcher {
 					group.max = Math.max(group.max, measure.duration);
 				}
 
-				let glQueries = resolveQueries(this.renderer.getContext());
-				for(let [key, value] of glQueries){
-
-					let group = {
-						measures: value.map(v => {return {duration: v}}),
-						sum: value.reduce( (a, i) => a + i, 0),
-						n: value.length,
-						min: Math.min(...value),
-						max: Math.max(...value)
-					};
-
-					let groupname = `[tq] ${key}`;
-					groups.set(groupname, group);
-					names.add(groupname);
-				}
-				
 				for(let [_name, group] of groups){
 					group.mean = group.sum / group.n;
 					group.measures.sort( (a, b) => a.duration - b.duration );

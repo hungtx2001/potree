@@ -16,7 +16,14 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"],
+    "paths": {
+      "potree2": ["./src/index.ts"],
+      "potree2/core": ["./src/core/index.ts"],
+      "potree2/react": ["./src/react/index.ts"],
+      "potree2/cesium": ["./src/cesium/index.ts"]
+    }
   },
   "include": ["src/**/*", "tests/**/*.ts", "tests/**/*.tsx"],
   "exclude": ["node_modules", "dist", "tests/browser/test-results"]

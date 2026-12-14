@@ -367,7 +367,7 @@ export class PointCloudOctree extends PointCloudTree {
 	}
 
 	public computeVisibilityTextureData(nodes: PointCloudOctreeNode[], _camera?: any): { data: Uint8Array; offsets: Map<any, number> } {
-		if (runtime.debug.measureTimings) performance.mark('computeVisibilityTextureData-start');
+		if (runtime.measureTimings) performance.mark('computeVisibilityTextureData-start');
 
 		const data = new Uint8Array(nodes.length * 4);
 		const visibleNodeTextureOffsets = new Map<any, number>();
@@ -414,7 +414,7 @@ export class PointCloudOctree extends PointCloudTree {
 			}
 		}
 
-		if (runtime.debug.measureTimings) {
+		if (runtime.measureTimings) {
 			performance.mark('computeVisibilityTextureData-end');
 			performance.measure('render.computeVisibilityTextureData', 'computeVisibilityTextureData-start', 'computeVisibilityTextureData-end');
 		}

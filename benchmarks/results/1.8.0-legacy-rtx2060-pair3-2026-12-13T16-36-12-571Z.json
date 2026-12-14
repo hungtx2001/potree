@@ -1,0 +1,93 @@
+{
+  "label": "rtx2060-pair3",
+  "version": "1.8.0",
+  "dataset": "../pointclouds/lion_takanawa/cloud.js",
+  "startedAt": "2026-12-13T16:36:12.571Z",
+  "passed": true,
+  "errors": [],
+  "metrics": {
+    "viewerInitMs": 47.700000047683716,
+    "renderer": {
+      "webgl2": false,
+      "webglVersion": 1,
+      "vendor": null,
+      "renderer": null,
+      "hardwareAccelerated": false
+    },
+    "heapBeforeLoad": {
+      "usedHeapBytes": 38288650,
+      "totalHeapBytes": 66649118,
+      "heapLimitBytes": 4395630592
+    },
+    "loadMs": 55.19999998807907,
+    "firstVisibleMs": 154.10000002384186,
+    "initialPoints": 3751,
+    "frames": {
+      "frames": 11086,
+      "avgFps": 2217.288691542375,
+      "p1LowFps": 1428.5714528998553,
+      "avgFrameMs": 0.4510012628551255,
+      "p95FrameMs": 0.699999988079071,
+      "medianFrameMs": 0.40000003576278687,
+      "maxFrameMs": 1.2999999523162842
+    },
+    "heapAfterLoad": {
+      "usedHeapBytes": 45603272,
+      "totalHeapBytes": 81657712,
+      "heapLimitBytes": 4395630592
+    },
+    "visiblePoints": 272768,
+    "visibleNodes": 167,
+    "cycleHeaps": [
+      {
+        "index": 0,
+        "loadMs": 522.5,
+        "firstVisibleMs": 18.30000001192093,
+        "heap": {
+          "usedHeapBytes": 49415111,
+          "totalHeapBytes": 85202359,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 1,
+        "loadMs": 522,
+        "firstVisibleMs": 18.30000001192093,
+        "heap": {
+          "usedHeapBytes": 53376131,
+          "totalHeapBytes": 89533367,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 2,
+        "loadMs": 521,
+        "firstVisibleMs": 18,
+        "heap": {
+          "usedHeapBytes": 57289051,
+          "totalHeapBytes": 118505911,
+          "heapLimitBytes": 4395630592
+        }
+      }
+    ],
+    "canvasAfterTeardown": 1,
+    "heapAfterTeardown": {
+      "usedHeapBytes": 57213167,
+      "totalHeapBytes": 118505911,
+      "heapLimitBytes": 4395630592
+    }
+  },
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.23.0",
+    "browserVersion": "160.0.8195.19",
+    "legacyRoot": "D:\\DuAn\\potree-legacy",
+    "renderer": {
+      "webgl2": false,
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "hardwareAccelerated": true
+  }
+}

@@ -102,6 +102,9 @@ export default defineConfig({
 		],
 	},
 	server: {
+		// Bind IPv4 explicitly: Vite's "localhost" default listens on ::1 only on
+		// Windows, while Playwright and the benchmark harness poll 127.0.0.1.
+		host: '127.0.0.1',
 		port: 4173,
 		strictPort: true,
 		fs: { allow: [repoRoot] },

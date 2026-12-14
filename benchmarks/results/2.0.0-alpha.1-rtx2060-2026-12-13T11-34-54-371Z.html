@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Potree2 benchmark — rtx2060</title>
+<style>
+body{font:14px/1.45 system-ui,sans-serif;margin:2rem;background:#0f1720;color:#e6edf3}
+table{border-collapse:collapse;margin:1rem 0}td,th{border:1px solid #30404d;padding:.35rem .6rem;text-align:left}
+th{background:#182530}h1,h2{font-weight:600}code{background:#182530;padding:.1rem .25rem}
+.bad{color:#ff7b72}.ok{color:#3fb950}
+</style>
+<h1>Potree2 benchmark — rtx2060</h1>
+<p>Dataset <code>/pointclouds/lion_takanawa/cloud.js</code> · 2026-12-13T11:34:54.370Z · win32 · Chromium 160.0.8195.19</p>
+<h2>GPU</h2>
+<p>Vendor: <code>Google Inc. (NVIDIA)</code><br>Renderer: <code>ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)</code><br>
+Acceleration: <span class="ok">HARDWARE</span>
+</p>
+<h2>Metrics</h2>
+<table><tr><th>Metric</th><th>Value</th></tr><tr><td>Viewer init</td><td>99.7 ms</td></tr><tr><td>Load promise</td><td>117.7 ms</td></tr><tr><td>First visible points</td><td>267.6 ms</td></tr><tr><td>Average FPS</td><td>144.0</td></tr><tr><td>1% low FPS</td><td>122.0</td></tr><tr><td>p95 frame time</td><td>8.20 ms</td></tr><tr><td>Initial visible points</td><td>3751</td></tr><tr><td>Visible nodes</td><td>167</td></tr><tr><td>Renderer memory</td><td>{"geometries":1,"textures":1}</td></tr><tr><td>Heap before load</td><td>16.3 MB</td></tr><tr><td>Heap after load</td><td>28.4 MB</td></tr><tr><td>Heap after destroy</td><td>19.5 MB</td></tr><tr><td>Canvases after destroy</td><td>0</td></tr></table>
+<h2>Load/dispose cycles</h2>
+<table><tr><th>Cycle</th><th>Load</th><th>Heap after</th></tr><tr><td>1</td><td>543.1 ms</td><td>28.5 MB</td></tr><tr><td>2</td><td>523.9 ms</td><td>28.6 MB</td></tr><tr><td>3</td><td>543.1 ms</td><td>28.7 MB</td></tr></table>
+
+<h2>Raw</h2><pre>{
+  "label": "rtx2060",
+  "version": "2.0.0-alpha.1",
+  "dataset": "/pointclouds/lion_takanawa/cloud.js",
+  "startedAt": "2026-12-13T11:34:54.370Z",
+  "passed": true,
+  "errors": [],
+  "metrics": {
+    "viewerInitMs": 99.69999998807907,
+    "renderer": {
+      "webgl2": true,
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hardwareAccelerated": true,
+      "contextLost": false
+    },
+    "heapBeforeLoad": {
+      "usedHeapBytes": 17126990,
+      "totalHeapBytes": 27118082,
+      "heapLimitBytes": 4395630592
+    },
+    "loadMs": 117.69999998807907,
+    "firstVisibleMs": 267.59999999403954,
+    "initialPoints": 3751,
+    "frames": {
+      "frames": 720,
+      "avgFps": 143.98848092135466,
+      "p1LowFps": 121.95121968948438,
+      "avgFrameMs": 6.945000000008278,
+      "p95FrameMs": 8.199999988079071,
+      "medianFrameMs": 7,
+      "maxFrameMs": 9.799999982118607
+    },
+    "heapAfterLoad": {
+      "usedHeapBytes": 29759942,
+      "totalHeapBytes": 45640990,
+      "heapLimitBytes": 4395630592
+    },
+    "visiblePoints": 272768,
+    "allocatedBytes": null,
+    "buffers": 167,
+    "renderCalls": 0,
+    "sceneMemory": {
+      "geometries": 1,
+      "textures": 1
+    },
+    "features": {
+      "cropVertexCount": 4,
+      "clipSelected": [
+        0,
+        1
+      ],
+      "clipHighlight": [
+        0,
+        1
+      ]
+    },
+    "cycleHeaps": [
+      {
+        "index": 0,
+        "loadMs": 543.0999999940395,
+        "firstVisibleMs": 34.5,
+        "heap": {
+          "usedHeapBytes": 29875134,
+          "totalHeapBytes": 45650206,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 1,
+        "loadMs": 523.9000000059605,
+        "firstVisibleMs": 18.700000017881393,
+        "heap": {
+          "usedHeapBytes": 29993130,
+          "totalHeapBytes": 45650206,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 2,
+        "loadMs": 543.0999999940395,
+        "firstVisibleMs": 32.900000005960464,
+        "heap": {
+          "usedHeapBytes": 30064818,
+          "totalHeapBytes": 46698782,
+          "heapLimitBytes": 4395630592
+        }
+      }
+    ],
+    "finalVisiblePoints": 272768,
+    "canvasAfterDestroy": 0,
+    "heapAfterDestroy": {
+      "usedHeapBytes": 20475056,
+      "totalHeapBytes": 36921264,
+      "heapLimitBytes": 4395630592
+    }
+  },
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.23.0",
+    "browserVersion": "160.0.8195.19",
+    "requireGpu": true
+  }
+}</pre>

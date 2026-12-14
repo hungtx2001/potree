@@ -39,6 +39,10 @@ export default defineConfig({
       exclude: ['src/dev-main.tsx'],
       outDir: 'dist/types',
       insertTypesEntry: true,
+      // Library declarations must not depend on Node globals: with @types/node
+      // installed, `setTimeout` infers `NodeJS.Timeout` and the emitted .d.ts
+      // breaks browser-only consumers ("Cannot find namespace 'NodeJS'").
+      tsconfigPath: './tsconfig.build.json',
     }),
   ],
   css: {

@@ -7,9 +7,12 @@
  * with its relative `.js` specifiers rewritten to `.cjs`.
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DIST = new URL('../dist/', import.meta.url).pathname;
+// `URL.pathname` keeps a leading slash before the drive letter on Windows
+// ("/D:/repo/dist/"), and `join` then produces "D:\\D:\\repo\\dist".
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
 async function walk(dir) {
 	const entries = await readdir(dir, { withFileTypes: true });

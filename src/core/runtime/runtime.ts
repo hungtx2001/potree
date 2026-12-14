@@ -51,6 +51,7 @@ export interface RuntimeConfig {
 	pointLoadLimit: number;
 	framenumber: number;
 	debug: Record<string, unknown>;
+	measureTimings: boolean;
 	scriptPath: string;
 	resourcePath: string;
 	setScriptPath: (p: string) => void;
@@ -73,6 +74,7 @@ export const runtime: RuntimeConfig = {
 	},
 	framenumber: 0,
 	debug: {},
+	measureTimings: false,
 	scriptPath: defaultScriptPath,
 	resourcePath: defaultResourcePath,
 	setScriptPath(p: string) {

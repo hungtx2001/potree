@@ -16,7 +16,11 @@ export default defineConfig({
 		// mode with ANGLE/SwiftShader so three.js r163+ can create a WebGL 2 context.
 		channel: 'chromium',
 		launchOptions: {
-			args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+			// POTREE_BROWSER_GPU=1 runs the same suite on the physical GPU instead
+			// of SwiftShader (the hardware acceptance run).
+			args: process.env.POTREE_BROWSER_GPU === '1'
+				? ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-gpu-vsync']
+				: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 		},
 	},
 	webServer: {

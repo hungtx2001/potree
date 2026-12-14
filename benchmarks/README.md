@@ -17,7 +17,24 @@ npm run benchmark:pc -- --label rtx2060 --cycles 5
 
 # Compare against an earlier JSON artifact
 npm run benchmark -- --label after --compare benchmarks/results/<before>.json
+
+# Full PC matrix: budgets, resolutions, EDL, sizing, attributes, motion,
+# clipping, tools, multi-cloud, remote EPT, load/dispose stress, soak
+node benchmarks/matrix.mjs --label rtx2060 --suite core --repeat 3
+node benchmarks/matrix.mjs --suite stress --cycles 500
+node benchmarks/matrix.mjs --suite soak --soak-minutes 30
+
+# Pixel-level visual acceptance per render mode (+ screenshots)
+node benchmarks/visual.mjs --label rtx2060
+
+# Legacy (feature/webodm-sync) hardware run for a paired comparison
+node benchmarks/legacy.mjs --label rtx2060 --cycles 3
 ```
+
+All GPU runners launch Chromium with uncapped frames
+(`--disable-frame-rate-limit --disable-gpu-vsync`): the panel reports 143 Hz, so
+a vsync-locked rAF would quantise every frame at ~6.9 ms. The legacy runner and
+`run.mjs` use the same flags so their numbers are comparable.
 
 Artifacts are written to `benchmarks/results/<version>-<label>-<timestamp>.json`
 and `.html`. The JSON contains the renderer string, WebGL2 status, load timings,
@@ -58,9 +75,15 @@ compare a SwiftShader run with a hardware run.
 - `features`: runtime probe of the WebODM-parity GPU state — `setCropPolygon`
   vertex count, `clipSelected` and `clipHighlight` read back after a render.
 
-GPU memory and draw-call counts are reported as `n/a` when the runtime does not
-expose them. The viewer draws points through raw GL, so three.js
-`renderer.info` is not a reliable draw-call source.
+The matrix and visual runners report real draw calls and rendered points by
+patching `drawArrays`/`drawElements` on the WebGL context — the viewer draws
+points through raw GL, so three.js `renderer.info` is not a draw-call source.
+GPU frame time comes from `EXT_disjoint_timer_query_webgl2` wrapped around
+`viewer.render()`.
+
+Per-process GPU memory is `NOT_SUPPORTED` on ANGLE/Direct3D 11 (`nvidia-smi`
+reports whole-device memory only), and Chrome process RSS is not observable from
+Playwright; both are reported as `null` rather than estimated.
 
 ## PC acceptance checklist (visual, not automated by the harness)
 

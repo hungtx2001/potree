@@ -1,0 +1,1433 @@
+{
+  "label": "rtx2060",
+  "version": "2.0.0-alpha.1",
+  "startedAt": "2026-12-13T12:46:39.965Z",
+  "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+  "renderer": {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "webgl2": true,
+    "maxTextureSize": 16384
+  },
+  "scenarios": [
+    {
+      "name": "reference",
+      "params": {},
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          79,
+          85
+        ],
+        "nonBackgroundRatio": 0.8708506944444444,
+        "uniqueColors": 1041,
+        "meanLuminance": 97.96425959028974,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00008680555555555556,
+          0.00026041666666666666,
+          0.0009375,
+          0.0016319444444444445,
+          0.0033680555555555556,
+          0.1111111111111111,
+          0.33847222222222223,
+          0.19651041666666666,
+          0.13234375,
+          0.0692013888888889,
+          0.02171875,
+          0.018697916666666668,
+          0.016059027777777776,
+          0.014045138888888888,
+          0.01407986111111111,
+          0.014027777777777778,
+          0.013177083333333334,
+          0.00970486111111111,
+          0.007309027777777778,
+          0.004826388888888889,
+          0.0034375,
+          0.002447916666666667,
+          0.002690972222222222,
+          0.0019270833333333334,
+          0.0009027777777777777,
+          0.0006423611111111111,
+          0.00022569444444444443,
+          0.00015625
+        ],
+        "hash": 4141644193,
+        "averageColor": [
+          86,
+          101,
+          104
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "reference.png"
+    },
+    {
+      "name": "edl-on",
+      "params": {
+        "edl": 1
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          79,
+          84
+        ],
+        "nonBackgroundRatio": 0.8812152777777778,
+        "uniqueColors": 923,
+        "meanLuminance": 94.1974408750117,
+        "histogram": [
+          0.0009895833333333334,
+          0.0005208333333333333,
+          0.0010243055555555556,
+          0.0020486111111111113,
+          0.002951388888888889,
+          0.0035069444444444445,
+          0.00453125,
+          0.006163194444444444,
+          0.007864583333333333,
+          0.11467013888888888,
+          0.3425694444444444,
+          0.19953125,
+          0.13585069444444445,
+          0.07085069444444445,
+          0.019427083333333334,
+          0.0134375,
+          0.012309027777777778,
+          0.012378472222222223,
+          0.012430555555555556,
+          0.009895833333333333,
+          0.0074826388888888885,
+          0.005850694444444445,
+          0.0035243055555555557,
+          0.003142361111111111,
+          0.002534722222222222,
+          0.0018402777777777777,
+          0.0013020833333333333,
+          0.0008506944444444444,
+          0.00036458333333333335,
+          0.00012152777777777777,
+          0.00001736111111111111,
+          0.00001736111111111111
+        ],
+        "hash": 3499188988,
+        "averageColor": [
+          82,
+          97,
+          101
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": true,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": true,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "edl-on.png"
+    },
+    {
+      "name": "attenuated",
+      "params": {
+        "sizeType": "attenuated"
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          80,
+          85
+        ],
+        "nonBackgroundRatio": 0.8590104166666667,
+        "uniqueColors": 1042,
+        "meanLuminance": 97.96084537848478,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00008680555555555556,
+          0.00026041666666666666,
+          0.0009375,
+          0.0016493055555555556,
+          0.0033159722222222223,
+          0.11149305555555555,
+          0.33774305555555556,
+          0.19675347222222223,
+          0.13236111111111112,
+          0.06958333333333333,
+          0.0215625,
+          0.018506944444444444,
+          0.016163194444444445,
+          0.014131944444444445,
+          0.013940972222222223,
+          0.014045138888888888,
+          0.013211805555555555,
+          0.009652777777777777,
+          0.007326388888888889,
+          0.004826388888888889,
+          0.0034548611111111112,
+          0.002447916666666667,
+          0.002690972222222222,
+          0.0019270833333333334,
+          0.0009027777777777777,
+          0.0006423611111111111,
+          0.00022569444444444443,
+          0.00015625
+        ],
+        "hash": 383000013,
+        "averageColor": [
+          86,
+          101,
+          104
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "attenuated",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 1,
+      "errors": [],
+      "screenshot": "attenuated.png"
+    },
+    {
+      "name": "adaptive",
+      "params": {
+        "sizeType": "adaptive"
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          79,
+          84
+        ],
+        "nonBackgroundRatio": 0.8810243055555556,
+        "uniqueColors": 1045,
+        "meanLuminance": 98.02071606598392,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00008680555555555556,
+          0.00026041666666666666,
+          0.0009375,
+          0.0016319444444444445,
+          0.0033159722222222223,
+          0.10994791666666667,
+          0.33894097222222225,
+          0.19644097222222223,
+          0.1327951388888889,
+          0.06862847222222222,
+          0.021614583333333333,
+          0.01861111111111111,
+          0.01670138888888889,
+          0.01423611111111111,
+          0.014097222222222223,
+          0.014149305555555556,
+          0.013229166666666667,
+          0.0096875,
+          0.007291666666666667,
+          0.004913194444444445,
+          0.003472222222222222,
+          0.0024652777777777776,
+          0.002690972222222222,
+          0.0019270833333333334,
+          0.0009027777777777777,
+          0.0006423611111111111,
+          0.00022569444444444443,
+          0.00015625
+        ],
+        "hash": 2940100776,
+        "averageColor": [
+          86,
+          101,
+          105
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "adaptive",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 2,
+      "errors": [],
+      "screenshot": "adaptive.png"
+    },
+    {
+      "name": "big-points",
+      "params": {
+        "pointSize": 3
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          79,
+          84
+        ],
+        "nonBackgroundRatio": 0.8803472222222222,
+        "uniqueColors": 1148,
+        "meanLuminance": 99.99493106945668,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00010416666666666667,
+          0.00036458333333333335,
+          0.0009722222222222222,
+          0.0018229166666666667,
+          0.0038020833333333335,
+          0.11076388888888888,
+          0.3360416666666667,
+          0.1913888888888889,
+          0.12703125,
+          0.06232638888888889,
+          0.017934027777777778,
+          0.01670138888888889,
+          0.01640625,
+          0.01515625,
+          0.015347222222222222,
+          0.01597222222222222,
+          0.014947916666666667,
+          0.012690972222222222,
+          0.010572916666666666,
+          0.007881944444444445,
+          0.005347222222222222,
+          0.004965277777777778,
+          0.004600694444444445,
+          0.0033333333333333335,
+          0.0016319444444444445,
+          0.0011979166666666666,
+          0.00045138888888888887,
+          0.00024305555555555555
+        ],
+        "hash": 1105003942,
+        "averageColor": [
+          89,
+          103,
+          106
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 3,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "big-points.png"
+    },
+    {
+      "name": "elevation",
+      "params": {
+        "attribute": "elevation"
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          79,
+          85
+        ],
+        "nonBackgroundRatio": 0.8714930555555556,
+        "uniqueColors": 640,
+        "meanLuminance": 98.47611843751115,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.0013715277777777777,
+          0.005954861111111111,
+          0.0022743055555555555,
+          0.003298611111111111,
+          0.12213541666666666,
+          0.34880208333333335,
+          0.21977430555555555,
+          0.12503472222222223,
+          0.058333333333333334,
+          0.008940972222222222,
+          0.0061805555555555555,
+          0.006614583333333333,
+          0.007118055555555555,
+          0.005833333333333334,
+          0.005486111111111111,
+          0.008159722222222223,
+          0.007760416666666666,
+          0.005815972222222222,
+          0.0049479166666666664,
+          0.006197916666666667,
+          0.0056770833333333335,
+          0.004756944444444445,
+          0.009565972222222222,
+          0.014305555555555556,
+          0.005659722222222222,
+          0,
+          0
+        ],
+        "hash": 3932925823,
+        "averageColor": [
+          93,
+          100,
+          103
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "elevation",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "elevation",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "elevation.png"
+    },
+    {
+      "name": "intensity",
+      "params": {
+        "attribute": "intensity"
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          80,
+          85
+        ],
+        "nonBackgroundRatio": 0.8584201388888889,
+        "uniqueColors": 120,
+        "meanLuminance": 95.44222842362645,
+        "histogram": [
+          0.00001736111111111111,
+          0.00010416666666666667,
+          0.0002951388888888889,
+          0.0009201388888888889,
+          0.0018402777777777777,
+          0.002361111111111111,
+          0.004375,
+          0.004166666666666667,
+          0.006111111111111111,
+          0.11321180555555556,
+          0.34085069444444444,
+          0.20001736111111112,
+          0.13680555555555557,
+          0.07152777777777777,
+          0.018645833333333334,
+          0.015225694444444444,
+          0.01392361111111111,
+          0.013020833333333334,
+          0.013298611111111112,
+          0.012482638888888889,
+          0.007881944444444445,
+          0.006649305555555556,
+          0.004201388888888889,
+          0.002916666666666667,
+          0.0025,
+          0.0023784722222222224,
+          0.0015972222222222223,
+          0.0013194444444444445,
+          0.0005555555555555556,
+          0.00045138888888888887,
+          0.00020833333333333335,
+          0.0001388888888888889
+        ],
+        "hash": 2147599858,
+        "averageColor": [
+          84,
+          98,
+          103
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "intensity",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "intensity",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "intensity.png"
+    },
+    {
+      "name": "classification",
+      "params": {
+        "attribute": "classification"
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          65,
+          80,
+          86
+        ],
+        "nonBackgroundRatio": 0.8357118055555556,
+        "uniqueColors": 33,
+        "meanLuminance": 95.80800384029179,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.10538194444444444,
+          0.3320659722222222,
+          0.18871527777777777,
+          0.12467013888888889,
+          0.06994791666666667,
+          0.032413194444444446,
+          0.016927083333333332,
+          0.12987847222222224,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hash": 2852263486,
+        "averageColor": [
+          84,
+          98,
+          103
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "classification",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "classification",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "classification.png"
+    },
+    {
+      "name": "clip",
+      "params": {
+        "clip": 1
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          79,
+          85
+        ],
+        "nonBackgroundRatio": 0.8671527777777778,
+        "uniqueColors": 215,
+        "meanLuminance": 91.99922476389919,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.0001388888888888889,
+          0.00020833333333333335,
+          0.10850694444444445,
+          0.3659201388888889,
+          0.2228298611111111,
+          0.14673611111111112,
+          0.11184027777777777,
+          0.022048611111111113,
+          0.005347222222222222,
+          0.003975694444444444,
+          0.0030381944444444445,
+          0.0022569444444444442,
+          0.002395833333333333,
+          0.0020486111111111113,
+          0.0013368055555555555,
+          0.0006423611111111111,
+          0.00022569444444444443,
+          0.00015625,
+          0.00010416666666666667,
+          0.00008680555555555556,
+          0.00006944444444444444,
+          0.00001736111111111111,
+          0.00001736111111111111,
+          0.00003472222222222222,
+          0.00001736111111111111
+        ],
+        "hash": 3988948344,
+        "averageColor": [
+          78,
+          95,
+          101
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": true,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "clip.png"
+    },
+    {
+      "name": "background-white",
+      "params": {
+        "background": "white"
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "nonBackgroundRatio": 0.19657986111111111,
+        "uniqueColors": 1095,
+        "meanLuminance": 236.16426445833417,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00008680555555555556,
+          0.00026041666666666666,
+          0.0009375,
+          0.0015972222222222223,
+          0.0030902777777777777,
+          0.004027777777777778,
+          0.0044444444444444444,
+          0.005104166666666667,
+          0.005381944444444444,
+          0.007152777777777778,
+          0.009444444444444445,
+          0.010642361111111111,
+          0.009965277777777778,
+          0.010399305555555556,
+          0.011666666666666667,
+          0.013229166666666667,
+          0.013975694444444445,
+          0.011875,
+          0.010798611111111111,
+          0.011006944444444444,
+          0.009236111111111112,
+          0.00859375,
+          0.007916666666666667,
+          0.009253472222222222,
+          0.007291666666666667,
+          0.0055381944444444445,
+          0.003107638888888889,
+          0.8039756944444445
+        ],
+        "hash": 1537589373,
+        "averageColor": [
+          236,
+          236,
+          235
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "white",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "background-white.png"
+    },
+    {
+      "name": "orthographic",
+      "params": {
+        "camera": "orthographic"
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          80,
+          85
+        ],
+        "nonBackgroundRatio": 0.86734375,
+        "uniqueColors": 1052,
+        "meanLuminance": 99.84668264584523,
+        "histogram": [
+          0,
+          0,
+          0,
+          0.00001736111111111111,
+          0.0001388888888888889,
+          0.0007291666666666667,
+          0.0012326388888888888,
+          0.00171875,
+          0.003732638888888889,
+          0.10604166666666667,
+          0.3333333333333333,
+          0.18942708333333333,
+          0.12083333333333333,
+          0.06578125,
+          0.024427083333333332,
+          0.02109375,
+          0.01970486111111111,
+          0.017638888888888888,
+          0.016875,
+          0.018628472222222223,
+          0.015086805555555555,
+          0.01203125,
+          0.009322916666666667,
+          0.005729166666666666,
+          0.0043055555555555555,
+          0.004027777777777778,
+          0.003420138888888889,
+          0.0024131944444444444,
+          0.0011284722222222221,
+          0.0006770833333333334,
+          0.00036458333333333335,
+          0.0001388888888888889
+        ],
+        "hash": 1720505583,
+        "averageColor": [
+          89,
+          103,
+          106
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "orthographic",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "orthographic.png"
+    },
+    {
+      "name": "high-dpi",
+      "params": {},
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          66,
+          81,
+          86
+        ],
+        "nonBackgroundRatio": 0.7888020833333333,
+        "uniqueColors": 1044,
+        "meanLuminance": 97.96665101737229,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00008680555555555556,
+          0.00026041666666666666,
+          0.0009375,
+          0.0016493055555555556,
+          0.0033159722222222223,
+          0.11140625,
+          0.3380034722222222,
+          0.19661458333333334,
+          0.13246527777777778,
+          0.06928819444444445,
+          0.021684027777777778,
+          0.018506944444444444,
+          0.016215277777777776,
+          0.014045138888888888,
+          0.014010416666666666,
+          0.014027777777777778,
+          0.013229166666666667,
+          0.00967013888888889,
+          0.007291666666666667,
+          0.004861111111111111,
+          0.0034375,
+          0.002447916666666667,
+          0.002690972222222222,
+          0.0019270833333333334,
+          0.0009027777777777777,
+          0.0006423611111111111,
+          0.00022569444444444443,
+          0.00015625
+        ],
+        "hash": 1873733879,
+        "averageColor": [
+          86,
+          101,
+          104
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 1
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 2
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "high-dpi.png"
+    },
+    {
+      "name": "zoomed-out",
+      "params": {
+        "radiusScale": 3
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          66,
+          80,
+          86
+        ],
+        "nonBackgroundRatio": 0.8028472222222223,
+        "uniqueColors": 1044,
+        "meanLuminance": 97.96802984376401,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00008680555555555556,
+          0.00026041666666666666,
+          0.0009375,
+          0.0016493055555555556,
+          0.0033680555555555556,
+          0.11050347222222222,
+          0.3385416666666667,
+          0.1970486111111111,
+          0.13239583333333332,
+          0.06932291666666666,
+          0.021545138888888888,
+          0.01857638888888889,
+          0.01626736111111111,
+          0.014045138888888888,
+          0.013940972222222223,
+          0.013993055555555555,
+          0.013246527777777777,
+          0.0096875,
+          0.007291666666666667,
+          0.004861111111111111,
+          0.0034375,
+          0.002447916666666667,
+          0.002690972222222222,
+          0.0019270833333333334,
+          0.0009027777777777777,
+          0.0006423611111111111,
+          0.00022569444444444443,
+          0.00015625
+        ],
+        "hash": 1567886705,
+        "averageColor": [
+          86,
+          101,
+          104
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 1,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 3
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "zoomed-out.png"
+    },
+    {
+      "name": "zoomed-out-big",
+      "params": {
+        "radiusScale": 3,
+        "pointSize": 3
+      },
+      "pixelStats": {
+        "width": 320,
+        "height": 180,
+        "background": [
+          64,
+          79,
+          85
+        ],
+        "nonBackgroundRatio": 0.8715972222222222,
+        "uniqueColors": 1141,
+        "meanLuminance": 99.99547298959581,
+        "histogram": [
+          0,
+          0,
+          0,
+          0,
+          0.00010416666666666667,
+          0.00036458333333333335,
+          0.0009722222222222222,
+          0.0018229166666666667,
+          0.0038020833333333335,
+          0.11078125,
+          0.33461805555555557,
+          0.19293402777777777,
+          0.12682291666666667,
+          0.06243055555555556,
+          0.017916666666666668,
+          0.016614583333333332,
+          0.01644097222222222,
+          0.015208333333333334,
+          0.015347222222222222,
+          0.016006944444444445,
+          0.014878472222222222,
+          0.012673611111111111,
+          0.010607638888888889,
+          0.007899305555555555,
+          0.005329861111111111,
+          0.004965277777777778,
+          0.004600694444444445,
+          0.0033333333333333335,
+          0.0016319444444444445,
+          0.0011979166666666666,
+          0.00045138888888888887,
+          0.00024305555555555555
+        ],
+        "hash": 1262002154,
+        "averageColor": [
+          89,
+          103,
+          106
+        ]
+      },
+      "config": {
+        "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+        "attribute": "rgba",
+        "edl": false,
+        "sizeType": "fixed",
+        "pointSize": 3,
+        "budget": 2000000,
+        "clip": false,
+        "background": "gradient",
+        "camera": "perspective",
+        "radiusScale": 3
+      },
+      "renderer": {
+        "width": 1280,
+        "height": 720,
+        "pixelRatio": 1
+      },
+      "visibleNodes": 200,
+      "edlEnabled": false,
+      "attribute": "rgba",
+      "sizeType": 0,
+      "errors": [],
+      "screenshot": "zoomed-out-big.png"
+    }
+  ],
+  "checks": [
+    {
+      "name": "reference: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reference: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8708506944444444"
+    },
+    {
+      "name": "reference: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1041 (>50)"
+    },
+    {
+      "name": "edl-on: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "edl-on: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8812152777777778"
+    },
+    {
+      "name": "edl-on: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=923 (>50)"
+    },
+    {
+      "name": "attenuated: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "attenuated: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8590104166666667"
+    },
+    {
+      "name": "attenuated: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1042 (>50)"
+    },
+    {
+      "name": "adaptive: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "adaptive: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8810243055555556"
+    },
+    {
+      "name": "adaptive: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1045 (>50)"
+    },
+    {
+      "name": "big-points: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "big-points: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8803472222222222"
+    },
+    {
+      "name": "big-points: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1148 (>50)"
+    },
+    {
+      "name": "elevation: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "elevation: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8714930555555556"
+    },
+    {
+      "name": "elevation: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=640 (>50)"
+    },
+    {
+      "name": "intensity: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "intensity: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8584201388888889"
+    },
+    {
+      "name": "intensity: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=120 (>50)"
+    },
+    {
+      "name": "classification: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "classification: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8357118055555556"
+    },
+    {
+      "name": "classification: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=33 (>20)"
+    },
+    {
+      "name": "clip: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clip: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8671527777777778"
+    },
+    {
+      "name": "clip: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=215 (>50)"
+    },
+    {
+      "name": "background-white: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "background-white: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.19657986111111111"
+    },
+    {
+      "name": "background-white: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1095 (>50)"
+    },
+    {
+      "name": "orthographic: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "orthographic: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.86734375"
+    },
+    {
+      "name": "orthographic: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1052 (>50)"
+    },
+    {
+      "name": "high-dpi: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "high-dpi: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.7888020833333333"
+    },
+    {
+      "name": "high-dpi: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1044 (>50)"
+    },
+    {
+      "name": "zoomed-out: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zoomed-out: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8028472222222223"
+    },
+    {
+      "name": "zoomed-out: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1044 (>50)"
+    },
+    {
+      "name": "zoomed-out-big: no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zoomed-out-big: points cover the frame",
+      "ok": true,
+      "detail": "nonBackgroundRatio=0.8715972222222222"
+    },
+    {
+      "name": "zoomed-out-big: colour variety",
+      "ok": true,
+      "detail": "uniqueColors=1141 (>50)"
+    },
+    {
+      "name": "edl changes the frame",
+      "ok": true,
+      "detail": "hash 3499188988 vs 4141644193"
+    },
+    {
+      "name": "edl darkens shaded creases (mean luminance drops)",
+      "ok": true,
+      "detail": "94.20 < 97.96"
+    },
+    {
+      "name": "attenuated point sizing changes the frame",
+      "ok": true,
+      "detail": "coverage 0.859 vs 0.871"
+    },
+    {
+      "name": "adaptive point sizing changes the frame",
+      "ok": true,
+      "detail": "hash differs"
+    },
+    {
+      "name": "big points cover more pixels",
+      "ok": true,
+      "detail": "0.872 > 0.803"
+    },
+    {
+      "name": "elevation vs intensity use different colours",
+      "ok": true,
+      "detail": "histogram distance 0.081, avg colour distance 9.2"
+    },
+    {
+      "name": "elevation vs classification use different colours",
+      "ok": true,
+      "detail": "histogram distance 0.169, avg colour distance 9.2"
+    },
+    {
+      "name": "intensity vs classification use different colours",
+      "ok": true,
+      "detail": "histogram distance 0.131, avg colour distance 0.0"
+    },
+    {
+      "name": "reference vs elevation use different colours",
+      "ok": true,
+      "detail": "histogram distance 0.086, avg colour distance 7.1"
+    },
+    {
+      "name": "reference vs classification use different colours",
+      "ok": true,
+      "detail": "histogram distance 0.125, avg colour distance 3.7"
+    },
+    {
+      "name": "clipping removes points",
+      "ok": true,
+      "detail": "0.867 < 0.871"
+    },
+    {
+      "name": "white background changes the clear colour",
+      "ok": true,
+      "detail": "bg=255,255,255"
+    },
+    {
+      "name": "orthographic projection changes the frame",
+      "ok": true,
+      "detail": "coverage 0.867 vs 0.871"
+    },
+    {
+      "name": "high-DPI: canvas stays at CSS resolution (documented 1:1 rendering)",
+      "ok": true,
+      "detail": "canvas 1280x720, devicePixelRatio 2"
+    },
+    {
+      "name": "hardware renderer",
+      "ok": true,
+      "detail": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  ],
+  "passed": true
+}

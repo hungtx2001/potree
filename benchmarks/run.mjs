@@ -136,7 +136,15 @@ async function main() {
 	let viteStartupError = null;
 	vite.on('error', (error) => { viteStartupError = error; });
 
-	const browserArgs = ['--enable-precise-memory-info', '--ignore-gpu-blocklist'];
+	// Same flags as benchmarks/matrix.mjs and benchmarks/legacy.mjs: an uncapped
+// frame loop, otherwise rAF is vsync-capped and FPS cannot be compared.
+const browserArgs = [
+	'--enable-precise-memory-info',
+	'--ignore-gpu-blocklist',
+	'--enable-gpu-rasterization',
+	'--disable-frame-rate-limit',
+	'--disable-gpu-vsync',
+];
 	if (!requireGpu) {
 		browserArgs.push('--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader');
 	}

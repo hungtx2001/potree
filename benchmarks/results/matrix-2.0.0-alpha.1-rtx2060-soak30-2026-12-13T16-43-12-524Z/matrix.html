@@ -1,0 +1,1582 @@
+<!doctype html><meta charset="utf-8"><title>Potree2 PC matrix — rtx2060-soak30</title>
+<style>
+body{font:13px/1.45 system-ui,sans-serif;margin:2rem;background:#0f1720;color:#e6edf3}
+table{border-collapse:collapse;margin:1rem 0;font-variant-numeric:tabular-nums}
+td,th{border:1px solid #30404d;padding:.3rem .5rem;text-align:left;vertical-align:top}
+th{background:#182530;position:sticky;top:0}
+code{background:#182530;padding:.05rem .25rem} .dim{color:#8b98a5} .cfg{max-width:22rem;word-break:break-word;font-size:11px;color:#9fb0bf}
+h1,h2{font-weight:600} .ok{color:#3fb950} .bad{color:#ff7b72}
+</style>
+<h1>Potree2 PC performance matrix — rtx2060-soak30</h1>
+<p>Commit <code>7540325f4272324b44b6b6365c7d0eedb19dd3c8</code> · 2026-12-13T16:43:12.541Z · win32/x64 ·
+Chromium 160.0.8195.19 · Node v24.23.0</p>
+<p>Renderer <code>ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)</code> ·
+<span class="ok">HARDWARE</span> ·
+GPU timer query: <code>available</code></p>
+<table><tr><th>Scenario</th><th>Config</th><th>avg FPS (min–max)</th><th>1% low</th><th>p50 ms</th><th>p95 ms</th><th>p99 ms</th>
+<th>draw/frame</th><th>points/frame</th><th>nodes</th><th>load ms</th><th>first vis ms</th><th>heap</th><th>GPU util</th><th>GPU temp</th><th>GPU mem (system)</th><th>shot</th></tr>
+<tr><td><code>soak-30m</code></td><td class="cfg">dataset=/pointclouds/lion_takanawa_las/cloud.js mode=soak budget=2000000 edl=1 soakDuration=1800000 soakInterval=30000</td>
+<td>n/a <span class="dim">(n/a–n/a)</span></td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>29.8 MB</td>
+<td>46%</td>
+<td>77°C</td>
+<td>0.0 MB</td>
+<td><a href="soak-30m.png">png</a></td></tr></table>
+<p class="dim">Per-scenario values are medians of 3 repeats; min–max shows run-to-run spread.
+Draw calls and points are counted on the WebGL context (Potree issues raw GL draws).
+GPU memory is the system-wide nvidia-smi figure, not per-process WebGL memory.</p>
+<h2>Raw</h2><pre>[
+  {
+    "name": "soak-30m",
+    "params": {
+      "dataset": "/pointclouds/lion_takanawa_las/cloud.js",
+      "mode": "soak",
+      "budget": 2000000,
+      "edl": 1,
+      "soakDuration": 1800000,
+      "soakInterval": 30000
+    },
+    "aggregate": {
+      "runs": 1,
+      "avgFps": null,
+      "p1LowFps": null,
+      "p50FrameMs": null,
+      "p95FrameMs": null,
+      "p99FrameMs": null,
+      "loadMs": null,
+      "firstVisibleMs": null,
+      "drawCallsPerFrame": null,
+      "pointsPerFrame": null,
+      "visibleNodes": null,
+      "renderedPoints": null,
+      "heapAfterLoad": {
+        "min": 31242406,
+        "max": 31242406,
+        "median": 31242406,
+        "avg": 31242406,
+        "count": 1
+      },
+      "programs": null,
+      "geometries": null,
+      "textures": null,
+      "gpu": {
+        "util": {
+          "min": 45.8339854667412,
+          "max": 45.8339854667412,
+          "median": 45.8339854667412,
+          "avg": 45.8339854667412,
+          "count": 1
+        },
+        "utilMax": {
+          "min": 72,
+          "max": 72,
+          "median": 72,
+          "avg": 72,
+          "count": 1
+        },
+        "tempMax": {
+          "min": 77,
+          "max": 77,
+          "median": 77,
+          "avg": 77,
+          "count": 1
+        },
+        "memUsedMax": {
+          "min": 870,
+          "max": 870,
+          "median": 870,
+          "avg": 870,
+          "count": 1
+        },
+        "powerMax": {
+          "min": 102.19,
+          "max": 102.19,
+          "median": 102.19,
+          "avg": 102.19,
+          "count": 1
+        }
+      },
+      "chromeRssMax": null,
+      "heapSamples": null,
+      "lastMetrics": {
+        "viewerInitMs": 42.80000001192093,
+        "renderer": {
+          "webgl2": true,
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "glslVersion": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+          "antialias": false,
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "hardwareAccelerated": true,
+          "gpuTimerQuery": true,
+          "maxTextureSize": 16384,
+          "contextLost": false
+        },
+        "gpuTimer": {
+          "supported": true
+        },
+        "heapAfterLoad": {
+          "usedHeapBytes": 31242406,
+          "totalHeapBytes": 50529878,
+          "heapLimitBytes": 4395630592
+        },
+        "samples": [
+          {
+            "t": 30000,
+            "heap": {
+              "usedHeapBytes": 31578618,
+              "totalHeapBytes": 101647978,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 311622,
+            "visibleNodes": 187,
+            "avgFps": 1306.2912913893144,
+            "maxFrameMs": 5.800000011920929,
+            "errors": 0
+          },
+          {
+            "t": 60000,
+            "heap": {
+              "usedHeapBytes": 31648722,
+              "totalHeapBytes": 101385834,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 95457,
+            "visibleNodes": 47,
+            "avgFps": 1258.6958043488194,
+            "maxFrameMs": 40.89999997615814,
+            "errors": 0
+          },
+          {
+            "t": 90001,
+            "heap": {
+              "usedHeapBytes": 31725010,
+              "totalHeapBytes": 101385834,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 117916,
+            "visibleNodes": 67,
+            "avgFps": 1320.1779970333828,
+            "maxFrameMs": 26.5,
+            "errors": 0
+          },
+          {
+            "t": 120001,
+            "heap": {
+              "usedHeapBytes": 31763138,
+              "totalHeapBytes": 101123690,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94476,
+            "visibleNodes": 45,
+            "avgFps": 1256.962476790745,
+            "maxFrameMs": 61.69999998807907,
+            "errors": 0
+          },
+          {
+            "t": 150001,
+            "heap": {
+              "usedHeapBytes": 31804262,
+              "totalHeapBytes": 101123690,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1261.9873801256972,
+            "maxFrameMs": 29.69999998807907,
+            "errors": 0
+          },
+          {
+            "t": 180001,
+            "heap": {
+              "usedHeapBytes": 31838394,
+              "totalHeapBytes": 101385834,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1296.5246898359162,
+            "maxFrameMs": 35.69999998807907,
+            "errors": 0
+          },
+          {
+            "t": 210002,
+            "heap": {
+              "usedHeapBytes": 31845086,
+              "totalHeapBytes": 101385834,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1241.4501139994666,
+            "maxFrameMs": 7.599999964237213,
+            "errors": 0
+          },
+          {
+            "t": 240002,
+            "heap": {
+              "usedHeapBytes": 31631974,
+              "totalHeapBytes": 101122602,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1249.1333333333334,
+            "maxFrameMs": 7.800000011920929,
+            "errors": 0
+          },
+          {
+            "t": 270002,
+            "heap": {
+              "usedHeapBytes": 31633210,
+              "totalHeapBytes": 101384746,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1291.7204161286588,
+            "maxFrameMs": 7.600000023841858,
+            "errors": 0
+          },
+          {
+            "t": 300002,
+            "heap": {
+              "usedHeapBytes": 31639758,
+              "totalHeapBytes": 101122602,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 104552,
+            "visibleNodes": 57,
+            "avgFps": 1191.9920533867844,
+            "maxFrameMs": 8,
+            "errors": 0
+          },
+          {
+            "t": 330003,
+            "heap": {
+              "usedHeapBytes": 31640550,
+              "totalHeapBytes": 101384746,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1318.8824148995625,
+            "maxFrameMs": 7.600000023841858,
+            "errors": 0
+          },
+          {
+            "t": 360003,
+            "heap": {
+              "usedHeapBytes": 31641834,
+              "totalHeapBytes": 101384746,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 221541,
+            "visibleNodes": 141,
+            "avgFps": 1198.750683325175,
+            "maxFrameMs": 9.399999976158142,
+            "errors": 0
+          },
+          {
+            "t": 390004,
+            "heap": {
+              "usedHeapBytes": 31642430,
+              "totalHeapBytes": 98501162,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 288683,
+            "visibleNodes": 175,
+            "avgFps": 1252.0249325022498,
+            "maxFrameMs": 10.199999988079071,
+            "errors": 0
+          },
+          {
+            "t": 420005,
+            "heap": {
+              "usedHeapBytes": 31641834,
+              "totalHeapBytes": 101384746,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1149.6846708719688,
+            "maxFrameMs": 8.399999976158142,
+            "errors": 0
+          },
+          {
+            "t": 450005,
+            "heap": {
+              "usedHeapBytes": 31638478,
+              "totalHeapBytes": 101384746,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1237.041925827167,
+            "maxFrameMs": 6.600000023841858,
+            "errors": 0
+          },
+          {
+            "t": 480006,
+            "heap": {
+              "usedHeapBytes": 31638802,
+              "totalHeapBytes": 100336170,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1140.340058732416,
+            "maxFrameMs": 8.399999976158142,
+            "errors": 0
+          },
+          {
+            "t": 510006,
+            "heap": {
+              "usedHeapBytes": 31644974,
+              "totalHeapBytes": 97976874,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1159.1512113158005,
+            "maxFrameMs": 7.400000035762787,
+            "errors": 0
+          },
+          {
+            "t": 540006,
+            "heap": {
+              "usedHeapBytes": 31648346,
+              "totalHeapBytes": 100074026,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1160.2,
+            "maxFrameMs": 7.5,
+            "errors": 0
+          },
+          {
+            "t": 570006,
+            "heap": {
+              "usedHeapBytes": 31648602,
+              "totalHeapBytes": 100074026,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1089.8333333333333,
+            "maxFrameMs": 9,
+            "errors": 0
+          },
+          {
+            "t": 600007,
+            "heap": {
+              "usedHeapBytes": 31651586,
+              "totalHeapBytes": 101122602,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1106.6556001124245,
+            "maxFrameMs": 9.599999964237213,
+            "errors": 0
+          },
+          {
+            "t": 630007,
+            "heap": {
+              "usedHeapBytes": 31653218,
+              "totalHeapBytes": 101384746,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 95544,
+            "visibleNodes": 46,
+            "avgFps": 1111.0962963447957,
+            "maxFrameMs": 11.400000035762787,
+            "errors": 0
+          },
+          {
+            "t": 660007,
+            "heap": {
+              "usedHeapBytes": 31654938,
+              "totalHeapBytes": 99025450,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 166956,
+            "visibleNodes": 108,
+            "avgFps": 1064.2787144248657,
+            "maxFrameMs": 18,
+            "errors": 0
+          },
+          {
+            "t": 690008,
+            "heap": {
+              "usedHeapBytes": 31655970,
+              "totalHeapBytes": 99287594,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94448,
+            "visibleNodes": 45,
+            "avgFps": 1153.9807669872168,
+            "maxFrameMs": 9.099999964237213,
+            "errors": 0
+          },
+          {
+            "t": 720009,
+            "heap": {
+              "usedHeapBytes": 31657262,
+              "totalHeapBytes": 101646890,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 271808,
+            "visibleNodes": 167,
+            "avgFps": 1071.1273919969037,
+            "maxFrameMs": 11.799999952316284,
+            "errors": 0
+          },
+          {
+            "t": 750010,
+            "heap": {
+              "usedHeapBytes": 31656658,
+              "totalHeapBytes": 99287594,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 190928,
+            "visibleNodes": 113,
+            "avgFps": 1146.9065721804382,
+            "maxFrameMs": 14.100000023841858,
+            "errors": 0
+          },
+          {
+            "t": 780010,
+            "heap": {
+              "usedHeapBytes": 31656398,
+              "totalHeapBytes": 101122602,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1059.7560691055544,
+            "maxFrameMs": 17.400000035762787,
+            "errors": 0
+          },
+          {
+            "t": 810010,
+            "heap": {
+              "usedHeapBytes": 31656594,
+              "totalHeapBytes": 99287594,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1177.3509686523478,
+            "maxFrameMs": 14.100000023841858,
+            "errors": 0
+          },
+          {
+            "t": 840011,
+            "heap": {
+              "usedHeapBytes": 31656746,
+              "totalHeapBytes": 95093290,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1037.9194944075662,
+            "maxFrameMs": 15.5,
+            "errors": 0
+          },
+          {
+            "t": 870011,
+            "heap": {
+              "usedHeapBytes": 31657246,
+              "totalHeapBytes": 97976874,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1146.6437337910795,
+            "maxFrameMs": 9.399999976158142,
+            "errors": 0
+          },
+          {
+            "t": 900012,
+            "heap": {
+              "usedHeapBytes": 31658334,
+              "totalHeapBytes": 96928298,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1082.9225041100135,
+            "maxFrameMs": 14.699999988079071,
+            "errors": 0
+          },
+          {
+            "t": 930012,
+            "heap": {
+              "usedHeapBytes": 31658922,
+              "totalHeapBytes": 97714730,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1105.4296485669595,
+            "maxFrameMs": 14.400000035762787,
+            "errors": 0
+          },
+          {
+            "t": 960012,
+            "heap": {
+              "usedHeapBytes": 31659978,
+              "totalHeapBytes": 94306858,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1127.0553961122578,
+            "maxFrameMs": 14.699999988079071,
+            "errors": 0
+          },
+          {
+            "t": 990012,
+            "heap": {
+              "usedHeapBytes": 31660554,
+              "totalHeapBytes": 95879722,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 169928,
+            "visibleNodes": 115,
+            "avgFps": 1117.3666666666666,
+            "maxFrameMs": 9.599999964237213,
+            "errors": 0
+          },
+          {
+            "t": 1020012,
+            "heap": {
+              "usedHeapBytes": 31660754,
+              "totalHeapBytes": 99811882,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 204785,
+            "visibleNodes": 133,
+            "avgFps": 1111.025926494265,
+            "maxFrameMs": 15.399999976158142,
+            "errors": 0
+          },
+          {
+            "t": 1050013,
+            "heap": {
+              "usedHeapBytes": 31661738,
+              "totalHeapBytes": 98501162,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94752,
+            "visibleNodes": 46,
+            "avgFps": 1151.110311126196,
+            "maxFrameMs": 18.600000023841858,
+            "errors": 0
+          },
+          {
+            "t": 1080013,
+            "heap": {
+              "usedHeapBytes": 31663126,
+              "totalHeapBytes": 96404010,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 246411,
+            "visibleNodes": 145,
+            "avgFps": 1121.8,
+            "maxFrameMs": 15.5,
+            "errors": 0
+          },
+          {
+            "t": 1110013,
+            "heap": {
+              "usedHeapBytes": 31662722,
+              "totalHeapBytes": 97452586,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 95152,
+            "visibleNodes": 45,
+            "avgFps": 1151.951307316818,
+            "maxFrameMs": 17.69999998807907,
+            "errors": 0
+          },
+          {
+            "t": 1140013,
+            "heap": {
+              "usedHeapBytes": 31664550,
+              "totalHeapBytes": 94831146,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1096.9556971092597,
+            "maxFrameMs": 17.600000023841858,
+            "errors": 0
+          },
+          {
+            "t": 1170014,
+            "heap": {
+              "usedHeapBytes": 31664758,
+              "totalHeapBytes": 92996138,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1194.746754220763,
+            "maxFrameMs": 13.399999976158142,
+            "errors": 0
+          },
+          {
+            "t": 1200014,
+            "heap": {
+              "usedHeapBytes": 31664902,
+              "totalHeapBytes": 94306858,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1058.6929420474737,
+            "maxFrameMs": 10.800000011920929,
+            "errors": 0
+          },
+          {
+            "t": 1230015,
+            "heap": {
+              "usedHeapBytes": 31665030,
+              "totalHeapBytes": 96928298,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1200.671984320843,
+            "maxFrameMs": 9.699999988079071,
+            "errors": 0
+          },
+          {
+            "t": 1260015,
+            "heap": {
+              "usedHeapBytes": 31665962,
+              "totalHeapBytes": 96928298,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1084.4855401915047,
+            "maxFrameMs": 15.5,
+            "errors": 0
+          },
+          {
+            "t": 1290015,
+            "heap": {
+              "usedHeapBytes": 31666074,
+              "totalHeapBytes": 100598314,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1162.1,
+            "maxFrameMs": 14.699999988079071,
+            "errors": 0
+          },
+          {
+            "t": 1320015,
+            "heap": {
+              "usedHeapBytes": 31666338,
+              "totalHeapBytes": 91423274,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1146.7590216069782,
+            "maxFrameMs": 12.899999976158142,
+            "errors": 0
+          },
+          {
+            "t": 1350016,
+            "heap": {
+              "usedHeapBytes": 31667542,
+              "totalHeapBytes": 99811882,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 295174,
+            "visibleNodes": 180,
+            "avgFps": 1151.3103071285632,
+            "maxFrameMs": 11.699999988079071,
+            "errors": 0
+          },
+          {
+            "t": 1380017,
+            "heap": {
+              "usedHeapBytes": 31667042,
+              "totalHeapBytes": 96141866,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 186421,
+            "visibleNodes": 113,
+            "avgFps": 1140.2771944552046,
+            "maxFrameMs": 13.600000023841858,
+            "errors": 0
+          },
+          {
+            "t": 1410017,
+            "heap": {
+              "usedHeapBytes": 31666826,
+              "totalHeapBytes": 98239018,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94448,
+            "visibleNodes": 45,
+            "avgFps": 1171.2765744675798,
+            "maxFrameMs": 9.899999976158142,
+            "errors": 0
+          },
+          {
+            "t": 1440018,
+            "heap": {
+              "usedHeapBytes": 31668038,
+              "totalHeapBytes": 95355434,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 143608,
+            "visibleNodes": 79,
+            "avgFps": 1166.572779968931,
+            "maxFrameMs": 12.899999976158142,
+            "errors": 0
+          },
+          {
+            "t": 1470018,
+            "heap": {
+              "usedHeapBytes": 31669098,
+              "totalHeapBytes": 98501162,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1132.4849002022306,
+            "maxFrameMs": 15.699999988079071,
+            "errors": 0
+          },
+          {
+            "t": 1500018,
+            "heap": {
+              "usedHeapBytes": 31669978,
+              "totalHeapBytes": 99025450,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1127.1666666666667,
+            "maxFrameMs": 14.800000011920929,
+            "errors": 0
+          },
+          {
+            "t": 1530019,
+            "heap": {
+              "usedHeapBytes": 31670082,
+              "totalHeapBytes": 96666154,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1178.9588069417555,
+            "maxFrameMs": 15.300000011920929,
+            "errors": 0
+          },
+          {
+            "t": 1560019,
+            "heap": {
+              "usedHeapBytes": 31670234,
+              "totalHeapBytes": 98763306,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1088.2449017677664,
+            "maxFrameMs": 17.30000001192093,
+            "errors": 0
+          },
+          {
+            "t": 1590019,
+            "heap": {
+              "usedHeapBytes": 31670458,
+              "totalHeapBytes": 98763306,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1209.9626334569268,
+            "maxFrameMs": 14.800000011920929,
+            "errors": 0
+          },
+          {
+            "t": 1620020,
+            "heap": {
+              "usedHeapBytes": 31670534,
+              "totalHeapBytes": 98239018,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94466,
+            "visibleNodes": 46,
+            "avgFps": 1081.2486458559024,
+            "maxFrameMs": 16.69999998807907,
+            "errors": 0
+          },
+          {
+            "t": 1650020,
+            "heap": {
+              "usedHeapBytes": 31670646,
+              "totalHeapBytes": 95093290,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 97694,
+            "visibleNodes": 49,
+            "avgFps": 1181.4,
+            "maxFrameMs": 14.699999988079071,
+            "errors": 0
+          },
+          {
+            "t": 1680021,
+            "heap": {
+              "usedHeapBytes": 31670826,
+              "totalHeapBytes": 98763306,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 99127,
+            "visibleNodes": 51,
+            "avgFps": 1126.729109029699,
+            "maxFrameMs": 20.599999964237213,
+            "errors": 0
+          },
+          {
+            "t": 1710021,
+            "heap": {
+              "usedHeapBytes": 31672186,
+              "totalHeapBytes": 99287594,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 331982,
+            "visibleNodes": 194,
+            "avgFps": 1167.5883241186145,
+            "maxFrameMs": 16.299999952316284,
+            "errors": 0
+          },
+          {
+            "t": 1740021,
+            "heap": {
+              "usedHeapBytes": 31671790,
+              "totalHeapBytes": 94569002,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 113336,
+            "visibleNodes": 65,
+            "avgFps": 1130.2515966440308,
+            "maxFrameMs": 16.80000001192093,
+            "errors": 0
+          },
+          {
+            "t": 1770022,
+            "heap": {
+              "usedHeapBytes": 31673298,
+              "totalHeapBytes": 94044714,
+              "heapLimitBytes": 4395630592
+            },
+            "resources": {
+              "programs": 2,
+              "geometries": 2,
+              "textures": 7,
+              "potreeBuffers": 200,
+              "potreeShaders": 1,
+              "potreeTextures": 4,
+              "potreeTextureOwners": 4,
+              "lruItems": 200,
+              "canvases": 1
+            },
+            "visiblePoints": 94447,
+            "visibleNodes": 44,
+            "avgFps": 1158.5768284648118,
+            "maxFrameMs": 15.599999964237213,
+            "errors": 0
+          }
+        ],
+        "soakDurationMs": 1800001,
+        "soakFrames": {
+          "frames": 34427,
+          "avgFps": 1148.3896792701437,
+          "maxFrameMs": 15,
+          "avgDrawCallsPerFrame": 3793.572980509484
+        },
+        "heapAfterSoak": {
+          "usedHeapBytes": 31659206,
+          "totalHeapBytes": 94831146,
+          "heapLimitBytes": 4395630592
+        },
+        "finalVisiblePoints": 94447,
+        "canvasAfterDestroy": 0,
+        "heapAfterDestroy": {
+          "usedHeapBytes": 20713174,
+          "totalHeapBytes": 84200362,
+          "heapLimitBytes": 4395630592
+        },
+        "sensors": {
+          "gpuUtilAvg": 45.8339854667412,
+          "gpuUtilMax": 72,
+          "tempMax": 77,
+          "gpuMemMax": 870,
+          "powerMax": 102.19,
+          "chromeRssMax": null,
+          "samples": 1789
+        }
+      }
+    },
+    "errors": []
+  }
+]</pre>

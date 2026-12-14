@@ -1,0 +1,105 @@
+{
+  "label": "rtx2060",
+  "version": "2.0.0-alpha.1",
+  "dataset": "/pointclouds/lion_takanawa/cloud.js",
+  "startedAt": "2026-12-13T11:34:54.370Z",
+  "passed": true,
+  "errors": [],
+  "metrics": {
+    "viewerInitMs": 99.69999998807907,
+    "renderer": {
+      "webgl2": true,
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001E89) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hardwareAccelerated": true,
+      "contextLost": false
+    },
+    "heapBeforeLoad": {
+      "usedHeapBytes": 17126990,
+      "totalHeapBytes": 27118082,
+      "heapLimitBytes": 4395630592
+    },
+    "loadMs": 117.69999998807907,
+    "firstVisibleMs": 267.59999999403954,
+    "initialPoints": 3751,
+    "frames": {
+      "frames": 720,
+      "avgFps": 143.98848092135466,
+      "p1LowFps": 121.95121968948438,
+      "avgFrameMs": 6.945000000008278,
+      "p95FrameMs": 8.199999988079071,
+      "medianFrameMs": 7,
+      "maxFrameMs": 9.799999982118607
+    },
+    "heapAfterLoad": {
+      "usedHeapBytes": 29759942,
+      "totalHeapBytes": 45640990,
+      "heapLimitBytes": 4395630592
+    },
+    "visiblePoints": 272768,
+    "allocatedBytes": null,
+    "buffers": 167,
+    "renderCalls": 0,
+    "sceneMemory": {
+      "geometries": 1,
+      "textures": 1
+    },
+    "features": {
+      "cropVertexCount": 4,
+      "clipSelected": [
+        0,
+        1
+      ],
+      "clipHighlight": [
+        0,
+        1
+      ]
+    },
+    "cycleHeaps": [
+      {
+        "index": 0,
+        "loadMs": 543.0999999940395,
+        "firstVisibleMs": 34.5,
+        "heap": {
+          "usedHeapBytes": 29875134,
+          "totalHeapBytes": 45650206,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 1,
+        "loadMs": 523.9000000059605,
+        "firstVisibleMs": 18.700000017881393,
+        "heap": {
+          "usedHeapBytes": 29993130,
+          "totalHeapBytes": 45650206,
+          "heapLimitBytes": 4395630592
+        }
+      },
+      {
+        "index": 2,
+        "loadMs": 543.0999999940395,
+        "firstVisibleMs": 32.900000005960464,
+        "heap": {
+          "usedHeapBytes": 30064818,
+          "totalHeapBytes": 46698782,
+          "heapLimitBytes": 4395630592
+        }
+      }
+    ],
+    "finalVisiblePoints": 272768,
+    "canvasAfterDestroy": 0,
+    "heapAfterDestroy": {
+      "usedHeapBytes": 20475056,
+      "totalHeapBytes": 36921264,
+      "heapLimitBytes": 4395630592
+    }
+  },
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.23.0",
+    "browserVersion": "160.0.8195.19",
+    "requireGpu": true
+  }
+}
