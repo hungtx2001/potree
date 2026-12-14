@@ -1349,7 +1349,7 @@ export class Renderer {
 
 			shader.setUniform1f("uScreenWidth", screenWidth);
 			shader.setUniform1f("uScreenHeight", screenHeight);
-			shader.setUniform1f("fov", Math.PI * camera.fov / 180);
+			shader.setUniform1f("fov", camera instanceof THREE.OrthographicCamera ? Math.PI / 3 : Math.PI * camera.fov / 180);
 			shader.setUniform1f("near", camera.near);
 			shader.setUniform1f("far", camera.far);
 			

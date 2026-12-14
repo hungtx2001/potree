@@ -280,7 +280,13 @@ export function startTool(viewer: any, type: string): void {
 			break;
 		}
 		case 'pov': {
-			const annotation = viewer.annotationTool?.startInsertion?.({ title: 'Point of View' });
+			const camera = viewer.scene?.getActiveCamera?.();
+			const target = viewer.scene?.view?.getPivot?.();
+			const annotation = viewer.annotationTool?.startInsertion?.({
+				title: 'Point of View',
+				...(camera ? { cameraPosition: camera.position.clone() } : {}),
+				...(target ? { cameraTarget: target } : {}),
+			});
 			trackPendingInsertion(viewer, 'annotation', annotation, {
 				target: viewer.renderer?.domElement,
 				event: 'mouseup',
@@ -569,6 +575,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 			if (event.key !== 'Escape') return;
 			setOpenGroup(null);
 			setActiveTool(null);
+			cancelInsertions(viewer);
 		};
 		window.addEventListener('keydown', onKeyDown);
 		return () => window.removeEventListener('keydown', onKeyDown);

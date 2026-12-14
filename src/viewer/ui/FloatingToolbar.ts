@@ -66,6 +66,14 @@ export class FloatingToolbar {
 		this.element = this._render();
 		this.bindViewerListeners();
 
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				this.viewer?.dispatchEvent?.({ type: 'cancel_insertions' });
+			}
+		};
+		window.addEventListener('keydown', onKeyDown);
+		this.cleanups.push(() => window.removeEventListener('keydown', onKeyDown));
+
 		const targetContainer = options.container || this.viewer.renderArea || document.body;
 		this.mount(targetContainer);
 	}
@@ -168,7 +176,6 @@ export class FloatingToolbar {
 						showAngles: false,
 						showArea: false,
 						closed: false,
-						maxMarkers: 2,
 					});
 				},
 			},
@@ -178,7 +185,7 @@ export class FloatingToolbar {
 				title: 'Volume Clip Box',
 				icon: () => getIcon('clipVolume', 20),
 				execute: ({ viewer }) => {
-					viewer.volumeTool?.startInsertion?.({ type: 'BoxVolume' });
+					viewer.volumeTool?.startInsertion?.({ clip: true, name: 'Clip Volume' });
 				},
 			},
 			{

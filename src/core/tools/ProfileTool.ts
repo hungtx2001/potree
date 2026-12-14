@@ -49,10 +49,12 @@ export class ProfileTool extends EventDispatcher {
 
 	onSceneChange(e: any): void {
 		if (e.oldScene) {
-			e.oldScene.removeEventListeners('profile_added', this.onAdd);
-			e.oldScene.removeEventListeners('profile_removed', this.onRemove);
+			e.oldScene.removeEventListener('profile_added', this.onAdd);
+			e.oldScene.removeEventListener('profile_removed', this.onRemove);
+			for (const profile of e.oldScene.profiles ?? []) this.scene.remove(profile);
 		}
 
+		for (const profile of e.scene?.profiles ?? []) this.scene.add(profile);
 		e.scene?.addEventListener('profile_added', this.onAdd);
 		e.scene?.addEventListener('profile_removed', this.onRemove);
 	}

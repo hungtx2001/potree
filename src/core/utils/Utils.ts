@@ -509,6 +509,11 @@ export class Utils {
 			y: -(mouse.y / height) * 2 + 1
 		};
 
+		if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+			const origin = new THREE.Vector3(normalizedMouse.x, normalizedMouse.y, -1).unproject(camera);
+			return new THREE.Ray(origin, camera.getWorldDirection(new THREE.Vector3()));
+		}
+
 		const vector = new THREE.Vector3(normalizedMouse.x, normalizedMouse.y, 0.5);
 		const origin = camera.position.clone();
 		vector.unproject(camera);
@@ -717,10 +722,13 @@ export class Utils {
 		return Pa.clone().add(Pb).multiplyScalar(0.5);
 	}
 
-	static computeCircleCenter(A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3): THREE.Vector3 {
+	static computeCircleCenter(A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3): THREE.Vector3 | null {
 		const AB = B.clone().sub(A);
 		const AC = C.clone().sub(A);
-		const N = AC.clone().cross(AB).normalize();
+		const N = AC.clone().cross(AB);
+		// Collinear or duplicate points have no circumcircle.
+		if (N.lengthSq() < 1e-20) return null;
+		N.normalize();
 
 		const ab_dir = AB.clone().cross(N).normalize();
 		const ac_dir = AC.clone().cross(N).normalize();
@@ -733,7 +741,10 @@ export class Utils {
 		const P2 = ac_origin;
 		const P3 = ac_origin.clone().add(ac_dir);
 
-		return Utils.lineToLineIntersection(P0, P1, P2, P3);
+		const center = Utils.lineToLineIntersection(P0, P1, P2, P3);
+		return Number.isFinite(center.x) && Number.isFinite(center.y) && Number.isFinite(center.z)
+			? center
+			: null;
 	}
 
 	static getNorthVec(p1: THREE.Vector3, distance: number, projection?: string): THREE.Vector3 {
@@ -777,6 +788,7 @@ export class Utils {
 			azimuth = Math.atan2(dir[1], dir[0]) - Math.PI / 2;
 		} else {
 			const dir = [p2.x - p1.x, p2.y - p1.y];
+			if (dir[0] === 0 && dir[1] === 0) return NaN;
 			azimuth = Math.atan2(dir[1], dir[0]) - Math.PI / 2;
 		}
 

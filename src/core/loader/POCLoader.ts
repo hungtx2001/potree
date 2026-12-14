@@ -7,7 +7,7 @@ import { Utils } from '../utils/Utils.js';
 import { PointAttribute, PointAttributes, PointAttributeTypes, PointAttributeType } from './PointAttributes.js';
 import { markVisibilityDirty } from '../rendering/Potree_update_visibility.js';
 
-function parseAttributes(cloudjs: any): PointAttributes {
+export function parseAttributes(cloudjs: any): PointAttributes {
 	const version = new Version(cloudjs.version);
 
 	const replacements: { [key: string]: string } = {
@@ -16,6 +16,10 @@ function parseAttributes(cloudjs: any): PointAttributes {
 		'INTENSITY': 'intensity',
 		'CLASSIFICATION': 'classification',
 		'GPS_TIME': 'gps-time',
+		'RETURN_NUMBER': 'return number',
+		'NUMBER_OF_RETURNS': 'number of returns',
+		'SOURCE_ID': 'source id',
+		'NORMAL_FLOATS': 'normal',
 	};
 
 	const replaceOldNames = (old: string) => {

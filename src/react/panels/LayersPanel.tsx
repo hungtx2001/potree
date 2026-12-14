@@ -49,8 +49,17 @@ function isSceneGroupData(data: unknown): data is SceneGroupData {
 
 function useSceneVersion(viewer: Viewer | null | undefined): [number, () => void] {
 	const [version, setVersion] = useState(0);
+	const [scene, setScene] = useState(viewer?.scene);
 	useEffect(() => {
-		const scene = viewer?.scene;
+		if (!viewer) return;
+		const onSceneChanged = (event: { scene?: typeof scene }) => {
+			if (event.scene) setScene(event.scene);
+		};
+		viewer.addEventListener('scene_changed', onSceneChanged);
+		setScene(viewer.scene);
+		return () => viewer.removeEventListener('scene_changed', onSceneChanged);
+	}, [viewer]);
+	useEffect(() => {
 		if (!scene) return;
 		const bump = () => setVersion((value) => value + 1);
 		for (const event of SCENE_EVENTS) scene.addEventListener(event, bump);
@@ -61,7 +70,7 @@ function useSceneVersion(viewer: Viewer | null | undefined): [number, () => void
 			scene.annotations?.removeEventListener?.('annotation_added', bump);
 			scene.annotations?.removeEventListener?.('annotation_removed', bump);
 		};
-	}, [viewer]);
+	}, [scene]);
 	return [version, () => setVersion((value) => value + 1)];
 }
 

@@ -83,7 +83,21 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 		material.shape = val;
 	};
 
+	const supportsMode = (id: string): boolean => {
+		if (id === 'elevation') return true;
+		const aliases: Record<string, string[]> = {
+			rgba: ['rgba', 'rgb', 'COLOR_PACKED'],
+			intensity: ['intensity', 'INTENSITY'],
+			classification: ['classification', 'CLASSIFICATION'],
+			return_number: ['return number', 'RETURN_NUMBER', 'number of returns', 'NUMBER_OF_RETURNS'],
+			normal: ['normal', 'NORMAL', 'NORMAL_FLOATS', 'NormalX'],
+			'gps-time': ['gps-time', 'GPS_TIME'],
+		};
+		return (aliases[id] ?? [id]).some((name) => pointcloud?.getAttribute?.(name));
+	};
+
 	const handleAttributeChange = (attr: string) => {
+		if (!supportsMode(attr)) return;
 		setActiveAttribute(attr);
 		material.activeAttributeName = attr;
 		viewer?.dispatchEvent?.({ type: 'attribute_changed', attribute: attr });
@@ -254,7 +268,7 @@ export const PointCloudPropertyPanel: React.FC<PointCloudPropertyPanelProps> = (
 					}}
 				>
 					{COLOR_MODES.map(mode => (
-						<option key={mode.id} value={mode.id} style={{ background: '#0f172a', color: '#fff' }}>
+						<option key={mode.id} value={mode.id} disabled={!supportsMode(mode.id)} style={{ background: '#0f172a', color: '#fff' }}>
 							{mode.label}
 						</option>
 					))}

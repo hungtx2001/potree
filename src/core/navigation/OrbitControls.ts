@@ -257,7 +257,7 @@ export class OrbitControls extends EventDispatcher {
 
 		{
 			const progression = Math.min(1, this.fadeFactor * delta);
-			const radius = view.radius + progression * this.radiusDelta;
+			const radius = Math.max(1e-6, view.radius + progression * this.radiusDelta);
 
 			const V = view.direction.multiplyScalar(-radius);
 			const position = new THREE.Vector3().addVectors(view.getPivot(), V);

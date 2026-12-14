@@ -205,9 +205,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ viewer, onClose, c
 							onChange={(event) => {
 								const value = event.target.checked;
 								update({ hqEnabled: value });
-								// `viewer.useHQ` is the renderer switch read by getPRenderer;
-								// the legacy sidebar set the same field.
-								viewer.useHQ = value;
+								viewer.setQuality?.(value ? 'splats' : 'standard');
 							}}
 						/>
 						<span>Splat quality (HQ)</span>

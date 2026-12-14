@@ -95,6 +95,7 @@ export class Viewer extends EventDispatcher {
 	useEDL: boolean;
 	description: string;
 	classifications: Record<string | number, any>;
+	private _clipSignature = '';
 	moveSpeed: number;
 	lengthUnit: LengthUnits;
 	lengthUnitDisplay: LengthUnits;
@@ -508,6 +509,11 @@ export class Viewer extends EventDispatcher {
 
 	setControls(controls){
 		if (controls !== this.controls) {
+			if (this.controls === this.cesiumControls && controls !== this.cesiumControls) {
+				this.cesiumControls?.destroy();
+				this.cesiumControls = null;
+				this.inputHandler?.setCesiumMode?.(null);
+			}
 			if (this.controls) {
 				this.controls.enabled = false;
 				this.inputHandler.removeInputListener(this.controls);
@@ -1173,6 +1179,7 @@ export class Viewer extends EventDispatcher {
 		}
 
 		this.store.setState({ cameraMode: mode === CameraMode.PERSPECTIVE ? 'perspective' : 'orthographic' });
+		this.dispatchEvent({ type: 'camera_changed', viewer: this });
 	}
 
 	getProjection(){
@@ -1715,14 +1722,14 @@ export class Viewer extends EventDispatcher {
 						const json = JSON5.parse(text);
 
 						if(json.type === "Potree"){
-							loadProject(viewer, json);
+							loadProject(this, json);
 						}
 					}catch(e){
 						console.error("failed to parse the dropped file as JSON");
 						console.error(e);
 					}
 				}else if(isGeoPackage){
-					const hasPointcloud = viewer.scene.pointclouds.length > 0;
+					const hasPointcloud = this.scene.pointclouds.length > 0;
 
 					if(!hasPointcloud){
 						let msg = "At least one point cloud is needed that specifies the ";
@@ -1742,7 +1749,7 @@ export class Viewer extends EventDispatcher {
 						};
 						
 						const geo = await GeoPackageLoader.loadBuffer(buffer, params);
-						viewer.scene.addGeopackage(geo);
+						this.scene.addGeopackage(geo);
 					}
 				}
 				
@@ -2098,6 +2105,50 @@ export class Viewer extends EventDispatcher {
 			}
 		}
 
+		{ // update clip boxes before visibility so culling uses current clips
+			let boxes = [];
+
+			// volumes with clipping enabled
+			boxes.push(...this.scene.volumes.filter(v => (v.clip && v instanceof BoxVolume)));
+
+			// profile segments
+			for(let profile of this.scene.profiles){
+				boxes.push(...profile.boxes);
+			}
+
+			let clipBoxes = boxes.filter((box) => {
+				box.updateMatrixWorld();
+				return box.matrixWorld.determinant() !== 0;
+			}).map( box => {
+				let boxInverse = box.matrixWorld.clone().invert();
+				let boxPosition = box.getWorldPosition(new THREE.Vector3());
+
+				return {box: box, inverse: boxInverse, position: boxPosition};
+			});
+
+			let clipPolygons = this.scene.polygonClipVolumes.filter(vol => vol.initialized);
+
+			// Visibility culling needs a refresh whenever the clip inputs change.
+			const signature = [
+				this.clipTask,
+				this.clipMethod,
+				...clipBoxes.map(b => b.inverse.elements.join(',')),
+				...clipPolygons.map(p => `${p.markers?.length ?? 0}:${p.initialized ? 1 : 0}`),
+			].join('|');
+			if (signature !== this._clipSignature) {
+				this._clipSignature = signature;
+				markVisibilityDirty();
+			}
+
+			// set clip volumes in material
+			for(let pointcloud of visiblePointClouds){
+				pointcloud.material.setClipBoxes(clipBoxes);
+				pointcloud.material.setClipPolygons(clipPolygons, this.clippingTool.maxPolygonVertices);
+				pointcloud.material.clipTask = this.clipTask;
+				pointcloud.material.clipMethod = this.clipMethod;
+			}
+		}
+
 		if (!this.freeze) {
 			let result = updatePointClouds(scene.pointclouds, camera, this.renderer);
 
@@ -2248,40 +2299,6 @@ export class Viewer extends EventDispatcher {
 
 		}
 
-		{ // update clip boxes
-			let boxes = [];
-			
-			// volumes with clipping enabled
-			//boxes.push(...this.scene.volumes.filter(v => (v.clip)));
-			boxes.push(...this.scene.volumes.filter(v => (v.clip && v instanceof BoxVolume)));
-
-			// profile segments
-			for(let profile of this.scene.profiles){
-				boxes.push(...profile.boxes);
-			}
-			
-			// Needed for .getInverse(), pre-empt a determinant of 0, see #815 / #816
-			let degenerate = (box) => box.matrixWorld.determinant() !== 0;
-			
-			let clipBoxes = boxes.filter(degenerate).map( box => {
-				box.updateMatrixWorld();
-				
-				let boxInverse = box.matrixWorld.clone().invert();
-				let boxPosition = box.getWorldPosition(new THREE.Vector3());
-
-				return {box: box, inverse: boxInverse, position: boxPosition};
-			});
-
-			let clipPolygons = this.scene.polygonClipVolumes.filter(vol => vol.initialized);
-			
-			// set clip volumes in material
-			for(let pointcloud of visiblePointClouds){
-				pointcloud.material.setClipBoxes(clipBoxes);
-				pointcloud.material.setClipPolygons(clipPolygons, this.clippingTool.maxPolygonVertices);
-				pointcloud.material.clipTask = this.clipTask;
-				pointcloud.material.clipMethod = this.clipMethod;
-			}
-		}
 
 		{
 			for(let pointcloud of visiblePointClouds){
@@ -2512,8 +2529,11 @@ export class Viewer extends EventDispatcher {
 		{ // resize
 			const width = Math.max(1, this.scaleFactor * this.renderArea.clientWidth);
 			const height = Math.max(1, this.scaleFactor * this.renderArea.clientHeight);
+			const currentSize = this.renderer.getSize(new THREE.Vector2());
 
-			this.renderer.setSize(width, height);
+			if (currentSize.x !== width || currentSize.y !== height) {
+				this.renderer.setSize(width, height);
+			}
 			const aspect = width / height;
 
 			const scene = this.scene;

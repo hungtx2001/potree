@@ -1272,10 +1272,14 @@ export class ProfileWindowController {
 
 		this._onSceneChanged = (e) => {
 			e.oldScene?.removeEventListener("pointcloud_added", this._recompute);
+			e.oldScene?.removeEventListener("pointcloud_removed", this._recompute);
 			e.scene?.addEventListener("pointcloud_added", this._recompute);
+			e.scene?.addEventListener("pointcloud_removed", this._recompute);
+			this.recompute();
 		};
 		this.viewer.addEventListener("scene_changed", this._onSceneChanged);
 		this.viewer.scene.addEventListener("pointcloud_added", this._recompute);
+		this.viewer.scene.addEventListener("pointcloud_removed", this._recompute);
 
 		const rotate = (radians) => {
 			const profile = this.profile;

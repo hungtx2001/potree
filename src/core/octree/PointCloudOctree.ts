@@ -158,7 +158,7 @@ export class PointCloudOctree extends PointCloudTree {
 
 		if (this.pcoGeometry.pointAttributes?.attributes) {
 			const priorityQueue = ['rgba', 'rgb', 'intensity', 'classification'];
-			let selected = 'rgba';
+			let selected = 'elevation';
 
 			for (const attributeName of priorityQueue) {
 				const attribute = this.pcoGeometry.pointAttributes.attributes.find((a: any) => a.name === attributeName);
@@ -192,8 +192,7 @@ export class PointCloudOctree extends PointCloudTree {
 		this._visible = true;
 
 		{
-			let box = [this.pcoGeometry.tightBoundingBox, this.getBoundingBoxWorld()]
-				.find(v => v !== undefined);
+			let box = this.pcoGeometry.tightBoundingBox ?? this.boundingBox;
 
 			if (box) {
 				this.updateMatrixWorld(true);

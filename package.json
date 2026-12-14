@@ -64,6 +64,7 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "test": "vitest run",
+    "test:browser": "npm run build && playwright test -c tests/browser/playwright.config.ts",
     "test:watch": "vitest",
     "lint": "oxlint src",
     "package:validate": "publint && attw --pack . --profile esm-only --exclude-entrypoints @hungtx2001/potree/css",
@@ -96,6 +97,7 @@
     }
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@arethetypeswrong/cli": "^0.18.5",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.5",

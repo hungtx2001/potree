@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Measure } from '../../src/core/tools/Measure.js';
 import { MeasurementEngine } from '../../src/core/tools/MeasurementEngine.js';
 import { BoxVolume, SphereVolume } from '../../src/core/tools/Volume.js';
+import { Utils } from '../../src/core/utils/Utils.js';
 
 const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -210,5 +211,59 @@ describe('MeasurementEngine parity', () => {
 	])('computePerpendicularDistance with normal $normal', ({ normal, expected }) => {
 		const distance = MeasurementEngine.computePerpendicularDistance({ x: 0, y: 0, z: 0 }, { x: 3, y: 4, z: 5 }, normal);
 		expect(distance).toBeCloseTo(expected, 12);
+	});
+});
+
+describe('degenerate geometry guards', () => {
+	it('computeCircleCenter rejects collinear and duplicate points', () => {
+		expect(Utils.computeCircleCenter(vec(0, 0, 0), vec(1, 0, 0), vec(2, 0, 0))).toBeNull();
+		expect(Utils.computeCircleCenter(vec(1, 1, 1), vec(1, 1, 1), vec(2, 2, 2))).toBeNull();
+		expect(Utils.computeCircleCenter(vec(0, 0, 0), vec(1, 1e-12, 0), vec(2, 0, 0))).toBeNull();
+		const center = Utils.computeCircleCenter(vec(0, 0, 0), vec(4, 0, 0), vec(0, 3, 0));
+		expect(center).not.toBeNull();
+		expect(center!.x).toBeCloseTo(2, 10);
+		expect(center!.y).toBeCloseTo(1.5, 10);
+		expect(center!.z).toBeCloseTo(0, 10);
+	});
+
+	it('Measure hides circle geometry instead of emitting NaN for a degenerate circle', () => {
+		const measure = measureOf([[0, 0, 0], [1, 0, 0], [2, 0, 0]]);
+		measure.showCircle = true;
+		measure.update();
+		expect(measure.circleLine.visible).toBe(false);
+		expect(measure.circleCenter.visible).toBe(false);
+		expect(Number.isFinite(measure.circleCenter.position.x)).toBe(true);
+		expect(measure.circleRadiusLabel.visible).toBe(false);
+	});
+
+	it('computeAzimuth returns NaN for a zero-length direction and keeps quadrants', () => {
+		expect(Number.isNaN(Utils.computeAzimuth(vec(1, 1, 1), vec(1, 1, 1)))).toBe(true);
+		expect(Utils.computeAzimuth(vec(0, 0, 0), vec(0, 1, 0))).toBeCloseTo(0, 12);
+		expect(Utils.computeAzimuth(vec(0, 0, 0), vec(1, 0, 0))).toBeCloseTo(Math.PI / 2, 12);
+		expect(Utils.computeAzimuth(vec(0, 0, 0), vec(0, -1, 0))).toBeCloseTo(Math.PI, 12);
+		expect(Utils.computeAzimuth(vec(0, 0, 0), vec(-1, 0, 0))).toBeCloseTo(-Math.PI / 2, 12);
+	});
+});
+
+describe('legacy POC attribute names', () => {
+	it('normalises uppercase return/source/normal attributes', async () => {
+		const { parseAttributes } = await import('../../src/core/loader/POCLoader.js');
+		const attributes = parseAttributes({
+			version: '1.7',
+			pointAttributes: [
+				'POSITION_CARTESIAN',
+				'COLOR_PACKED',
+				'RETURN_NUMBER',
+				'NUMBER_OF_RETURNS',
+				'SOURCE_ID',
+				'NORMAL_FLOATS',
+			],
+		});
+		const names = attributes.attributes.map((attribute) => attribute.name);
+		expect(names).toContain('return number');
+		expect(names).toContain('number of returns');
+		expect(names).toContain('source id');
+		expect(names).toContain('normal');
+		expect(names).not.toContain('RETURN_NUMBER');
 	});
 });

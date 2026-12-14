@@ -51,10 +51,10 @@ export class ClippingTool extends EventDispatcher {
 		}
 
 		if (this.scene) {
-			this.scene.removeEventListeners('clip_volume_added', this.onAdd);
-			this.scene.removeEventListeners('clip_volume_removed', this.onRemove);
-			this.scene.removeEventListeners('polygon_clip_volume_added', this.onAdd);
-			this.scene.removeEventListeners('polygon_clip_volume_removed', this.onRemove);
+			this.scene.removeEventListener('clip_volume_added', this.onAdd);
+			this.scene.removeEventListener('clip_volume_removed', this.onRemove);
+			this.scene.removeEventListener('polygon_clip_volume_added', this.onAdd);
+			this.scene.removeEventListener('polygon_clip_volume_removed', this.onRemove);
 		}
 
 		this.scene = scene;
@@ -107,6 +107,9 @@ export class ClippingTool extends EventDispatcher {
 		const cancel: { callback: ((e?: any) => void) | null } = {
 			callback: null
 		};
+		let ended = false;
+		const controls = this.viewer.controls;
+		const controlsEnabled = controls?.enabled ?? true;
 
 		const insertionCallback = (e: MouseEvent) => {
 			if (e.button === 0) { // MOUSE.LEFT
@@ -124,17 +127,25 @@ export class ClippingTool extends EventDispatcher {
 
 				if (polyClipVol.markers.length > this.maxPolygonVertices) {
 					if (cancel.callback) cancel.callback();
+					return;
 				}
 
-				this.viewer.inputHandler?.startDragging(
-					polyClipVol.markers[polyClipVol.markers.length - 1]
-				);
+				// The capture-phase mouseup runs before InputHandler's bubble handler.
+				// Defer the drag so it starts after that handler clears its own drag.
+				queueMicrotask(() => {
+					if (ended) return;
+					this.viewer.inputHandler?.startDragging(
+						polyClipVol.markers[polyClipVol.markers.length - 1]
+					);
+				});
 			} else if (e.button === 2) { // MOUSE.RIGHT
 				if (cancel.callback) cancel.callback(e);
 			}
 		};
 
 		cancel.callback = () => {
+			if (ended) return;
+			ended = true;
 			if (svg) {
 				svg.remove();
 			}
@@ -150,16 +161,12 @@ export class ClippingTool extends EventDispatcher {
 			if (cancel.callback) {
 				this.viewer.removeEventListener('cancel_insertions', cancel.callback);
 			}
-			if (this.viewer.inputHandler) {
-				this.viewer.inputHandler.enabled = true;
-			}
+			if (controls) controls.enabled = controlsEnabled;
 		};
 
 		this.viewer.addEventListener('cancel_insertions', cancel.callback);
 		this.viewer.renderer.domElement.addEventListener('mouseup', insertionCallback, true);
-		if (this.viewer.inputHandler) {
-			this.viewer.inputHandler.enabled = false;
-		}
+		if (controls) controls.enabled = false;
 
 		polyClipVol.addMarker();
 		this.viewer.inputHandler?.startDragging(

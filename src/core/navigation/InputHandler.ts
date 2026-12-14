@@ -82,6 +82,8 @@ export class InputHandler extends EventDispatcher {
 		this._enabled = value;
 		if (!value) {
 			this.cancelTouchPress();
+			this.drag = null;
+			this.hoveredElements = [];
 		}
 	}
 
@@ -94,7 +96,7 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public getSortedListeners(): any[] {
-		return this.inputListeners.slice().sort((a, b) => {
+		return this.inputListeners.filter((listener) => listener.enabled !== false).slice().sort((a, b) => {
 			const ia = (a.importance !== undefined) ? a.importance : 0;
 			const ib = (b.importance !== undefined) ? b.importance : 0;
 			return ib - ia;
@@ -102,6 +104,7 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public onTouchStart(e: TouchEvent): void {
+		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchStart');
 		e.preventDefault();
 
@@ -142,6 +145,7 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public onTouchEnd(e: TouchEvent): void {
+		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchEnd');
 		e.preventDefault();
 
@@ -208,6 +212,7 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public onTouchMove(e: TouchEvent): void {
+		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onTouchMove');
 		e.preventDefault();
 
@@ -294,6 +299,7 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public onDoubleClick(e: MouseEvent): void {
+		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onDoubleClick');
 
 		let consumed = false;
@@ -328,6 +334,7 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public onMouseDown(e: MouseEvent): void {
+		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onMouseDown');
 		e.preventDefault();
 
@@ -377,6 +384,7 @@ export class InputHandler extends EventDispatcher {
 	}
 
 	public onMouseUp(e: MouseEvent): void {
+		if (!this.enabled) return;
 		if (this.logMessages) console.log(this.constructor.name + ': onMouseUp');
 		e.preventDefault();
 

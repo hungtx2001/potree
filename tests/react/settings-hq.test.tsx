@@ -20,6 +20,9 @@ function makeViewer() {
 	const listeners = new Map<string, Set<Listener>>();
 	return {
 		useHQ: false,
+		setQuality(this: { useHQ: boolean }, quality: string) {
+			this.useHQ = quality === 'splats';
+		},
 		pointBudget: 1_000_000,
 		background: 'skybox',
 		addEventListener: (type: string, listener: Listener) => {
@@ -38,7 +41,7 @@ beforeEach(() => {
 });
 
 describe('SettingsPanel HQ splat toggle', () => {
-	it('writes the viewer.useHQ renderer switch and reflects it', () => {
+	it('switches quality through viewer.setQuality and reflects it', () => {
 		capabilities.splats = true;
 		const viewer = makeViewer();
 		render(

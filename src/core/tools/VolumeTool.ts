@@ -147,7 +147,7 @@ export class VolumeTool extends EventDispatcher {
 			const label = volume.label;
 			if (!label) continue;
 
-			if (volume.showVolumeLabel) {
+			if (volume.showVolumeLabel && !volume.clip) {
 				label.visible = true;
 				const volVal = volume.getVolume();
 				let txt = Utils.addCommas(volVal.toFixed(2));

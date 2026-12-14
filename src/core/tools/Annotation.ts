@@ -582,6 +582,7 @@ for (const descendant of descendants) {
 			annotation.dispose();
 			this.children = this.children.filter((e) => e !== annotation);
 			annotation.parent = null;
+			this.dispatchEvent({ type: 'annotation_removed', annotation });
 		}
 	}
 

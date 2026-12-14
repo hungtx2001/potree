@@ -723,17 +723,16 @@ export class Measure extends THREE.Object3D {
 			this.circleLine.visible = this.showCircle && circleOkay;
 			this.circleCenter.visible = this.showCircle && circleOkay;
 
-			if (this.showCircle && circleOkay) {
-				const A = this.points[0].position;
-				const B = this.points[1].position;
-				const C = this.points[2].position;
+			const A = this.points[0]?.position;
+			const B = this.points[1]?.position;
+			const C = this.points[2]?.position;
+			const center = circleOkay && A && B && C ? Utils.computeCircleCenter(A, B, C) : null;
+
+			if (this.showCircle && circleOkay && center) {
 				const AB = B.clone().sub(A);
 				const AC = C.clone().sub(A);
 				const N = AC.clone().cross(AB).normalize();
-
-				const center = Utils.computeCircleCenter(A, B, C);
-				let radius = center.distanceTo(A);
-				if (Number.isNaN(radius)) radius = 0;
+				const radius = center.distanceTo(A);
 				const scale = radius / 20;
 
 				this.circleCenter.position.copy(center);
@@ -753,6 +752,11 @@ export class Measure extends THREE.Object3D {
 				this.circleRadiusLabel.visible = true;
 				this.circleRadiusLabel.position.copy(center.clone().add(B).multiplyScalar(0.5));
 				this.circleRadiusLabel.setText(`${radius.toFixed(3)}`);
+			} else if (this.showCircle) {
+				this.circleRadiusLabel.visible = false;
+				this.circleRadiusLine.visible = false;
+				this.circleLine.visible = false;
+				this.circleCenter.visible = false;
 			}
 		}
 

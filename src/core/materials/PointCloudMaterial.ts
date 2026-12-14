@@ -59,6 +59,10 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 	// record so the override stays assignable instead of a Map.
 	public defines: Record<string, string> = {};
 	public ranges: Map<string, [number, number]> = new Map();
+
+	public getRange(name: string): [number, number] | null {
+		return this.ranges.get(name) ?? null;
+	}
 	private _activeAttributeName: string | null = null;
 	private _defaultIntensityRangeChanged: boolean = false;
 	private _defaultElevationRangeChanged: boolean = false;

@@ -109,11 +109,14 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 		let originalNextSibling: Node | null = null;
 		let previousSvg: unknown;
 		let rendererDom: HTMLCanvasElement | null = null;
+		let originalRenderArea: unknown;
 
 		// Attach renderer to our canvasContainer if needed
 		if (canvasContainerRef.current && profileWindow.renderer) {
 			rendererDom = profileWindow.renderer.domElement ?? null;
 			if (rendererDom && rendererDom.parentElement !== canvasContainerRef.current) {
+				originalRenderArea = (profileWindow as unknown as { renderArea?: unknown }).renderArea;
+				(profileWindow as unknown as { renderArea?: unknown }).renderArea = canvasContainerRef.current;
 				originalParent = rendererDom.parentElement;
 				originalNextSibling = rendererDom.nextSibling;
 				canvasContainerRef.current.replaceChildren(rendererDom);
@@ -194,6 +197,9 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 					viewerLike.profileWindowController = undefined;
 				}
 			} else if (originalParent && rendererDom) {
+				if (originalRenderArea !== undefined) {
+					(profileWindow as unknown as { renderArea?: unknown }).renderArea = originalRenderArea;
+				}
 				originalParent.insertBefore(rendererDom, originalNextSibling);
 			}
 		};
@@ -234,6 +240,16 @@ export const ProfileViewer: React.FC<ProfileViewerProps> = ({
 		const pw = (viewer as any).profileWindow;
 		pw.autoFit = true;
 		pw.autoFitEnabled = true;
+		const box = pw.projectedBox;
+		if (box && !box.isEmpty()) {
+			const width = pw.renderArea?.clientWidth || 300;
+			const height = pw.renderArea?.clientHeight || 200;
+			const size = box.getSize({ x: 0, y: 0, z: 0 });
+			const scale = Math.min(width / Math.max(size.x, 1e-6), height / Math.max(size.z, 1e-6));
+			pw.scale.set(scale, scale, 1);
+			pw.camera.position.copy(box.getCenter({ x: 0, y: 0, z: 0 }));
+			pw.requestScaleUpdate?.();
+		}
 		pw.render();
 	};
 

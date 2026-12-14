@@ -224,13 +224,17 @@ export function updateVisibility(pointclouds: any[], camera: any, renderer: any)
 		visible = visible || node.getLevel() <= 2;
 
 		const clipBoxes = pointcloud.material.clipBoxes;
-		if (clipBoxes && clipBoxes.length > 0) {
+		if (clipBoxes && clipBoxes.length > 0 && !(pointcloud.material.clipPolygons?.length > 0)) {
 			let numIntersecting = 0;
 			const numIntersectionVolumes = clipBoxes.length;
 			for (const clipBox of clipBoxes) {
-				// Node bounds are world-space; clipBox.inverse maps world into the
-				// [-0.5, 0.5] clip cube used by the shader.
-				const clipBounds = _cbNodeBounds.copy(box).applyMatrix4(clipBox.inverse);
+				// Node bounds are in point-cloud object space. clipBox.inverse maps
+				// world into the shader's [-0.5, 0.5] cube, so apply the cloud's
+				// matrixWorld before it (offset/translated clouds included).
+				const clipBounds = _cbNodeBounds
+					.copy(box)
+					.applyMatrix4(pointcloud.matrixWorld)
+					.applyMatrix4(clipBox.inverse);
 				if (clipBounds.intersectsBox(_cbUnitBox)) {
 					numIntersecting++;
 				}

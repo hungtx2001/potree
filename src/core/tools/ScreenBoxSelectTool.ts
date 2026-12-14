@@ -11,8 +11,11 @@ function sceneDepthRange(viewer: any, camera: THREE.Camera): { min: number; max:
 	const box = new THREE.Box3();
 	let found = false;
 	for (const pointcloud of viewer?.scene?.pointclouds ?? []) {
-		if (pointcloud.visible === false || !pointcloud.boundingBox) continue;
-		box.union(pointcloud.boundingBox);
+		if (pointcloud.visible === false) continue;
+		const worldBox = pointcloud.getBoundingBoxWorld?.() ??
+			(pointcloud.boundingBox?.clone().applyMatrix4(pointcloud.matrixWorld));
+		if (!worldBox) continue;
+		box.union(worldBox);
 		found = true;
 	}
 	if (!found) return null;
@@ -29,7 +32,8 @@ function sceneDepthRange(viewer: any, camera: THREE.Camera): { min: number; max:
 		near = Math.min(near, corner);
 		far = Math.max(far, corner);
 	}
-	return far > near ? { min: Math.max((camera as any).near ?? 0.01, near), max: far } : null;
+	const min = Math.max((camera as any).near ?? 0.01, near);
+	return far > min ? { min, max: far } : null;
 }
 
 /** Visible world width/height of an NDC-sized rectangle at a given view depth. */
@@ -95,6 +99,7 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 			const depth = depthRange ? (depthRange.min + depthRange.max) / 2 : 10;
 			const ndcWidth = Math.abs(e.drag.end.x - e.drag.start.x) / size.x;
 			const ndcHeight = Math.abs(e.drag.end.y - e.drag.start.y) / size.y;
+			if (ndcWidth < 1e-4 || ndcHeight < 1e-4) return false;
 			const world = worldSizeAtDepth(camera, depth, ndcWidth, ndcHeight);
 
 			volume.position.copy(ray.origin).addScaledVector(ray.direction, depth);
@@ -105,11 +110,10 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 				world.height,
 				depthRange ? Math.max(0.01, (depthRange.max - depthRange.min) * 1.1) : 1000,
 			);
+			return true;
 		};
 
 		const drag = (e: any) => {
-			volume.visible = true;
-
 			const box2D = new THREE.Box2();
 			box2D.expandByPoint(e.drag.start);
 			box2D.expandByPoint(e.drag.end);
@@ -119,8 +123,14 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 			selectionBox.style.width = `${box2D.max.x - box2D.min.x}px`;
 			selectionBox.style.height = `${box2D.max.y - box2D.min.y}px`;
 
-			updateVolume(e);
+			volume.visible = updateVolume(e);
 			e.consume();
+		};
+
+		const onMouseUp = (event: MouseEvent) => {
+			// A click without a drag never fires a usable drop; visible is set by
+			// updateVolume only when the selection has a non-zero area.
+			if (event.button === 0 && !volume.visible) cancel();
 		};
 
 		const finish = () => {
@@ -130,6 +140,7 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 			this.removeEventListener('drop', drop);
 			this.viewer.removeEventListener('cancel_insertions', cancel);
 			this.viewer.inputHandler?.removeInputListener(this);
+			domElement.removeEventListener('mouseup', onMouseUp, true);
 			if (controls) controls.enabled = controlsEnabled;
 		};
 
@@ -141,15 +152,19 @@ export class ScreenBoxSelectTool extends EventDispatcher {
 
 		const drop = (e: any) => {
 			finish();
+			if (!updateVolume(e)) {
+				this.viewer.scene?.removeVolume(volume);
+				return;
+			}
 			this.viewer.inputHandler?.deselectAll();
 			this.viewer.inputHandler?.toggleSelection(volume);
-			updateVolume(e);
 			volume.clip = true;
 		};
 
 		this.addEventListener('drag', drag);
 		this.addEventListener('drop', drop);
 		this.viewer.addEventListener('cancel_insertions', cancel);
+		domElement.addEventListener('mouseup', onMouseUp, true);
 		this.viewer.inputHandler?.addInputListener(this);
 
 		return volume;

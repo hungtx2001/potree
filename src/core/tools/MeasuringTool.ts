@@ -7,7 +7,10 @@ import { runtime } from '../runtime/runtime.js';
 
 function updateAzimuth(viewer: any, measure: Measure): void {
 	const azimuth = measure.azimuth;
-	const isOkay = measure.points.length === 2;
+	const r = measure.points.length === 2
+		? measure.points[0].position.distanceTo(measure.points[1].position)
+		: 0;
+	const isOkay = measure.points.length === 2 && r > 1e-9;
 
 	azimuth.node.visible = isOkay && measure.showAzimuth;
 	if (!azimuth.node.visible) {
@@ -20,7 +23,6 @@ function updateAzimuth(viewer: any, measure: Measure): void {
 	const height = renderAreaSize.height;
 
 	const [p0, p1] = measure.points;
-	const r = p0.position.distanceTo(p1.position);
 	const northVec = Utils.getNorthVec(p0.position, r, viewer.getProjection ? viewer.getProjection() : undefined);
 	const northPos = p0.position.clone().add(northVec);
 
@@ -175,7 +177,7 @@ export class MeasuringTool extends EventDispatcher {
 			return defaul != null ? defaul : alternative;
 		};
 
-		measure.showDistances = (args.showDistances === null) ? true : args.showDistances;
+		measure.showDistances = args.showDistances ?? true;
 		measure.showArea = pick(args.showArea, false);
 		measure.showAngles = pick(args.showAngles, false);
 		measure.showCoordinates = pick(args.showCoordinates, false);
@@ -190,7 +192,7 @@ export class MeasuringTool extends EventDispatcher {
 		this.scene.add(measure);
 
 		const cancel: { removeLastMarker: boolean; callback: any } = {
-			removeLastMarker: measure.maxMarkers > 3,
+			removeLastMarker: measure.maxMarkers > 1,
 			callback: null
 		};
 		let ended = false;
@@ -199,13 +201,13 @@ export class MeasuringTool extends EventDispatcher {
 			if (e.button === 0) {
 				measure.addMarker(measure.points[measure.points.length - 1].position.clone());
 
-				if (measure.points.length >= measure.maxMarkers) {
+				if (measure.points.length > measure.maxMarkers) {
 					cancel.callback();
+				} else {
+					this.viewer.inputHandler.startDragging(
+						measure.spheres[measure.spheres.length - 1]
+					);
 				}
-
-				this.viewer.inputHandler.startDragging(
-					measure.spheres[measure.spheres.length - 1]
-				);
 			} else if (e.button === 2) {
 				cancel.callback();
 			}
@@ -225,10 +227,12 @@ export class MeasuringTool extends EventDispatcher {
 
 			const maxMarkers = Number.isFinite(measure.maxMarkers) ? measure.maxMarkers : Infinity;
 			const required = maxMarkers === 1 ? 1 : maxMarkers !== Infinity ? maxMarkers : (measure.closed ? 3 : 2);
+			const complete = measure.points.length >= required;
+			if (!complete) this.viewer.scene?.removeMeasurement?.(measure);
 			measure.dispatchEvent({
 				type: 'insertion_ended',
 				measure,
-				complete: measure.points.length >= required,
+				complete,
 			});
 		};
 
