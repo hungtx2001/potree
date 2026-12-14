@@ -43,20 +43,27 @@ have a regression test or a browser assertion listed.
 | L19 | Properties panel offered attributes the cloud lacks | Disable unsupported select options; fallback initial attribute to elevation | Source + attribute unit |
 | L20 | Cesium controls were not destroyed when switching to Potree controls | `setControls` destroys `cesiumControls` and restores pointer/SSC state | Source only; BLOCKED E2E |
 
-## Open defects (not marked PASS)
+## Closed in the completion work order
+
+| ID | Defect | Fix | Evidence |
+|---|---|---|---|
+| O1 | Clip save/load lost polygon clips, task/method, stable type and Euler order | Save/load box, screen, polygon and sphere volumes; stable type strings; `clipTask`/`clipMethod`; `rotation.fromArray` | `save-project.test.ts`, `project-roundtrip.spec.ts` |
+| O2 | HQ forced circle/opacity | Capability API; unsupported shape/opacity disabled or marked | `pointcloud-property-panel-hq.test.tsx`, `rendering-attrs.spec.ts` |
+| O3 | LAS/LAZ declared but did not upload GPS time | Decode, upload, normalize/range/filter; only declare attributes present in the record format | `attributes.test.ts`, `loaders.test.ts`, `rendering-attrs.spec.ts` |
+| O4 | EPT/COPC dropped normals/extras | Schema/header attribute tables + shared upload; normal capability share | `loaders.test.ts`, `pointcloud-property-panel-normals.test.tsx`; R13 caveat remains |
+| O5 | Classification cull when attribute absent | `#define has_classification` guard | `rendering-attrs.spec.ts`, `classification.test.ts` |
+| O6 | `setShowAnnotations(false)` was dead | Gate `updateAnnotations`; DOM/sprite/hit-test switching | `annotation-visibility.test.ts`, `profile-annotation.spec.ts` |
+| O7 | Direct `ProfileTool` cancel left incomplete profile | Tool-owned cleanup; teardown disposal | `profile-tool-lifecycle.test.ts`, `profile-controller.test.ts` |
+| O8 | Delete key, canvas selection and transform unreachable | Selection registration/ancestor resolution; viewer-scoped Delete; volume-only gizmo | `selection-transform.test.ts`, `selection-transform.spec.ts` |
+
+## Open defects / limits (not marked PASS)
 
 | ID | Severity | Defect | Effect | Next step |
 |---|---|---|---|---|
-| O1 | Medium | `saveProject` omits `clipTask`/`clipMethod` and polygon clip volumes | project reload loses polygon clips/task mode | serialize task/method and polygon camera + markers; restore into `scene.polygonClipVolumes` |
-| O2 | Medium | HQ renderer forces CIRCLE and overrides opacity | shape/opacity controls do nothing in HQ | copy supported shape/opacity or disable controls while HQ is on |
-| O3 | Medium | LAS/LAZ declares `gps-time` but does not upload it | GPS-time mode shows a constant/black gradient on LAS | decode/upload gps-time or remove declaration and disable UI |
-| O4 | Medium | EPT/COPC geometry drops normals and extras | Normals disabled, extra dimensions unavailable | build attributes from EPT/COPC schema |
-| O5 | Low | Classification LUT culls a cloud with no classification attribute when class 0 is hidden | whole cloud can disappear | skip classification cull when attribute absent |
-| O6 | Low | `viewer.setShowAnnotations(false)` is dead | global annotation visibility does nothing | gate `updateAnnotations` on the flag |
-| O7 | Low | Direct `ProfileTool` cancellation can leave an incomplete profile | API consumers see a partial object | remove incomplete profile in `ProfileTool.cancel` |
-| O8 | Low | `Delete` key has no listener; canvas object selection/transformation is unreachable | keyboard delete and transform tool cannot be used | register select listeners + delete handler, or mark unsupported in UI |
 | O9 | Low | Native tooltip pixels cannot be captured headlessly | tooltip content verified by DOM only | headed/OS capture or custom tooltip layer |
 | O10 | Low | Vanilla `loadGUI` callback aborts on `VRButton.createButton(...).then` | legacy GUI bootstrap incomplete after toolbar creation | guard the VRButton return or update to current three API |
+| O11 | Low | No vendored EPT/COPC point tile with actual normals | decoded EPT normal XYZ unproven; R13 stays PARTIAL | add a small real EPT/COPC fixture with known NormalX/Y/Z and assert decode + shading |
+| O12 | Low | Cesium 1.127 runtime is provisioned from `/tmp`, not vendored | fresh checkout skips N09 | pinned test-only Cesium artifact or fixture provisioning |
 
 ## Pre-existing / environment notes
 

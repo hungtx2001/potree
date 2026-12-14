@@ -22,6 +22,15 @@ MeasurementEngine cross-checks (`computeDistance`, `computeArea`,
 `computeAngle`, `computeBoxVolume`, `computePerpendicularDistance`) are covered
 in `tests/core/measure.test.ts`.
 
+## Browser-level independent M01-M07
+
+`tests/browser/measurement-math.spec.ts` starts each tool from the real React
+toolbar and places exact world coordinates, then compares the viewer's labels
+and values against independent constants: point coordinates including
+500000 offsets, distance 5/17/offset 5, area 100/6/offset 100, circle
+center/radius and collinear rejection, height 5/0, angle 90/45/180/duplicate 0,
+and azimuth 0/45/90/180/270/315/north/zero-length. 7 tests, all passing.
+
 ## Volume and clipping
 
 - Box volume: `|sx·sy·sz|`; unit box `(2,3,4)` → 24; negative scales use
@@ -41,6 +50,11 @@ in `tests/core/measure.test.ts`.
   zero inverse is uploaded.
 - Clip signature: task, method, every box inverse and initialized polygon marker
   counts are compared per frame; changes dirty visibility before culling.
+
+Sphere volume is `4/3πr³` on the unit-sphere geometry with non-uniform scale
+documented as `4/3π·sx·sy·sz`; built-bundle save/load restores the stable type
+and radius. Clip save/load is asserted by world matrices, clip membership and
+post-load pixels for box, screen, polygon and sphere volumes.
 
 ## Navigation
 

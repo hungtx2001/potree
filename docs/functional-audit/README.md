@@ -1,6 +1,6 @@
 # Potree 2.0 — Functional Tools Audit
 
-Branch `refactor/npm-package`, audited HEAD `914f74b2` plus this work order's fixes.
+Branch `refactor/npm-package`, audited HEAD `881f3f17` plus this completion work order.
 Environment: Linux ARM64 VPS, Chromium headless + ANGLE/SwiftShader (software
 WebGL 2). No physical-GPU acceptance claim is made.
 
@@ -19,33 +19,35 @@ tarball consumer. Evidence is from:
 - built npm tarball consumed by plain Node, TypeScript and Vite (vanilla and
   React mounts).
 
-Workers were orchestrated per domain; their read-only reports are preserved in
-`agents/` and their findings were re-checked and fixed centrally.
+Workers were orchestrated per domain; their reports are preserved in `agents/`
+and their findings were re-checked and integrated centrally.
 
 ## Before/after
 
 | Before this work order | After |
 | --- | --- |
-| 914f74b2 passed typecheck/build/unit tests but had reproducible browser crashes and clipping defects | All supported tools drove a live viewer with no uncaught page/console error; the reproducible crashes listed in `defect-registry.md` are fixed |
+| Baseline `881f3f17` passed typecheck/build/unit tests but had 3 FAIL, 4 UNSUPPORTED, 1 BLOCKED and 6 PARTIAL rows | All supported tools drove a live viewer with no uncaught page/console error; the reproducible crashes listed in `defect-registry.md` are fixed |
 | Browser harness was absent after upstream ESM-only cleanup | `tests/browser/` restored against HEAD, retargeted to `@hungtx2001/potree`, plus a new `functional.spec.ts` |
 | Screen clip used the polygon tool; georeferenced clouds were culled incorrectly | Real `ScreenBoxSelectTool`, cloud transform in visibility, world-space depth range |
 | Measurement completion fired early; Escape/cleanup leaked partial objects | Completion after the required committed points; Escape and cancel remove incomplete objects |
 
 ## Counts
 
-- Tools/controls inventoried: **71** (matrix includes sub-controls and explicitly
-  unsupported entries).
-- Tested with real browser input: **51**.
-- PASS: **57**; PARTIAL: **6**; UNSUPPORTED: **4**; BLOCKED: **1**; FAIL: **3**
-  (open non-crash gaps listed in `final-acceptance.md`).
+- Tools/controls inventoried: **71** (matrix includes sub-controls and explicit
+  scenarios).
+- PASS: **70**; PARTIAL: **1** (`R13`: no vendored EPT/COPC point tile with
+  normals); FAIL: **0**; UNSUPPORTED: **0**; BLOCKED: **0**.
+- 64 matrix rows cite browser evidence; 7 are unit/integration/source-only.
+  These are row counts, not distinct tools operated.
 - Reproducible crashes found: **6** (all fixed): project drop ReferenceError,
   polygon-clip marker placement, zero-area screen clip singularity, custom
   attribute `getRange`, orthographic NaN point/depth path, vanilla clip-box
   `args.type` constructor.
-- Other fixed logic/geometry defects: **20** (registry L1-L20).
-- Open documented gaps: **10** (registry O1-O10).
-- New regression coverage: 13 browser tests, 4 POC/measurement unit cases,
-  vanilla/attribute tests and consumer integration checks.
+- Other fixed logic/geometry defects: **24** (registry C/L entries).
+- Open limitations: R13 EPT/COPC normal source, Cesium runtime provisioning,
+  native tooltip pixels, legacy `loadGUI VRButton` bootstrap.
+- New regression coverage: 46 browser tests in 10 files, 363 unit tests in 60
+  files, consumer Node/TypeScript/Vite checks.
 
 ## Evidence index
 
@@ -61,9 +63,12 @@ Workers were orchestrated per domain; their read-only reports are preserved in
 ## Limits
 
 - Software rendering only; physical-GPU shader acceptance remains a PC task.
-- Cesium camera/control handoff was source-audited; a live Cesium viewer is not
-  installed in the browser fixture, so that integration is BLOCKED for E2E.
-- Save/load of polygon clip state and clip task/method is not serialized; marked
-  open, not PASS.
+- Cesium camera/control handoff is now exercised with real Cesium 1.127 from
+  `/tmp/cesiumpkg`; the runtime is not vendored, so a fresh checkout skips N09
+  unless provisioned.
+- R13 EPT/COPC normal mapping is implemented and unit-tested, but no vendored
+  EPT/COPC point tile carries actual normals; decoded XYZ remains unproven.
 - Native OS tooltips cannot be captured in page screenshots; binding is verified
   through `title`/`aria-label`.
+- Consumer must host `resources/`; a bare static server returns 404 for legacy
+  annotation/compass assets without affecting import or mount.

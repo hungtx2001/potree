@@ -1544,7 +1544,7 @@ export class Viewer extends EventDispatcher {
 		this.hqRenderer = null;
 
 		if (this.markerScene) {
-			for (const child of [...this.markerScene.children]) {
+			for (const child of this.markerScene.children) {
 				child.geometry?.dispose?.();
 				child.material?.dispose?.();
 			}
