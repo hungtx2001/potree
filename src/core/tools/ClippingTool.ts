@@ -113,7 +113,11 @@ export class ClippingTool extends EventDispatcher {
 
 		const insertionCallback = (e: MouseEvent) => {
 			if (e.button === 0) { // MOUSE.LEFT
-				polyClipVol.addMarker();
+				polyClipVol.addMarker(new THREE.Vector3(
+					2.0 * (e.offsetX / canvasSize.width) - 1.0,
+					-2.0 * (e.offsetY / canvasSize.height) + 1.0,
+					0
+				));
 
 				// SVG Screen Line
 				if (svg) {
@@ -129,16 +133,6 @@ export class ClippingTool extends EventDispatcher {
 					if (cancel.callback) cancel.callback();
 					return;
 				}
-
-				// The capture-phase mouseup runs before InputHandler's bubble handler,
-				// and microtasks run between listeners. A macrotask is the first point
-				// after InputHandler cleared its drag, so the new marker keeps drag events.
-				setTimeout(() => {
-					if (ended) return;
-					this.viewer.inputHandler?.startDragging(
-						polyClipVol.markers[polyClipVol.markers.length - 1]
-					);
-				}, 0);
 			} else if (e.button === 2) { // MOUSE.RIGHT
 				if (cancel.callback) cancel.callback(e);
 			}
@@ -151,8 +145,7 @@ export class ClippingTool extends EventDispatcher {
 				svg.remove();
 			}
 
-			if (polyClipVol.markers.length > 3) {
-				polyClipVol.removeLastMarker();
+			if (polyClipVol.markers.length >= 3) {
 				polyClipVol.initialized = true;
 			} else {
 				this.viewer.scene?.removePolygonClipVolume(polyClipVol);
@@ -168,11 +161,6 @@ export class ClippingTool extends EventDispatcher {
 		this.viewer.addEventListener('cancel_insertions', cancel.callback);
 		this.viewer.renderer.domElement.addEventListener('mouseup', insertionCallback, true);
 		if (controls) controls.enabled = false;
-
-		polyClipVol.addMarker();
-		this.viewer.inputHandler?.startDragging(
-			polyClipVol.markers[polyClipVol.markers.length - 1]
-		);
 
 		return polyClipVol;
 	}

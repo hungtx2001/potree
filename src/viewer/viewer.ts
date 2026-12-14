@@ -1790,6 +1790,15 @@ export class Viewer extends EventDispatcher {
 			this.cesiumControls = null;
 		}
 
+		if (this.deviceControls) {
+			try {
+				this.deviceControls.dispose();
+			} catch (err) {
+				console.warn('Potree: device orientation cleanup failed', err);
+			}
+			this.deviceControls = null;
+		}
+
 		if (this.controls) {
 			try {
 				this.controls.enabled = false;

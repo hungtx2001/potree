@@ -71,3 +71,13 @@ have a regression test or a browser assertion listed.
   `src/viewer/viewer.ts` are untouched.
 - Software WebGL only; no physical-GPU claim.
 - No Cesium runtime is installed in the browser fixture.
+
+## Fixed — production integration work order
+
+| ID | Severity | Defect | Root cause | Fix | Test |
+|---|---|---|---|---|---|
+| I1 | High | Every `Viewer.destroy()` leaked two permanent `window` device-orientation listeners | `DeviceOrientationControls` registered handlers without retaining them | Store `[type, listener]` pairs and remove them in `dispose()`; `Viewer.destroy()` calls it | `device-orientation-lifecycle.test.ts`; consumer route-mount listener counts |
+| I2 | High | Polygon clip vertices were placed by a post-click drag; first two vertices coincided and selection missed | `startInsertion` pre-added a marker and `mouseup` restarted dragging; vertex NDC came only from drag events | Add each vertex at the clicked NDC; finalize on right-click at ≥3 vertices; no synthetic drag | `functional.spec.ts` polygon test, `selection-transform.spec.ts` polygon select/Delete |
+| I3 | High | Shipped package returned 404s for icons, workers and CSS-dependent assets under new bases | Resource URLs were derived from development paths | Central `resolveResourceUrl` + runtime resource root; all call sites migrated | `assets.spec.ts` 5 cases (dist, source, subpath, relative, CDN) |
+| I4 | Medium | `public API` advertised a dead `onPointCloudLoaded`, untyped results and silent `setLanguage` no-op | Runtime snapshot at import; missing option forwarding; no typing | Forward option, typed events/overloads/result union, abortable `loadPointCloud`, documented warn-once `setLanguage` | `public-api.test.ts`, `tests/consumer-api/public-api.ts` |
+| I5 | Medium | Consumer builds depended on `/tmp/cesiumpkg` and silently skipped N09 | Test fixture hardcoded a developer path | `cesium-runtime.mjs` cache provisioning; missing runtime fails the test | `camera-cesium.spec.ts` N09, release readiness report |

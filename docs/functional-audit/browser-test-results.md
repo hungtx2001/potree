@@ -11,10 +11,11 @@ npm run build
 npx playwright test -c tests/browser/playwright.config.ts
 ```
 
-Final tree: **46 tests / 10 files passed**, 8.2 min.
+Final tree: **51 tests / 11 files passed**, 6.4 min.
 
 | Spec | Tests | Business assertions |
 |---|---:|---|
+| `assets.spec.ts` | 5 | built-dist vanilla + React, source dev, `/app` subpath, relative and absolute CDN resource bases; 0 required 404s |
 | `browser.spec.ts` | 1 | every supported format loads; classified LAS hide/restore; unclassified lion retention |
 | `camera-cesium.spec.ts` | 7 | N05 framing, N06 presets, N07 matrices/rays/ortho size, N08 cancel/supersede, N09 real Cesium handoff |
 | `functional.spec.ts` | 8 | real clicks for all measurement kinds, clipping, POV, wheel, profile, drop, no-cloud, rapid switching |
@@ -22,7 +23,7 @@ Final tree: **46 tests / 10 files passed**, 8.2 min.
 | `profile-annotation.spec.ts` | 2 | width extraction/export, Fit View, wheel, annotation global visibility, POV restore |
 | `project-roundtrip.spec.ts` | 1 | box/screen/polygon/sphere clips, task/method, save→destroy→load, pixel effect |
 | `rendering-attrs.spec.ts` | 6 | GPS/return-number filters, missing classification, normals, EPT extra, HQ capability |
-| `selection-transform.spec.ts` | 9 | selection/drag threshold, Delete, translate/rotate/scale anchor, polygon select, scene A→B→A, sphere volume, two viewers |
+| `selection-transform.spec.ts` | 10 | selection/drag threshold, Delete, translate/rotate/scale anchor, polygon select, scene A→B→A, sphere volume, two viewers |
 | `toolbar-audit.spec.ts` | 2 | icons/active/disabled, georeferenced screen clip |
 | `ui.spec.ts` | 2 | React UI groups/drawers/classification/profile/touch; scene-swap detach |
 

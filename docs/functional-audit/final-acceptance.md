@@ -31,13 +31,15 @@ the in-repo EPT/COPC fixtures have no normal values to decode and compare.
 | Open defects not marked PASS | PASS | only R13 caveat; O9/O10 are environment/pre-existing limits |
 | Independent measurement/math tests | PASS | M01-M07 browser independent values, plus unit math |
 | Rendering visual evidence | PASS | pixel/point-membership specs, software WebGL 2 |
-| No regression in previously working features | PASS | 60 Vitest files / 363 tests; 46 Playwright tests |
+| No regression in previously working features | PASS | 62 Vitest files / 379 tests; 51 Playwright tests |
 | `npm run typecheck` | PASS | exit 0 |
 | `npm run build` | PASS | ESM dist + declarations |
-| `npm test` | PASS | 60 files / 363 tests |
-| Browser E2E on final HEAD tree | PASS | 46 tests / 10 files, 8.2 min |
-| Consumer integration from tarball | PASS | Node ESM, TypeScript strict, Vite vanilla and React mounts |
-| `npm run lint` | PASS | exit 0; 4 pre-existing warnings only |
+| `npm test` | PASS | 62 files / 379 tests |
+| Browser E2E on final HEAD tree | PASS | 51 tests / 11 files, 6.4 min |
+| Consumer integration from tarball | PASS | 5 packed-tarball apps: Vite vanilla, Vite React 19, Webpack 5, Next.js 16, subpath/CDN |
+| `npm run package:validate` | PASS | publint `All good!`; attw exit 0 (esm-only) |
+| `npm pack --ignore-scripts` | PASS | 352 entries, 3.8 MB packed / 7.6 MB unpacked; no datasets/caches/tests/maps |
+| `npm run lint` | PASS | exit 0; 3 warnings (pre-existing enum/declaration merging) |
 | npm publish / release tag | NOT PERFORMED | explicitly excluded |
 
 ## What changed
@@ -74,21 +76,22 @@ the in-repo EPT/COPC fixtures have no normal values to decode and compare.
 ```text
 npm run typecheck                                  PASS
 npm run build                                      PASS
-npm test                                           60 files / 363 tests PASS
+npm test                                           62 files / 379 tests PASS
 npx playwright test -c tests/browser/playwright.config.ts
-                                                   46 tests / 10 files PASS (8.2 min)
-npm run lint                                       PASS (4 pre-existing warnings)
-npm pack --pack-destination /tmp                   PASS
-consumer: node check.mjs                           PASS
-consumer: tsc --strict check.ts                    PASS
-consumer: Vite vanilla build + Chromium mount      PASS (1 canvas)
-consumer: Vite React build + Chromium mount        PASS (12 toolbar buttons)
+                                                   51 tests / 11 files PASS (6.4 min)
+npm run lint                                       PASS (3 warnings)
+npm run package:validate                           PASS
+npm pack --ignore-scripts --pack-destination /tmp  PASS 352 entries, 3.8 MB
+cd tests/consumer && npm run build && npx playwright test
+                                                   5 apps PASS (43 s)
+consumer: node ESM import + strict TypeScript       PASS
 ```
 
-Consumer fixture caveat: a bare static server does not host the legacy
-`resources/` directory, so annotation/compass textures return 404. Package
-import, viewer construction, canvas and toolbar mount have no page errors; this
-is the documented consumer hosting requirement, unchanged by this work order.
+Consumer apps serve the package `resources/` directory through the documented
+custom asset base; the asset-resolution work removed development-path coupling,
+and the Vite/Webpack/Next/subpath consumer runs record zero 404s for required
+resources. The old bare-static-server caveat no longer applies when the
+documented `runtime.setResourcePath` / resource base is configured.
 
 ## Remaining limits
 
@@ -96,10 +99,11 @@ is the documented consumer hosting requirement, unchanged by this work order.
    Needed: a small real EPT/COPC fixture with known `NormalX/Y/Z` values and a
    decode/browser assertion of decoded XYZ and shading. Do not mark PASS until
    that data exists.
-2. **N09 Cesium runtime** — the test uses real Cesium 1.127 from
-   `/tmp/cesiumpkg`; it is not vendored. A fresh checkout skips N09 with the
-   provisioning message. Needed: a pinned test-only Cesium artifact or a
-   fixture that provisions it without touching the shared package.
+2. **N09 Cesium runtime** — real Cesium 1.127 is provisioned by
+   `npm run cesium:prepare` into the gitignored `.cache/cesium` (Windows-safe,
+   atomic, no shared `node_modules` mutation). A missing runtime fails N09 with
+   the exact provisioning command instead of skipping. A fresh checkout must run
+   that command (or `npm run test:browser`, which does).
 3. **Native OS tooltips** — binding is verified via `title`/`aria-label`; OS
    popup pixels need a headed desktop session.
 4. **Vanilla `loadGUI` full bootstrap** — pre-existing
@@ -119,3 +123,22 @@ The clearly documented independent math group is M01-M07, plus separate numeric
 groups for V06 georeferenced clipping, N05 framing, N06 preset angles, N07
 projection matrices/rays/ortho point size, A06 POV orientation and M09 sphere
 volume, all in browser tests.
+
+
+## Release readiness (production integration work order)
+
+| Area | Result |
+|---|---|
+| Asset resolution | Central `resolveResourceUrl`; default root works in source dev and shipped `dist`; Vite/Webpack/Next/subpath/relative/CDN bases tested; 0 required-resource 404s |
+| Dependency portability | No `/tmp` or absolute dev paths; Cesium cache script handles Windows spaces; missing Cesium fails loudly |
+| Public API | Typed Viewer event map/overloads, `deleteSelection`, `loadPointCloud` abort signal, typed `PointCloudOctree \| PointCloudArena4D` result, React prop/usePotree types exported; `setLanguage` documented unsupported (warn once) |
+| Consumer matrix | Vite vanilla, Vite React 19, Webpack 5 production, Next.js 16 client-only, subpath + custom CDN base: all mount, load the real lion fixture, use tools, round-trip projects, unmount cleanly; 5/5 Playwright |
+| Lifecycle leak fixed | `DeviceOrientationControls` window listeners are removed in `Viewer.destroy()`; counts balanced across route mounts (consumer matrix) |
+| Polygon clip placement fixed | Vertices are placed at the clicked NDC at click time; right-click finalizes at ≥3 vertices; no synthetic post-click drag; deterministic selection/Delete |
+| Package | `publint` All good; attw exit 0; 352 entries, 3.8 MB packed, no datasets/caches/maps/tests |
+| Fresh checkout / Windows | Linux fresh checkout reproduced; Windows path handling implemented and documented, but no Windows run was performed on this host |
+| GPU | Software WebGL 2 only; `docs/release/GPU-ACCEPTANCE.md` holds the unrun Windows physical-GPU procedure |
+
+Known consumer limits: `setLanguage` is an unsupported no-op; a few Viewer
+runtime internals remain index-signature typed; EPT/COPC decoded normals still
+lack a real fixture (R13).

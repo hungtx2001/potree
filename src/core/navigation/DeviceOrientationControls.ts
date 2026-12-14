@@ -8,6 +8,8 @@ export class DeviceOrientationControls extends EventDispatcher {
 	public sceneControls: THREE.Scene = new THREE.Scene();
 	public screenOrientation: number = 0;
 	public deviceOrientation: DeviceOrientationEvent | null = null;
+	public enabled = true;
+	private windowListeners: Array<[string, EventListener]> = [];
 
 	constructor(viewer: any) {
 		super();
@@ -16,8 +18,8 @@ export class DeviceOrientationControls extends EventDispatcher {
 		this.renderer = viewer.renderer;
 		this.screenOrientation = (window as any).orientation || 0;
 
-		const deviceOrientationChange = (e: DeviceOrientationEvent) => {
-			this.deviceOrientation = e;
+		const deviceOrientationChange = (e: Event) => {
+			this.deviceOrientation = e as DeviceOrientationEvent;
 		};
 
 		const screenOrientationChange = () => {
@@ -27,13 +29,26 @@ export class DeviceOrientationControls extends EventDispatcher {
 		const win = window as any;
 		if ('ondeviceorientationabsolute' in win) {
 			win.addEventListener('deviceorientationabsolute', deviceOrientationChange);
+			this.windowListeners.push(['deviceorientationabsolute', deviceOrientationChange]);
 		} else if ('ondeviceorientation' in win) {
 			win.addEventListener('deviceorientation', deviceOrientationChange);
+			this.windowListeners.push(['deviceorientation', deviceOrientationChange]);
 		} else {
 			console.warn('No device orientation found.');
 		}
 
 		win.addEventListener('orientationchange', screenOrientationChange);
+		this.windowListeners.push(['orientationchange', screenOrientationChange]);
+	}
+
+	public dispose(): void {
+		const win = window as any;
+		for (const [type, listener] of this.windowListeners) {
+			win.removeEventListener(type, listener);
+		}
+		this.windowListeners.length = 0;
+		this.deviceOrientation = null;
+		this.enabled = false;
 	}
 
 	public setScene(scene: any): void {

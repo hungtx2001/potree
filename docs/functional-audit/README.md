@@ -46,8 +46,8 @@ and their findings were re-checked and integrated centrally.
 - Other fixed logic/geometry defects: **24** (registry C/L entries).
 - Open limitations: R13 EPT/COPC normal source, Cesium runtime provisioning,
   native tooltip pixels, legacy `loadGUI VRButton` bootstrap.
-- New regression coverage: 46 browser tests in 10 files, 363 unit tests in 60
-  files, consumer Node/TypeScript/Vite checks.
+- New regression coverage: 51 browser tests in 11 files, 379 unit tests in 62
+  files, five packed-tarball consumer apps, and package/declaration validation.
 
 ## Evidence index
 
@@ -63,9 +63,9 @@ and their findings were re-checked and integrated centrally.
 ## Limits
 
 - Software rendering only; physical-GPU shader acceptance remains a PC task.
-- Cesium camera/control handoff is now exercised with real Cesium 1.127 from
-  `/tmp/cesiumpkg`; the runtime is not vendored, so a fresh checkout skips N09
-  unless provisioned.
+- Cesium camera/control handoff is exercised with real Cesium 1.127 provisioned
+  by `npm run cesium:prepare` into `.cache/cesium`; a missing runtime fails N09
+  with that command instead of skipping.
 - R13 EPT/COPC normal mapping is implemented and unit-tested, but no vendored
   EPT/COPC point tile carries actual normals; decoded XYZ remains unproven.
 - Native OS tooltips cannot be captured in page screenshots; binding is verified

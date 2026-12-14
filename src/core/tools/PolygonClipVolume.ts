@@ -75,8 +75,9 @@ export class PolygonClipVolume extends THREE.Object3D {
 		this.updateOutline();
 	}
 
-	addMarker(): void {
+	addMarker(position?: THREE.Vector3): void {
 		const marker = new THREE.Mesh();
+		if (position) marker.position.copy(position);
 		let cancel: () => void;
 
 		const drag = (e: any) => {

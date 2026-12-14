@@ -230,7 +230,7 @@ test('clip volumes and clip mode survive save, destroy and load', async ({ page 
 		// Polygon clip volume through the real tool path, then pin its NDC markers
 		// so the serialized geometry is deterministic.
 		const polygon = viewer.clippingTool!.startInsertion({ type: 'polygon' });
-		while (polygon.markers.length < 5) polygon.addMarker();
+		while (polygon.markers.length < 4) polygon.addMarker();
 		viewer.dispatchEvent({ type: 'cancel_insertions' });
 		polygon.name = 'roundtrip-polygon';
 		polygon.initialized = true;
