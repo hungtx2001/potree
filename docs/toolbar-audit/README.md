@@ -18,7 +18,9 @@ separate worktree and built with the same Vite/Chromium conditions.
 - Functional browser tests cover measurement options, a real screen-clip drag
   with pixel-density checks inside/outside, navigation, projection, display
   attributes, removal/recovery, volume, profile and POV.
-- Typecheck, build, 267 unit tests and 3 browser tests pass.
+- Typecheck, build, 271 unit tests and 3 browser tests pass. The browser harness
+  (`tests/browser`, Playwright) was removed by upstream cleanup `7411a5fb`; its
+  run and screenshots are retained here from `cd28b896`, before the rebase.
 
 Artifacts: [`screenshots/`](screenshots), [`icon-set-current.png`](icon-set-current.png),
 [`capture-metrics.json`](capture-metrics.json).
@@ -225,7 +227,8 @@ Observed and accepted:
 
 ## 7. Functional verification
 
-New `tests/browser/toolbar-audit.spec.ts` asserts, against the live viewer:
+At `cd28b896` (before upstream removed `tests/browser`), `toolbar-audit.spec.ts`
+asserted, against the live viewer:
 
 - all main/sub buttons: SVG present, no text, 36×36, stroke `1.75`, non-empty
   tooltip; theme icon changes and light token `#f1f5f9`;
@@ -250,9 +253,9 @@ Manual fullscreen check: entered `potree_container.potree-viewer`, button became
 | --- | --- |
 | `npm run typecheck` | pass |
 | `npm run build` | pass (ESM/CJS + d.ts) |
-| `npm test` | 46 files, 267 tests pass |
+| `npm test` (rebased tree) | 47 files, 271 tests pass |
 | `npm run lint` | 4 pre-existing warnings (`core/types.ts`, `Annotation.ts`, `viewer.ts`), no errors |
-| `npx playwright test … ui.spec.ts toolbar-audit.spec.ts` | 3 passed (24.9 s + 31.7 s + 0.9 s) |
+| `npx playwright test … ui.spec.ts toolbar-audit.spec.ts` | 3 passed at `cd28b896`; harness removed upstream in `7411a5fb` |
 
 ## 9. Acceptance matrix
 
@@ -271,7 +274,7 @@ Manual fullscreen check: entered `potree_container.potree-viewer`, button became
 | Dark/light, desktop/mobile | VERIFIED | Screenshots + theme token test |
 | Active state synced to viewer | VERIFIED | Browser assertions for nav/display/clip |
 | Disabled state | VERIFIED | Three disabled display attributes in live UI |
-| Functional measurement/clipping/navigation/camera/display/clear | VERIFIED | `toolbar-audit.spec.ts`: real screen clip + pixel-density inside/outside + recovery |
+| Functional measurement/clipping/navigation/camera/display/clear | VERIFIED | Browser audit at `cd28b896`: real screen clip + pixel-density inside/outside + recovery (screenshots retained) |
 | Non-toolbar consumers of icon modules | VERIFIED | Unit suite includes panels/inspector imports |
 | Before/after screenshots | VERIFIED | Separate `HEAD` worktree, same dataset/viewport; `after-clip-{inside,outside,removed}.png` |
 | Vanilla screenshot | VERIFIED | Isolated class harness; class unit test |
