@@ -3,6 +3,7 @@ import { OrientedImageControls } from '../navigation/OrientedImageControls.js';
 import { EventDispatcher } from '../EventDispatcher.js';
 import { PolygonClipVolume } from './PolygonClipVolume.js';
 import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 
 function createMaterial(): THREE.ShaderMaterial {
 	const vertexShader = `
@@ -335,7 +336,7 @@ export class OrientedImageLoader {
 
 			if (image.texture === null) {
 				const target = image;
-				const tmpImagePath = `${runtime.resourcePath}/images/loading.jpg`;
+				const tmpImagePath = resolveResourceUrl('images/loading.jpg');
 				new THREE.TextureLoader().load(tmpImagePath, (texture) => {
 					if (target.texture === null) {
 						target.texture = texture;

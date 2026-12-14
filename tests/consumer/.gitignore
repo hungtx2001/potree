@@ -1,1 +1,7 @@
+node_modules/
+dist/
+test-results/
+apps/nextjs/.next/
+apps/nextjs/out/
+results/*.log
 cache/*.tgz

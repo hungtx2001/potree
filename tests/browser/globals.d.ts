@@ -4,6 +4,12 @@ declare module '@hungtx2001/potree/css';
 
 declare global {
 	interface Window {
+		__assets?: {
+			done: boolean;
+			error: string | null;
+			resourcePath: string | null;
+			reactMounted: boolean;
+		};
 		__potreeTest?: {
 			done?: boolean;
 			datasets?: Array<{

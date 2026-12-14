@@ -1,0 +1,32 @@
+{
+  "name": "potree-consumer-integration",
+  "private": true,
+  "type": "module",
+  "description": "Independent consumers built from the packed @hungtx2001/potree tarball. Never imports src/**.",
+  "scripts": {
+    "build:vanilla": "vite build --config apps/vite-vanilla/vite.config.js",
+    "build:react": "vite build --config apps/vite-react/vite.config.js",
+    "build:webpack": "webpack --config apps/webpack5/webpack.config.cjs",
+    "build:next": "next build apps/nextjs",
+    "build:subpath": "vite build --config apps/subpath/vite.config.js",
+    "build": "npm run build:vanilla && npm run build:react && npm run build:webpack && npm run build:next && npm run build:subpath",
+    "test": "playwright test",
+    "pack:fixture": "node prepare.mjs"
+  },
+  "dependencies": {
+    "@hungtx2001/potree": "file:./cache/hungtx2001-potree-2.0.0-alpha.1.tgz",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.7.0",
+    "next": "16.5.1",
+    "vite": "5.4.21",
+    "webpack": "5.113.0",
+    "webpack-cli": "6.0.1",
+    "css-loader": "7.1.2",
+    "style-loader": "4.0.0",
+    "@playwright/test": "1.66.0"
+  }
+}

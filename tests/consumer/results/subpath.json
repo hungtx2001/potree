@@ -1,0 +1,34 @@
+{
+  "stats": {
+    "resourcePath": "/custom/potree-resources",
+    "clouds": [
+      "lion"
+    ],
+    "canvases": 1,
+    "pixels": 0.18467592592592594,
+    "assets": [
+      "http://127.0.0.1:4305/deploy/sub/app/assets/index-BwB5Qz6K.js",
+      "http://127.0.0.1:4305/deploy/sub/app/assets/index-yUY-jeAJ.css",
+      "http://127.0.0.1:4305/custom/potree-resources/icons/close.svg",
+      "http://127.0.0.1:4305/custom/potree-resources/icons/eye_2.png",
+      "http://127.0.0.1:4305/custom/potree-resources/textures/navigation/F.png",
+      "http://127.0.0.1:4305/custom/potree-resources/textures/navigation/B.png",
+      "http://127.0.0.1:4305/custom/potree-resources/textures/navigation/L.png",
+      "http://127.0.0.1:4305/custom/potree-resources/textures/navigation/R.png",
+      "http://127.0.0.1:4305/custom/potree-resources/textures/navigation/D.png",
+      "http://127.0.0.1:4305/custom/potree-resources/textures/navigation/U.png",
+      "http://127.0.0.1:4305/custom/potree-resources/images/compas.svg",
+      "http://127.0.0.1:4305/custom/potree-resources/textures/matcap/matcap.jpg",
+      "http://127.0.0.1:4305/deploy/sub/app/assets/BinaryDecoderWorker-BFU4p7NM-yVznFqJS.js",
+      "http://127.0.0.1:4305/deploy/sub/app/assets/BinaryDecoderWorker-BFU4p7NM-yVznFqJS.js",
+      "http://127.0.0.1:4305/deploy/sub/app/assets/BinaryDecoderWorker-BFU4p7NM-yVznFqJS.js",
+      "http://127.0.0.1:4305/deploy/sub/app/assets/BinaryDecoderWorker-BFU4p7NM-yVznFqJS.js"
+    ]
+  },
+  "net": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  }
+}

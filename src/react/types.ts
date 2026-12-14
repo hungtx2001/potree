@@ -119,6 +119,7 @@ export interface PotreeViewerProps {
 	style?: React.CSSProperties;
 	toolbar?: boolean;
 	showSidebar?: boolean;
+	// Structural viewer doubles are allowed by tests; keep the wide signature.
 	onViewerReady?: (viewer: any) => void;
 	onPointcloudLoaded?: (pointcloud: any) => void;
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 
 export class NavigationCube extends THREE.Object3D {
 	public viewer: any;
@@ -24,9 +24,8 @@ export class NavigationCube extends THREE.Object3D {
 				depthWrite: true,
 				side: THREE.DoubleSide
 			});
-			const res = runtime.resourcePath || './resources';
 			new THREE.TextureLoader().load(
-				`${res}/textures/navigation/${img}`,
+				resolveResourceUrl(`textures/navigation/${img}`),
 				(texture) => {
 					if (viewer.renderer && viewer.renderer.capabilities) {
 						texture.anisotropy = viewer.renderer.capabilities.getMaxAnisotropy();

@@ -2,8 +2,12 @@ import { Copc, Getter } from 'copc';
 import { PointCloudEptGeometry, PointCloudCopcGeometry, PointCloudCopcGeometryNode } from '../octree/PointCloudEptGeometry.js';
 
 export class EptLoader {
-	static async load(file: string, callback: (geometry: PointCloudEptGeometry) => void): Promise<void> {
-		const response = await fetch(file);
+	static async load(
+		file: string,
+		callback: (geometry: PointCloudEptGeometry) => void,
+		signal?: AbortSignal,
+	): Promise<void> {
+		const response = await fetch(file, { signal });
 		const json = await response.json();
 
 		const url = file.substring(0, file.lastIndexOf('/ept.json'));

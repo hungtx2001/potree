@@ -1,17 +1,19 @@
 import { test, expect, type Page } from '@playwright/test';
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep, extname } from 'node:path';
+import { CESIUM_VERSION, cesiumEntry, cesiumRoot } from '../../scripts/cesium-runtime.mjs';
 
 /**
  * Camera lifecycle, bounding-box fit, projection/ray correctness and the real
  * Potree<->Cesium handoff.
  *
- * Cesium is intentionally not a dependency of this repo. The spec serves the
- * unpacked 1.127 runtime from /tmp when present; prepare it with:
- *   npm pack cesium@1.127.0 --ignore-scripts --pack-destination /tmp
- *   mkdir -p /tmp/cesiumpkg && tar -xzf /tmp/cesium-1.127.0.tgz -C /tmp/cesiumpkg
+ * Cesium stays an optional peer; the N09 fixture needs the pinned runtime.
+ * Provision it reproducibly (Linux/Windows, no /tmp coupling) with:
+ *   npm run cesium:prepare
+ * Override with POTREE_CESIUM_VERSION / POTREE_CESIUM_CACHE.
  */
-const CESIUM_ROOT = normalize('/tmp/cesiumpkg/package/Build/Cesium');
+const CESIUM_ROOT = normalize(cesiumRoot());
+const CESIUM_ENTRY = normalize(cesiumEntry());
 
 const MIME: Record<string, string> = {
 	'.js': 'text/javascript',
@@ -331,10 +333,14 @@ test.describe('N07 projection', () => {
 });
 
 test.describe('N09 Cesium handoff', () => {
-	test.skip(
-		!existsSync(join(CESIUM_ROOT, 'Cesium.js')),
-		`Cesium runtime not unpacked at ${CESIUM_ROOT}; see the spec header`
-	);
+	test.beforeAll(() => {
+		if (existsSync(CESIUM_ENTRY)) return;
+		throw new Error(
+			`Cesium ${CESIUM_VERSION} runtime missing at ${CESIUM_ROOT}.\n` +
+				'Provision it with: npm run cesium:prepare\n' +
+				'(or point POTREE_CESIUM_CACHE at a cache prepared by that command).'
+		);
+	});
 
 	test('real Cesium owns the camera, tools own input, and cleanup restores both', async ({ page }) => {
 		await serveCesium(page);

@@ -25,3 +25,9 @@ pointclouds/F
 
 # Test artifacts
 test-results/
+
+# Local Cesium runtime cache for tests/browser/camera-cesium.spec.ts
+/.cache/
+
+# Orca worker task specs (local orchestration only)
+.orca-specs/

@@ -1,1 +1,19 @@
+{
+  "stats": {
+    "clouds": [
+      "lion"
+    ],
+    "canvases": 1,
     "pixels": 0.03201388888888889
+  },
+  "roundtrip": {
+    "emptied": 0,
+    "restored": 1
+  },
+  "net": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  }
+}

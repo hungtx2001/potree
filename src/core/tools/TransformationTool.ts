@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as TWEEN from '@tweenjs/tween.js';
 import { Utils } from '../utils/Utils.js';
-import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 import { Volume } from './Volume.js';
 import { ClipVolume } from './ClipVolume.js';
 
@@ -239,8 +239,7 @@ export class TransformationTool {
 		const sgPlane = new THREE.PlaneGeometry(4, 4, 1, 1);
 		const sgLowPolySphere = new THREE.SphereGeometry(1, 16, 16);
 
-		const res = runtime.resourcePath || './resources';
-		const texture = new THREE.TextureLoader().load(`${res}/icons/eye_2.png`);
+		const texture = new THREE.TextureLoader().load(resolveResourceUrl('icons/eye_2.png'));
 
 		for (const handleName of Object.keys(this.focusHandles)) {
 			const handle = this.focusHandles[handleName];

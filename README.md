@@ -116,7 +116,7 @@ export function App() {
 - The canvas always fills its container; a floating top-center toolbar groups navigation, display, measurement, clipping, annotation/camera, layers, classification, and settings actions.
 - Overlay drawers open on the right without resizing the render canvas. Press `Escape` to close the active panel or cancel an in-progress insertion.
 - Pass `toolbar={false}` to hide the toolbar, or `showSidebar` to open the Layers drawer initially.
-- For custom layouts, compose `usePotree` with `FloatingToolbar`, `LayersPanel`, and `SettingsPanel`. `usePotree` is React Strict-Mode safe, cancels in-flight loads on URL change/unmount, and exposes a stable `destroy()`.
+- For custom layouts, compose `usePotree` with `FloatingToolbar`, `LayersPanel`, and `SettingsPanel`. `usePotree` is React Strict-Mode safe, aborts the pending metadata request on URL change/unmount (a late result is disposed), and exposes a stable `destroy()`.
 
 ### Cesium Synchronization
 
@@ -139,6 +139,41 @@ viewer.setCesiumViewer(cesiumViewer, projection, Cesium, {
 ```
 
 > `CesiumControls` does not convert ellipsoidal heights to a local vertical datum; supply a projection that matches your height reference.
+
+## Public API & Events
+
+All entry points are typed; the tarball ships the declarations and the CSS entry
+resolves to `dist/potree.css`. `Viewer`, `Scene`, `PointCloudOctree`, controls,
+and tools extend the core `EventDispatcher`: `addEventListener(type, listener)`,
+`removeEventListener`, `hasEventListener`, and inside the library
+`dispatchEvent({ type, ...payload })`.
+
+Common `Viewer` methods:
+
+- Lifecycle: `destroy()` (idempotent), `setScene(scene)` (the current scene is `viewer.scene`).
+- Camera: `fitToScreen(factor?, animationDuration?)`, `zoomTo(node, factor?, animationDuration?)`,
+  `setCameraMode(mode)`, `setControls(controls)`, `setCesiumViewer(...)`.
+- Loading: `viewer.loadPointCloud(url, name)` / the exported `loadPointCloud(url, name)`;
+  add the returned `pointcloud` to `viewer.scene` or use `viewer.scene.addPointCloud(pointcloud)`.
+- Display: `setPointBudget`, `setFOV`, `setEDLEnabled`, `setBackground`,
+  `setPointSize`, `setPointSizing('fixed' | 'attenuated' | 'adaptive')`, `setOpacity`,
+  `setClassificationVisibility(key, visible)`.
+- Serialization: `async viewer.loadProject(url)` / `viewer.saveProject()` (the exported
+  `LoadProject` / `SaveProject` helpers take a JSON object).
+
+Representative `Viewer` events (the full set is declared in `dist/viewer/viewer.d.ts`):
+
+| Event | Payload |
+| :--- | :--- |
+| `scene_changed` | `{ scene, oldScene }` |
+| `pointcloud_added` / `pointcloud_removed` | `{ pointcloud }` |
+| `focusing_started` / `focusing_finished` / `focusing_cancelled` | `{ target, reason? }` |
+| `controls_changed` | `{ controls }` |
+| `background_changed`, `point_budget_changed`, `fov_changed`, `use_edl_changed`, `camera_changed` | `{ viewer }` |
+| `render.pass.begin` / `render.pass.end` | render-hook events |
+
+Listeners are not removed by `Viewer.destroy()`; remove your own listeners when
+your component unmounts.
 
 ## Supported Formats
 
@@ -237,19 +272,45 @@ const PotreeViewer = dynamic(
 - **No vertical-datum conversion** — heights are used as returned by the supplied projection.
 - **Standalone `.las`/`.laz` files** — decoding primitives and Potree node files are supported, but there is no high-level streaming viewer loader for single `.las`/`.laz` files. LAS 1.4 point formats 9–10 are rejected (`laz-perf` limit).
 - **Cesium is optional and injected** — not bundled and never resolved from globals.
+- **No translations** — `Viewer.setLanguage()` is a legacy no-op kept for call-site compatibility; it warns once. UI strings are English-only in `2.0.0-alpha.1`.
 
 ## Development
 
 ```bash
-npm ci
+npm ci                    # requires Node >= 20.19.0
 npm run dev               # start Vite dev server with examples/
 npm run typecheck         # tsc --noEmit
 npm run lint              # oxlint src
-npm test                  # vitest run
+npm test                  # vitest run (node environment)
 npm run test:watch        # vitest in watch mode
 npm run build             # build ESM bundles, .d.ts types, workers, and scoped CSS
 npm run package:validate  # publint + are-the-types-wrong (esm-only)
 ```
+
+### Browser tests and the optional Cesium runtime
+
+Cesium is an optional peer and is not installed into the repository's
+`node_modules`. The N09 camera/Cesium browser test needs the pinned runtime; it
+is provisioned into a private, gitignored cache (default `.cache/cesium`) without
+mutating shared dependencies or using OS-specific `/tmp`/`tar` paths:
+
+```bash
+npm run cesium:prepare    # npm install --prefix .cache/cesium (Linux, macOS, Windows)
+npm run test:cesium       # build + provision + camera-cesium.spec.ts
+npm run test:browser      # build + provision + full Playwright suite
+```
+
+- Override with `POTREE_CESIUM_VERSION` (default `1.127.0`) and
+  `POTREE_CESIUM_CACHE` (default `<repo>/.cache/cesium`).
+- If the runtime is absent the N09 test fails with the exact
+  `npm run cesium:prepare` command instead of silently skipping.
+- On Windows the cache path is
+  `.cache\cesium\cesium-1.127.0\node_modules\cesium\Build\Cesium`; PowerShell
+  environment assignment is `$env:POTREE_CESIUM_CACHE='D:\potree-cache\cesium'`.
+- `node scripts/gpu-probe.mjs` prints the Chromium WebGL renderer;
+  add `--require-hardware` to fail on SwiftShader/llvmpipe. See
+  [docs/release/GPU-ACCEPTANCE.md](docs/release/GPU-ACCEPTANCE.md) before any
+  physical-GPU acceptance claim.
 
 ### Examples & Docs
 
@@ -261,6 +322,9 @@ npm run package:validate  # publint + are-the-types-wrong (esm-only)
   - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
   - [docs/LIFECYCLE.md](docs/LIFECYCLE.md)
 - Build output layout: `dist/{potree,core,react,cesium}.js`, `dist/*.d.ts`, chunk/worker/wasm assets, `dist/potree.css`, and `resources/`.
+- Release validation: [docs/release/GPU-ACCEPTANCE.md](docs/release/GPU-ACCEPTANCE.md)
+  and `docs/functional-audit/agents/release-readiness-completion.md` (package
+  audit, tarball contents, sizes and fresh-install evidence).
 
 ## License & Credits
 

@@ -7,6 +7,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { TextSprite } from '../tools/TextSprite.js';
 import { Utils } from '../utils/Utils.js';
 import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 
 const fakeCam = new THREE.PerspectiveCamera();
 
@@ -416,7 +417,7 @@ export class VRControls extends EventDispatcher {
 	}
 
 	public createInfo(): THREE.Mesh {
-		const texture = new THREE.TextureLoader().load(`${runtime.resourcePath}/images/vr_controller_help.jpg`);
+		const texture = new THREE.TextureLoader().load(resolveResourceUrl('images/vr_controller_help.jpg'));
 		const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
 		const infoMaterial = new THREE.MeshBasicMaterial({ map: texture });
 		const infoNode = new THREE.Mesh(plane, infoMaterial);

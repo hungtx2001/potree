@@ -5,7 +5,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
 	viewers: [] as any[],
-	loads: [] as Array<{ url: string; name?: string; resolve: (v: any) => void; reject: (e: unknown) => void }>,
+	loads: [] as Array<{
+		url: string;
+		name?: string;
+		signal?: AbortSignal;
+		resolve: (v: any) => void;
+		reject: (e: unknown) => void;
+	}>,
 }));
 
 vi.mock('../../src/viewer/viewer.js', () => {
@@ -49,9 +55,9 @@ vi.mock('../../src/viewer/viewer.js', () => {
 });
 
 vi.mock('../../src/core/index.js', () => ({
-	loadPointCloud: (url: string, name?: string) => {
+	loadPointCloud: (url: string, name?: string, _callback?: unknown, options?: { signal?: AbortSignal }) => {
 		const { promise, resolve, reject } = Promise.withResolvers<any>();
-		mocks.loads.push({ url, name, resolve, reject });
+		mocks.loads.push({ url, name, signal: options?.signal, resolve, reject });
 		return promise;
 	},
 }));
@@ -136,6 +142,8 @@ describe('usePotree under React 19 StrictMode', () => {
 
 		hook.rerender({ url: 'b/cloud.js', onPointcloudLoaded: second });
 		await waitFor(() => expect(mocks.loads).toHaveLength(2));
+		expect(mocks.loads[0].signal?.aborted).toBe(true);
+		expect(mocks.loads[1].signal?.aborted).toBe(false);
 
 		await act(async () => {
 			mocks.loads[0].resolve({ pointcloud: { name: 'stale', dispose: staleDispose } });
@@ -144,6 +152,7 @@ describe('usePotree under React 19 StrictMode', () => {
 		expect(staleDispose).toHaveBeenCalledTimes(1);
 
 		hook.unmount();
+		expect(mocks.loads[1].signal?.aborted).toBe(true);
 		await act(async () => {
 			mocks.loads[1].resolve({ pointcloud: { name: 'late', dispose: lateDispose } });
 		});

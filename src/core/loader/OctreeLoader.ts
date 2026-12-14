@@ -334,8 +334,8 @@ export class OctreeLoader {
 		return attributes;
 	}
 
-	static async load(url: string): Promise<{ geometry: OctreeGeometry }> {
-		const response = await fetch(url);
+	static async load(url: string, signal?: AbortSignal): Promise<{ geometry: OctreeGeometry }> {
+		const response = await fetch(url, { signal });
 		const metadata = await response.json();
 
 		const attributes = OctreeLoader.parseAttributes(metadata.attributes);

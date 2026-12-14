@@ -144,9 +144,10 @@ export function usePotree(
 		if (!url) return;
 
 		let cancelled = false;
+		const controller = new AbortController();
 		const name = optionsRef.current.pointcloudName || 'pointcloud';
 
-		loadPointCloud(url, name)
+		loadPointCloud(url, name, undefined, { signal: controller.signal })
 			.then((result) => {
 				if (cancelled || viewerRef.current !== viewer) {
 					// The load outlived this effect/viewer; no scene owns the cloud, so
@@ -173,6 +174,7 @@ export function usePotree(
 
 		return () => {
 			cancelled = true;
+			controller.abort();
 		};
 	}, [viewer, options.pointcloudUrl]);
 

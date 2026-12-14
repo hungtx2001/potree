@@ -1,1 +1,16 @@
+{
+  "stats": {
+    "clouds": [
+      "lion"
+    ],
+    "canvases": 1,
     "pixels": 0.03166666666666667,
+    "webpack": true
+  },
+  "net": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  }
+}

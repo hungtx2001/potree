@@ -5,7 +5,7 @@ import { Gradients } from './Gradients.js';
 import { ClassificationScheme } from './ClassificationScheme.js';
 import { PointSizeType, PointShape, TreeType, ElevationGradientRepeat } from '../types.js';
 import { Utils } from '../utils/Utils.js';
-import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 
 export interface PointCloudMaterialParameters {
 	size?: number;
@@ -1011,8 +1011,7 @@ export class PointCloudMaterial extends THREE.RawShaderMaterial {
 	}
 
 	static generateMatcapTexture(matcap: string): THREE.Texture {
-		const base = runtime.resourcePath || './resources';
-		const url = `${base}/textures/matcap/${matcap}`;
+		const url = resolveResourceUrl(`textures/matcap/${matcap}`);
 		const texture = new THREE.TextureLoader().load(url);
 		texture.magFilter = THREE.LinearFilter;
 		texture.minFilter = THREE.LinearFilter;

@@ -1,4 +1,4 @@
-import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 
 export class Message {
 	content: string | HTMLElement;
@@ -9,8 +9,6 @@ export class Message {
 	constructor(content: string | HTMLElement) {
 		this.content = content;
 
-		const res = runtime.resourcePath || './resources';
-
 		this.element = document.createElement('div');
 		this.element.className = 'potree_message';
 
@@ -19,7 +17,7 @@ export class Message {
 		this.element.appendChild(this.elContainer);
 
 		this.elClose = document.createElement('img');
-		this.elClose.src = `${res}/icons/close.svg`;
+		this.elClose.src = resolveResourceUrl('icons/close.svg');
 		this.elClose.className = 'button-icon';
 		this.elClose.style.cssText = 'width: 16px; height: 16px; cursor: pointer;';
 		this.element.appendChild(this.elClose);

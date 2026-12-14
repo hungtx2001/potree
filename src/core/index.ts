@@ -74,6 +74,7 @@ export { EDLRenderer } from './rendering/EDLRenderer.js';
 export { HQSplatRenderer } from './rendering/HQSplatRenderer.js';
 export { StandardRenderer } from './rendering/StandardRenderer.js';
 export { runtime, workerPool, lru, version as runtimeVersion, type RuntimeConfig } from './runtime/runtime.js';
+export { resolveResourceUrl } from './runtime/resources.js';
 export { LRU, LRUItem } from './runtime/LRU.js';
 export { WorkerPool, WorkerUnavailableError, workerNameFromKey, type WorkerFactory } from './runtime/WorkerPool.js';
 
@@ -127,7 +128,7 @@ import { EptLoader, CopcLoader } from './loader/EptLoader.js';
 import { PointCloudOctree } from './octree/PointCloudOctree.js';
 import { PointCloudArena4DGeometry } from './arena4d/PointCloudArena4DGeometry.js';
 import { PointCloudArena4D } from './arena4d/PointCloudArena4D.js';
-import type { LoadPointCloudResult } from './types.js';
+import type { LoadPointCloudOptions, LoadPointCloudResult } from './types.js';
 
 export const version = {
 	major: 2,
@@ -135,21 +136,44 @@ export const version = {
 	suffix: '.0-alpha.1'
 };
 
+function abortError(): Error {
+	const error = new Error('Point cloud load aborted');
+	error.name = 'AbortError';
+	return error;
+}
+
 /**
- * Universal Point Cloud Loader helper for potree/core
+ * Universal Point Cloud Loader helper for potree/core.
+ *
+ * `options.signal` aborts the metadata request and rejects with an
+ * `AbortError`; node streaming after that point is owned by the returned
+ * point cloud and stopped by `PointCloudTree.dispose()`.
  */
 export function loadPointCloud(
 	path: string,
 	name?: string,
-	callback?: (res: LoadPointCloudResult) => void
+	callback?: (res: LoadPointCloudResult) => void,
+	options: LoadPointCloudOptions = {}
 ): Promise<LoadPointCloudResult> {
 	return new Promise((resolve, reject) => {
+		const { signal } = options;
+
 		if (!path) {
 			reject(new Error("Path is required"));
 			return;
 		}
 
+		if (signal?.aborted) {
+			reject(abortError());
+			return;
+		}
+
 		const handlePointCloud = (pointcloud: PointCloudOctree | PointCloudArena4D) => {
+			if (signal?.aborted) {
+				pointcloud.dispose?.();
+				reject(abortError());
+				return;
+			}
 			pointcloud.name = name || 'pointcloud';
 			// PointCloudOctree constructor already copies geometry.offset to pointcloud.position
 
@@ -167,6 +191,10 @@ export function loadPointCloud(
 		};
 
 		const handleLoaded = (geometry: unknown) => {
+			if (signal?.aborted) {
+				reject(abortError());
+				return;
+			}
 			if (!geometry) {
 				const err = new Error(`Failed to load point cloud from: ${path}`);
 				if (callback) callback({ type: 'loading_failed', error: err });
@@ -177,13 +205,13 @@ export function loadPointCloud(
 		};
 
 		if (path.includes('ept.json')) {
-			EptLoader.load(path, handleLoaded).catch(reject);
+			EptLoader.load(path, handleLoaded, signal).catch(reject);
 		} else if (path.includes('.copc.laz')) {
 			CopcLoader.load(path, handleLoaded).catch(reject);
 		} else if (path.includes('cloud.js')) {
-			POCLoader.load(path, handleLoaded);
+			POCLoader.load(path, handleLoaded, signal);
 		} else if (path.includes('metadata.json')) {
-			OctreeLoader.load(path).then((e: any) => {
+			OctreeLoader.load(path, signal).then((e: any) => {
 				if (!e || !e.geometry) {
 					handleLoaded(null);
 				} else {

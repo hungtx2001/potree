@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Potree consumer — Vite React</title>
+		<script>
+			window.__listenerProbe = { window: {}, document: {} };
+			const probe = window.__listenerProbe;
+			const originalAdd = EventTarget.prototype.addEventListener;
+			const originalRemove = EventTarget.prototype.removeEventListener;
+			EventTarget.prototype.addEventListener = function (type, listener, options) {
+				const bucket = this === window ? probe.window : this === document ? probe.document : null;
+				if (bucket) bucket[type] = (bucket[type] || 0) + 1;
+				return originalAdd.call(this, type, listener, options);
+			};
+			EventTarget.prototype.removeEventListener = function (type, listener, options) {
+				const bucket = this === window ? probe.window : this === document ? probe.document : null;
+				if (bucket) bucket[type] = (bucket[type] || 0) - 1;
+				return originalRemove.call(this, type, listener, options);
+			};
+		</script>
+		<style>
+			html, body, #root { margin: 0; height: 100%; background: #000; }
+			.route { width: 100%; height: 100%; }
+		</style>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/main.jsx"></script>
+	</body>
+</html>

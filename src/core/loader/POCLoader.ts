@@ -86,8 +86,12 @@ export function parseAttributes(cloudjs: any): PointAttributes {
 }
 
 export class POCLoader {
-	static load(url: string, callback?: (geometry: PointCloudOctreeGeometry | null) => void): void {
-		fetch(url)
+	static load(
+		url: string,
+		callback?: (geometry: PointCloudOctreeGeometry | null) => void,
+		signal?: AbortSignal,
+	): void {
+		fetch(url, { signal })
 			.then(response => {
 				if (!response.ok) {
 					throw new Error(`Failed to load cloud.js! HTTP status: ${response.status}, file: ${url}`);

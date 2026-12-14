@@ -15,10 +15,7 @@ export { workerPool, lru, runtime };
 export const version = runtime.version;
 export const debug = runtime.debug;
 
-export let pointBudget = runtime.pointBudget;
-export let framenumber = runtime.framenumber;
-export let numNodesLoading = runtime.numNodesLoading;
-export let maxNodesLoading = runtime.maxNodesLoading;
-
-export const scriptPath = runtime.scriptPath;
-export const resourcePath = runtime.resourcePath;
+// Mutable runtime counters/paths live on `runtime` (`runtime.pointBudget`,
+// `runtime.numNodesLoading`, `runtime.resourcePath`, ...). The old top-level
+// `pointBudget`/`framenumber`/... bindings were snapshots taken at import and
+// never observed later updates, so they are not re-exported here.

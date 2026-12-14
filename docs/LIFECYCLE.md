@@ -9,13 +9,13 @@ and starts the animation loop. `destroy()` is idempotent and:
 - cancels active insertions;
 - removes canvas/window/document listeners and the resize observer;
 - destroys owned profile window/controller;
-- cancels active insertions and clears the drag;
 - disposes point clouds and annotation resources;
 - releases the WebGL context where the browser supports it;
 - removes the `.potree_container` class only if the viewer added it.
 
 After `destroy()`, methods are no-ops or throw intentionally. Async callbacks that resolve
-later must check the destroyed flag; React `usePotree` also cancels its load promise.
+later must check the destroyed flag; React `usePotree` aborts its pending metadata request
+and disposes a late result.
 
 ## Scene
 
@@ -74,9 +74,9 @@ node is no longer wanted; stale responses must not overwrite newer state.
 ## React
 
 `usePotree` owns one viewer per container, survives StrictMode's double effect, keeps
-`destroy` stable, and cancels a pending `loadPointCloud` when the URL changes or the hook
-unmounts. The React panel owns the `ProfileWindowController` it creates and destroys it on
-close/unmount.
+`destroy` stable, and aborts the pending `loadPointCloud` metadata request when the URL
+changes or the hook unmounts (a result that still arrives is disposed). The React panel owns
+the `ProfileWindowController` it creates and destroys it on close/unmount.
 
 ## Package-level imports
 

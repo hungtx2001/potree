@@ -30,9 +30,15 @@ if (currentScript && 'src' in currentScript && currentScript.src) {
 }
 
 // The tarball ships assets at `<package>/resources`, i.e. one level above
-// `dist/`. Bundlers that inline the module must call
-// `runtime.setResourcePath(...)` (documented in the package README).
-const defaultResourcePath = defaultScriptPath ? `${defaultScriptPath}/../resources` : '';
+// `dist/`. The source tree keeps them three levels above
+// `src/core/runtime/runtime.ts`, so `npm run dev` examples resolve without a
+// manual override. Bundlers that inline the module into their own chunk must
+// still call `runtime.setResourcePath(...)` (documented in the package README).
+const defaultResourcePath = defaultScriptPath
+	? defaultScriptPath.endsWith('/src/core/runtime')
+		? `${defaultScriptPath}/../../../resources`
+		: `${defaultScriptPath}/../resources`
+	: '';
 
 export const version = {
 	major: 2,

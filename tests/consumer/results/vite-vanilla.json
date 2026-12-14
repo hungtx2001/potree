@@ -1,0 +1,303 @@
+{
+  "initial": {
+    "clouds": [
+      "lion"
+    ],
+    "canvases": 1,
+    "pixels": 0.1824537037037037,
+    "listeners": {
+      "window": {
+        "error": 1,
+        "unhandledrejection": 1,
+        "deviceorientationabsolute": 1,
+        "orientationchange": 1,
+        "__playwright_global_listeners_check__": 1,
+        "mousemove": 1,
+        "pointerdown": 1,
+        "pointerup": 1,
+        "touchstart": 1,
+        "touchend": 1,
+        "touchcancel": 1,
+        "mousedown": 1,
+        "mouseup": 1,
+        "click": 1,
+        "auxclick": 1,
+        "dblclick": 1,
+        "contextmenu": 1
+      },
+      "document": {
+        "keydown": 1
+      }
+    },
+    "rendererSize": [
+      1024,
+      768
+    ],
+    "viewerDestroyed": false
+  },
+  "second": {
+    "clouds": [
+      "lion",
+      "lion_las"
+    ],
+    "canvases": 1,
+    "pixels": 0.09115740740740741,
+    "listeners": {
+      "window": {
+        "error": 1,
+        "unhandledrejection": 1,
+        "deviceorientationabsolute": 1,
+        "orientationchange": 1,
+        "__playwright_global_listeners_check__": 1,
+        "mousemove": 1,
+        "pointerdown": 1,
+        "pointerup": 1,
+        "touchstart": 1,
+        "touchend": 1,
+        "touchcancel": 1,
+        "mousedown": 1,
+        "mouseup": 1,
+        "click": 1,
+        "auxclick": 1,
+        "dblclick": 1,
+        "contextmenu": 1
+      },
+      "document": {
+        "keydown": 1
+      }
+    },
+    "rendererSize": [
+      1024,
+      768
+    ],
+    "viewerDestroyed": false
+  },
+  "switched": {
+    "clouds": [
+      "lion_las"
+    ],
+    "canvases": 1,
+    "pixels": 0.17782407407407408,
+    "listeners": {
+      "window": {
+        "error": 1,
+        "unhandledrejection": 1,
+        "deviceorientationabsolute": 1,
+        "orientationchange": 1,
+        "__playwright_global_listeners_check__": 1,
+        "mousemove": 1,
+        "pointerdown": 1,
+        "pointerup": 1,
+        "touchstart": 1,
+        "touchend": 1,
+        "touchcancel": 1,
+        "mousedown": 1,
+        "mouseup": 1,
+        "click": 1,
+        "auxclick": 1,
+        "dblclick": 1,
+        "contextmenu": 1
+      },
+      "document": {
+        "keydown": 1
+      }
+    },
+    "rendererSize": [
+      1024,
+      768
+    ],
+    "viewerDestroyed": false
+  },
+  "resized": {
+    "clouds": [
+      "lion_las"
+    ],
+    "canvases": 1,
+    "pixels": 0.17981481481481482,
+    "listeners": {
+      "window": {
+        "error": 1,
+        "unhandledrejection": 1,
+        "deviceorientationabsolute": 1,
+        "orientationchange": 1,
+        "__playwright_global_listeners_check__": 1,
+        "mousemove": 1,
+        "pointerdown": 1,
+        "pointerup": 1,
+        "touchstart": 1,
+        "touchend": 1,
+        "touchcancel": 1,
+        "mousedown": 1,
+        "mouseup": 1,
+        "click": 1,
+        "auxclick": 1,
+        "dblclick": 1,
+        "contextmenu": 1
+      },
+      "document": {
+        "keydown": 1
+      }
+    },
+    "rendererSize": [
+      640,
+      360
+    ],
+    "viewerDestroyed": false
+  },
+  "tools": [
+    {
+      "type": "distance",
+      "name": "Distance",
+      "sceneMeasurements": 1,
+      "markers": 1
+    },
+    {
+      "type": "area",
+      "name": "Area",
+      "sceneMeasurements": 1,
+      "markers": 1
+    },
+    {
+      "type": "height",
+      "name": "Height",
+      "sceneMeasurements": 1,
+      "markers": 1
+    }
+  ],
+  "roundtrip": {
+    "savedUrls": [
+      "/pointclouds/lion_takanawa_las/cloud.js"
+    ],
+    "emptied": 0,
+    "restored": 1,
+    "type": "Potree"
+  },
+  "lifecycle": {
+    "afterDestroy": {
+      "canvases": 0,
+      "listeners": {
+        "window": {
+          "error": 1,
+          "unhandledrejection": 1,
+          "__playwright_global_listeners_check__": 1,
+          "mousemove": 1,
+          "pointerdown": 1,
+          "pointerup": 1,
+          "touchstart": 1,
+          "touchend": 1,
+          "touchcancel": 1,
+          "mousedown": 1,
+          "mouseup": 1,
+          "click": 1,
+          "auxclick": 1,
+          "dblclick": 1,
+          "contextmenu": 1
+        },
+        "document": {}
+      }
+    },
+    "afterReinit": {
+      "clouds": [
+        "lion"
+      ],
+      "canvases": 1,
+      "pixels": 0.16925925925925925,
+      "listeners": {
+        "window": {
+          "error": 1,
+          "unhandledrejection": 1,
+          "deviceorientationabsolute": 1,
+          "orientationchange": 1,
+          "__playwright_global_listeners_check__": 1,
+          "mousemove": 1,
+          "pointerdown": 1,
+          "pointerup": 1,
+          "touchstart": 1,
+          "touchend": 1,
+          "touchcancel": 1,
+          "mousedown": 1,
+          "mouseup": 1,
+          "click": 1,
+          "auxclick": 1,
+          "dblclick": 1,
+          "contextmenu": 1
+        },
+        "document": {
+          "keydown": 1
+        }
+      },
+      "rendererSize": [
+        640,
+        360
+      ],
+      "viewerDestroyed": false
+    }
+  },
+  "listeners": {
+    "afterDestroy": {
+      "canvases": 0,
+      "listeners": {
+        "window": {
+          "error": 1,
+          "unhandledrejection": 1,
+          "__playwright_global_listeners_check__": 1,
+          "mousemove": 1,
+          "pointerdown": 1,
+          "pointerup": 1,
+          "touchstart": 1,
+          "touchend": 1,
+          "touchcancel": 1,
+          "mousedown": 1,
+          "mouseup": 1,
+          "click": 1,
+          "auxclick": 1,
+          "dblclick": 1,
+          "contextmenu": 1
+        },
+        "document": {}
+      }
+    },
+    "afterReinit": {
+      "clouds": [
+        "lion"
+      ],
+      "canvases": 1,
+      "pixels": 0.16925925925925925,
+      "listeners": {
+        "window": {
+          "error": 1,
+          "unhandledrejection": 1,
+          "deviceorientationabsolute": 1,
+          "orientationchange": 1,
+          "__playwright_global_listeners_check__": 1,
+          "mousemove": 1,
+          "pointerdown": 1,
+          "pointerup": 1,
+          "touchstart": 1,
+          "touchend": 1,
+          "touchcancel": 1,
+          "mousedown": 1,
+          "mouseup": 1,
+          "click": 1,
+          "auxclick": 1,
+          "dblclick": 1,
+          "contextmenu": 1
+        },
+        "document": {
+          "keydown": 1
+        }
+      },
+      "rendererSize": [
+        640,
+        360
+      ],
+      "viewerDestroyed": false
+    }
+  },
+  "net": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  }
+}

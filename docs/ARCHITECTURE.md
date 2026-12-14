@@ -75,11 +75,18 @@ state live in `PotreeStore`; the UI reads viewer state through the store.
 
 ## Package boundaries
 
-- `dist/core.js|cjs` — headless engine (no DOM access at import time).
-- `dist/potree.js|cjs` — viewer engine.
-- `dist/react.js|cjs` — React adapter/components.
-- `dist/cesium.js|cjs` — Cesium integration.
+- `dist/core.js` — headless engine (no DOM access at import time).
+- `dist/potree.js` — viewer engine.
+- `dist/react.js` — React adapter/components.
+- `dist/cesium.js` — Cesium integration.
 - `dist/potree.css` — styles scoped to `.potree_container`.
+
+The published tarball is ESM-only (`"type": "module"`) and declares `types` next
+to every JS entry. `files` whitelists the build output, declarations, CSS,
+workers/WASM assets and `resources/`; tests, examples, source maps, sample
+models/shapefiles and the Cesium test cache are not published. Runtime assets
+resolve through `runtime.resourcePath` (default `./resources`), which consumers
+can override to a CDN or subpath base.
 
 React, Cesium, GeoPackage and proj4 are optional peers. Importing core must not pull the
 React or Cesium bundles.

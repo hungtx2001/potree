@@ -5,6 +5,7 @@ import { View } from './navigation/View.js';
 import { Utils } from './utils/Utils.js';
 import { EventDispatcher } from './EventDispatcher.js';
 import type { PointCloudOctree } from './octree/PointCloudOctree.js';
+import type { PointCloudArena4D } from './arena4d/PointCloudArena4D.js';
 import type { Measure } from './tools/Measure.js';
 import type { Profile } from './tools/Profile.js';
 import type { Volume } from './tools/Volume.js';
@@ -144,7 +145,7 @@ export class Scene extends EventDispatcher {
 		return height;
 	}
 
-	getBoundingBox(pointclouds: PointCloudOctree[] = this.pointclouds): THREE.Box3 {
+	getBoundingBox(pointclouds: Array<PointCloudOctree | PointCloudArena4D> = this.pointclouds): THREE.Box3 {
 		const box = new THREE.Box3();
 
 		this.scenePointCloud.updateMatrixWorld(true);
@@ -164,8 +165,8 @@ export class Scene extends EventDispatcher {
 		return box;
 	}
 
-	addPointCloud(pointcloud: PointCloudOctree): void {
-		this.pointclouds.push(pointcloud);
+	addPointCloud(pointcloud: PointCloudOctree | PointCloudArena4D): void {
+		this.pointclouds.push(pointcloud as PointCloudOctree);
 		this.scenePointCloud.add(pointcloud);
 		markVisibilityDirty();
 
@@ -182,8 +183,8 @@ export class Scene extends EventDispatcher {
 	 * add/remove cycles must not retain nodes. Pass `dispose = false` to detach a cloud you
 	 * intend to re-add later.
 	 */
-	removePointCloud(pointcloud: PointCloudOctree, dispose: boolean = true): void {
-		const index = this.pointclouds.indexOf(pointcloud);
+	removePointCloud(pointcloud: PointCloudOctree | PointCloudArena4D, dispose: boolean = true): void {
+		const index = this.pointclouds.indexOf(pointcloud as PointCloudOctree);
 		if (index > -1) {
 			this.pointclouds.splice(index, 1);
 			this.scenePointCloud.remove(pointcloud);

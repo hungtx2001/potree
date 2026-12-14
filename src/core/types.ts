@@ -106,8 +106,19 @@ export type KeyCodes = (typeof KeyCodes)[keyof typeof KeyCodes];
 
 export { PointAttribute, PointAttributes, PointAttributeTypes, type PointAttributeType } from './loader/PointAttributes.js';
 
+import type { PointCloudOctree } from './octree/PointCloudOctree.js';
+import type { PointCloudArena4D } from './arena4d/PointCloudArena4D.js';
+
+/** Point cloud tree returned by any supported loader (`loadPointCloud`, VPC). */
+export type LoadedPointCloud = PointCloudOctree | PointCloudArena4D;
+
 export interface LoadPointCloudResult {
 	type: 'pointcloud_loaded' | 'loading_failed';
-	pointcloud?: any;
+	pointcloud?: LoadedPointCloud;
 	error?: Error;
+}
+
+export interface LoadPointCloudOptions {
+	/** Aborts the metadata request and rejects with an `AbortError`. */
+	signal?: AbortSignal;
 }

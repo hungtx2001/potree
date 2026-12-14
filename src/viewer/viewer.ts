@@ -44,6 +44,7 @@ import * as TWEEN from '@tweenjs/tween.js';
 import JSON5 from 'json5';
 import proj4 from 'proj4';
 import { runtime } from "../core/runtime/runtime.js";
+import { resolveResourceUrl } from "../core/runtime/resources.js";
 import { markVisibilityDirty, updatePointClouds } from "../core/rendering/Potree_update_visibility.js";
 import { saveProject } from "./SaveProject.js";
 import { loadProject } from "./LoadProject.js";
@@ -51,11 +52,84 @@ import { GeoPackageLoader } from "../core/loader/GeoPackageLoader.js";
 import { FloatingToolbar } from "./ui/FloatingToolbar.js";
 import { PotreeStore } from "./store/PotreeStore.js";
 import { loadPointCloud } from "../core/index.js";
+import type { PointCloudOctree } from "../core/octree/PointCloudOctree.js";
+import type { EventRecord } from "../core/EventDispatcher.js";
+import type { LoadedPointCloud, LoadPointCloudOptions, LoadPointCloudResult } from "../core/types.js";
 
+/** Payload of `ViewerArgs.onPointCloudLoaded` and the `pointcloud_loaded` event. */
+export interface PointCloudLoadedEvent {
+	type: 'pointcloud_loaded';
+	target?: Viewer;
+	pointcloud: LoadedPointCloud;
+}
+
+type ViewerChangeEvent<T extends string> = {
+	type: T;
+	target?: Viewer;
+	viewer: Viewer;
+};
+
+/**
+ * Events dispatched by `Viewer.addEventListener`. Names outside this map still
+ * type-check through the base `EventDispatcher` signature.
+ */
+export interface ViewerEventMap {
+	pointcloud_added: { type: 'pointcloud_added'; target?: Viewer; pointcloud: LoadedPointCloud };
+	pointcloud_removed: { type: 'pointcloud_removed'; target?: Viewer; pointcloud: LoadedPointCloud };
+	pointcloud_loaded: PointCloudLoadedEvent;
+	object_removed: { type: 'object_removed'; target?: Viewer; object: unknown };
+	scene_changed: { type: 'scene_changed'; target?: Viewer; scene: Scene; oldScene: Scene | null };
+	controls_changed: { type: 'controls_changed'; target?: Viewer; controls: unknown };
+	cancel_insertions: { type: 'cancel_insertions'; target?: Viewer };
+	minnodesize_changed: ViewerChangeEvent<'minnodesize_changed'>;
+	background_changed: ViewerChangeEvent<'background_changed'>;
+	show_boundingbox_changed: ViewerChangeEvent<'show_boundingbox_changed'>;
+	move_speed_changed: ViewerChangeEvent<'move_speed_changed'> & { speed: number };
+	freeze_changed: ViewerChangeEvent<'freeze_changed'>;
+	cliptask_changed: ViewerChangeEvent<'cliptask_changed'>;
+	clipmethod_changed: ViewerChangeEvent<'clipmethod_changed'>;
+	elevation_gradient_repeat_changed: ViewerChangeEvent<'elevation_gradient_repeat_changed'>;
+	point_budget_changed: ViewerChangeEvent<'point_budget_changed'>;
+	point_size_changed: ViewerChangeEvent<'point_size_changed'>;
+	point_sizing_changed: ViewerChangeEvent<'point_sizing_changed'>;
+	opacity_changed: ViewerChangeEvent<'opacity_changed'>;
+	material_changed: ViewerChangeEvent<'material_changed'>;
+	quality_changed: ViewerChangeEvent<'quality_changed'>;
+	show_annotations_changed: ViewerChangeEvent<'show_annotations_changed'>;
+	use_demcollisions_changed: ViewerChangeEvent<'use_demcollisions_changed'>;
+	use_edl_changed: ViewerChangeEvent<'use_edl_changed'>;
+	edl_radius_changed: ViewerChangeEvent<'edl_radius_changed'>;
+	edl_strength_changed: ViewerChangeEvent<'edl_strength_changed'>;
+	edl_opacity_changed: ViewerChangeEvent<'edl_opacity_changed'>;
+	fov_changed: ViewerChangeEvent<'fov_changed'>;
+	classifications_changed: ViewerChangeEvent<'classifications_changed'>;
+	classification_visibility_changed: ViewerChangeEvent<'classification_visibility_changed'>;
+	filter_return_number_range_changed: ViewerChangeEvent<'filter_return_number_range_changed'>;
+	filter_number_of_returns_range_changed: ViewerChangeEvent<'filter_number_of_returns_range_changed'>;
+	filter_gps_time_range_changed: ViewerChangeEvent<'filter_gps_time_range_changed'>;
+	filter_point_source_id_range_changed: ViewerChangeEvent<'filter_point_source_id_range_changed'>;
+	length_unit_changed: ViewerChangeEvent<'length_unit_changed'> & { value: LengthUnits };
+	focusing_started: { type: 'focusing_started'; target?: Viewer };
+	focusing_finished: { type: 'focusing_finished'; target?: Viewer };
+	focusing_cancelled: { type: 'focusing_cancelled'; target?: Viewer; reason: string };
+	camera_changed: ViewerChangeEvent<'camera_changed'>;
+	vr_start: { type: 'vr_start'; target?: Viewer };
+	vr_end: { type: 'vr_end'; target?: Viewer };
+	hq_unsupported: ViewerChangeEvent<'hq_unsupported'> & {
+		pointcloud: unknown;
+		property: 'shape' | 'opacity';
+		value: number;
+	};
+}
+
+export type ViewerEvent = ViewerEventMap[keyof ViewerEventMap];
+
+let languageSupportWarned = false;
 
 export interface ViewerArgs {
-	onPointCloudLoaded?: (e: any) => void;
+	onPointCloudLoaded?: (event: PointCloudLoadedEvent) => void;
 	noDragAndDrop?: boolean;
+	useDefaultRenderLoop?: boolean;
 	[key: string]: any;
 }
 
@@ -95,7 +169,7 @@ export class Viewer extends EventDispatcher {
 	descriptionContainer: HTMLElement | null;
 	annotationContainer: HTMLElement | null;
 	quickButtonsContainer: HTMLElement | null;
-	pointCloudLoadedCallback: (e: any) => void;
+	pointCloudLoadedCallback: (event: PointCloudLoadedEvent) => void;
 	server: any;
 	fov: number;
 	isFlipYZ: boolean;
@@ -370,6 +444,7 @@ export class Viewer extends EventDispatcher {
 					this.setMoveSpeed(speed);
 				}
 				this.dispatchEvent({ type: 'pointcloud_added', pointcloud: e.pointcloud });
+				this.pointCloudLoadedCallback({ type: 'pointcloud_loaded', target: this, pointcloud: e.pointcloud });
 			};
 
 			let onVolumeRemoved = (e) => {
@@ -613,7 +688,7 @@ export class Viewer extends EventDispatcher {
 	 * Removes the selected scene objects through their owning Scene API, reports
 	 * each removal, then clears selection, outlines and the transformation gizmo.
 	 */
-	deleteSelection() {
+	deleteSelection(): Array<Volume | PolygonClipVolume | Profile | Measure | ClipVolume | Annotation> {
 		const handler = this.inputHandler;
 		if (!handler || !this.scene) return [];
 
@@ -709,7 +784,7 @@ export class Viewer extends EventDispatcher {
 		}
 
 		if(bg === "skybox"){
-			this.skybox = Utils.loadSkybox(new URL(runtime.resourcePath + '/textures/skybox2/').href);
+			this.skybox = Utils.loadSkybox(resolveResourceUrl('textures/skybox2/'));
 		}
 
 		this.background = bg;
@@ -1326,7 +1401,7 @@ export class Viewer extends EventDispatcher {
 		}
 	};
 
-	getBoundingBox (pointclouds) {
+	getBoundingBox (pointclouds: PointCloudOctree[] = this.scene.pointclouds): THREE.Box3 {
 		return this.scene.getBoundingBox(pointclouds);
 	};
 
@@ -1635,7 +1710,7 @@ export class Viewer extends EventDispatcher {
 		}
 	};
 
-	onGUILoaded(callback){
+	onGUILoaded(callback: () => void): void {
 		if(this.guiLoaded){
 			callback();
 		}else{
@@ -1643,7 +1718,7 @@ export class Viewer extends EventDispatcher {
 		}
 	}
 
-	promiseGuiLoaded(){
+	promiseGuiLoaded(): Promise<void> {
 		return new Promise( resolve => {
 			if(this.guiLoaded){
 				resolve();
@@ -1885,7 +1960,7 @@ export class Viewer extends EventDispatcher {
 		this.renderArea = null;
 	}
 
-	loadGUI(callback){
+	loadGUI(callback?: () => void): Promise<void> {
 		if(callback){
 			this.onGUILoaded(callback);
 		}
@@ -1899,12 +1974,12 @@ export class Viewer extends EventDispatcher {
 			}
 
 			let imgMenuToggle = document.createElement('img');
-			imgMenuToggle.src = new URL(runtime.resourcePath + '/icons/menu_button.svg').href;
+			imgMenuToggle.src = resolveResourceUrl('icons/menu_button.svg');
 			imgMenuToggle.onclick = this.toggleSidebar.bind(this);
 			imgMenuToggle.classList.add('potree_menu_toggle');
 
 			let imgMapToggle = document.createElement('img');
-			imgMapToggle.src = new URL(runtime.resourcePath + '/icons/map_icon.png').href;
+			imgMapToggle.src = resolveResourceUrl('icons/map_icon.png');
 			imgMapToggle.style.display = 'none';
 			imgMapToggle.onclick = _e => { this.toggleMap(); };
 			imgMapToggle.id = 'potree_map_toggle';
@@ -1966,10 +2041,15 @@ export class Viewer extends EventDispatcher {
 		return this.promiseGuiLoaded();
 	}
 
-	setLanguage (lang) {
-		if (typeof i18n !== 'undefined' && i18n.setLng) {
-			i18n.setLng(lang);
-		}
+	/**
+	 * Not supported in 2.0.0-alpha.1: this build ships no UI translations.
+	 * Kept for legacy Potree call-site compatibility; warns once and leaves the
+	 * current language unchanged.
+	 */
+	setLanguage (lang: string): void {
+		if (languageSupportWarned) return;
+		languageSupportWarned = true;
+		console.warn(`[Potree] Viewer.setLanguage('${lang}') is not supported: this build ships no translations.`);
 	}
 
 	setServer (server) {
@@ -2985,8 +3065,13 @@ export class Viewer extends EventDispatcher {
 		}
 	}
 
-	loadPointCloud(url, name, callback){
-		return loadPointCloud(url, name, callback).then(res => {
+	loadPointCloud(
+		url: string,
+		name?: string,
+		callback?: (res: LoadPointCloudResult) => void,
+		options?: LoadPointCloudOptions,
+	): Promise<LoadPointCloudResult> {
+		return loadPointCloud(url, name, callback, options).then((res: LoadPointCloudResult) => {
 			if(res.pointcloud && !this._isDestroyed && this.scene){
 				this.scene.addPointCloud(res.pointcloud);
 			}else if(res.pointcloud){
@@ -3048,3 +3133,12 @@ export class Viewer extends EventDispatcher {
 		return message;
 	}
 };
+
+/**
+ * Typed overloads for the events `Viewer` itself dispatches. The generic
+ * `EventDispatcher` signature remains available for custom event names.
+ */
+export interface Viewer {
+	addEventListener<K extends keyof ViewerEventMap>(type: K, listener: (event: ViewerEventMap[K]) => void): void;
+	addEventListener(type: string, listener: (event: EventRecord) => void): void;
+}

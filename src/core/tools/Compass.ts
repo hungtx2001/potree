@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Utils } from '../utils/Utils.js';
-import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 
 export class Compass {
 	viewer: any;
@@ -52,8 +52,7 @@ export class Compass {
 	createElement(): HTMLImageElement {
 		const img = document.createElement('img');
 		img.style.cssText = 'position: absolute; top: 10px; right: 10px; z-index: 10000; width: 64px; cursor: pointer;';
-		const res = runtime.resourcePath || './resources';
-		img.src = `${res}/images/compas.svg`;
+		img.src = resolveResourceUrl('images/compas.svg');
 		return img;
 	}
 }

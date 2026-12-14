@@ -1,0 +1,152 @@
+{
+  "first": {
+    "route": "first",
+    "clouds": [
+      "lion"
+    ],
+    "canvases": 1,
+    "pixels": 0.21460648148148148,
+    "listeners": {
+      "window": {
+        "error": 1,
+        "unhandledrejection": 1,
+        "deviceorientationabsolute": 1,
+        "orientationchange": 1,
+        "hashchange": 1,
+        "__playwright_global_listeners_check__": 1,
+        "mousemove": 1,
+        "pointerdown": 1,
+        "pointerup": 1,
+        "touchstart": 1,
+        "touchend": 1,
+        "touchcancel": 1,
+        "mousedown": 1,
+        "mouseup": 1,
+        "click": 1,
+        "auxclick": 1,
+        "dblclick": 1,
+        "contextmenu": 1,
+        "keydown": 2
+      },
+      "document": {
+        "selectionchange": 1,
+        "keydown": 1,
+        "fullscreenchange": 1
+      }
+    }
+  },
+  "second": {
+    "route": "second",
+    "clouds": [
+      "lion_las"
+    ],
+    "canvases": 1,
+    "pixels": 0.20423611111111112,
+    "listeners": {
+      "window": {
+        "error": 1,
+        "unhandledrejection": 1,
+        "deviceorientationabsolute": 1,
+        "orientationchange": 1,
+        "hashchange": 1,
+        "__playwright_global_listeners_check__": 1,
+        "mousemove": 1,
+        "pointerdown": 1,
+        "pointerup": 1,
+        "touchstart": 1,
+        "touchend": 1,
+        "touchcancel": 1,
+        "mousedown": 1,
+        "mouseup": 1,
+        "click": 1,
+        "auxclick": 1,
+        "dblclick": 1,
+        "contextmenu": 1,
+        "keydown": 2
+      },
+      "document": {
+        "selectionchange": 1,
+        "keydown": 1,
+        "fullscreenchange": 1
+      }
+    }
+  },
+  "resized": {
+    "width": 700,
+    "height": 420
+  },
+  "attribute": "elevation",
+  "measurementCount": 1,
+  "roundtrip": {
+    "emptied": 0,
+    "restored": 1,
+    "urls": [
+      "/pointclouds/lion_takanawa_las/cloud.js"
+    ]
+  },
+  "unmounted": {
+    "window": {
+      "error": 1,
+      "unhandledrejection": 1,
+      "hashchange": 1,
+      "__playwright_global_listeners_check__": 1,
+      "mousemove": 1,
+      "pointerdown": 1,
+      "pointerup": 1,
+      "touchstart": 1,
+      "touchend": 1,
+      "touchcancel": 1,
+      "mousedown": 1,
+      "mouseup": 1,
+      "click": 1,
+      "auxclick": 1,
+      "dblclick": 1,
+      "contextmenu": 1
+    },
+    "document": {
+      "selectionchange": 1
+    }
+  },
+  "remounted": {
+    "route": "first",
+    "clouds": [
+      "lion"
+    ],
+    "canvases": 1,
+    "pixels": 0.1806712962962963,
+    "listeners": {
+      "window": {
+        "error": 1,
+        "unhandledrejection": 1,
+        "deviceorientationabsolute": 1,
+        "orientationchange": 1,
+        "hashchange": 1,
+        "__playwright_global_listeners_check__": 1,
+        "mousemove": 1,
+        "pointerdown": 1,
+        "pointerup": 1,
+        "touchstart": 1,
+        "touchend": 1,
+        "touchcancel": 1,
+        "mousedown": 1,
+        "mouseup": 1,
+        "click": 1,
+        "auxclick": 1,
+        "dblclick": 1,
+        "contextmenu": 1,
+        "keydown": 2
+      },
+      "document": {
+        "selectionchange": 1,
+        "keydown": 1,
+        "fullscreenchange": 1
+      }
+    }
+  },
+  "net": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  }
+}

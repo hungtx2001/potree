@@ -3,7 +3,7 @@ import * as TWEEN from '@tweenjs/tween.js';
 import { Action } from './Actions.js';
 import { Utils } from '../utils/Utils.js';
 import { EventDispatcher } from '../EventDispatcher.js';
-import { runtime } from '../runtime/runtime.js';
+import { resolveResourceUrl } from '../runtime/resources.js';
 
 export interface AnnotationArgs {
 	title?: string;
@@ -104,8 +104,7 @@ export class Annotation extends EventDispatcher {
 		this.parent = null;
 		this.boundingBox = new THREE.Box3();
 
-		const res = runtime.resourcePath || './resources';
-		const iconClose = `${res}/icons/close.svg`;
+		const iconClose = resolveResourceUrl('icons/close.svg');
 
 		let container: HTMLElement | null = null;
 		if (typeof document !== 'undefined') {

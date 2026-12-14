@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Potree consumer — Vite vanilla</title>
+		<link rel="stylesheet" href="/src/style.css" />
+		<script>
+			// Measure global listener leaks without touching package internals.
+			window.__listenerProbe = { window: {}, document: {} };
+			const probe = window.__listenerProbe;
+			const wrap = (proto, key) => {
+				const originalAdd = proto.addEventListener;
+				const originalRemove = proto.removeEventListener;
+				proto.addEventListener = function (type, listener, options) {
+					const bucket = this === window ? probe.window : this === document ? probe.document : null;
+					if (bucket) bucket[type] = (bucket[type] || 0) + 1;
+					return originalAdd.call(this, type, listener, options);
+				};
+				proto.removeEventListener = function (type, listener, options) {
+					const bucket = this === window ? probe.window : this === document ? probe.document : null;
+					if (bucket) bucket[type] = (bucket[type] || 0) - 1;
+					return originalRemove.call(this, type, listener, options);
+				};
+			};
+			wrap(EventTarget.prototype);
+		</script>
+	</head>
+	<body>
+		<div id="viewer"></div>
+		<script type="module" src="/src/main.js"></script>
+	</body>
+</html>

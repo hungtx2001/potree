@@ -28,7 +28,7 @@ describe('loadPointCloud Arena4D routing', () => {
 		expect(result.type).toBe('pointcloud_loaded');
 		expect(result.pointcloud?.name).toBe('Arena');
 		// The Arena4D cloud must not be rewrapped as an octree point cloud.
-		expect(result.pointcloud?.geometry).toEqual({});
+		expect(result.pointcloud).toHaveProperty('geometry', {});
 	});
 
 	it('rejects when the Arena4D geometry cannot be loaded', async () => {
