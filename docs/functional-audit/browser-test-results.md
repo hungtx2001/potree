@@ -29,8 +29,7 @@ Final HEAD-tree run: **13 tests passed** (4.4 min).
 | React UI | window events, sliders, checkboxes, classification filter, profile, touch volume, scene swap | canvas full-bleed, drawers, render modes, touch placement, scene detach | PASS |
 | React scene swap | scene swap during insertion | old scene retained profiles detached; drag cleared | PASS |
 
-Screenshots: `screenshots/georef-clip.png` (georeferenced clip test) and the
-toolbar-audit screenshots under `docs/toolbar-audit/screenshots/`.
+Screenshot: `screenshots/georef-clip.png` (georeferenced clip test).
 
 ## Consumer integration
 
