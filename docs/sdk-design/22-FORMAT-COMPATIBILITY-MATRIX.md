@@ -25,10 +25,10 @@ adapter. No cell claims lossless conversion unless the target can represent the 
 | PTS | R◐ (pipeline) | W◐ (to LAS/LAZ) | no | no | none | none | x/y/z/intensity/RGB variants | text | no | PDAL | header count; vendor variants |
 | PCD | R◐ (pipeline) | W◐ (to LAS/LAZ) | no | no | binary/ascii | none | arbitrary fields | float | no | PDAL/PCL | PCL ecosystem |
 | COPC | R | W◐ | yes (LAZ chunks + hierarchy) | yes | LAZ | yes | LAS attributes | scaled int | yes | PDAL/Entwine | best default for large LAS |
-| EPT | R | W◐ | yes (hierarchy) | yes | binary/zstd/laz | yes (`ept.json`) | flexible schema | scaled int/float | yes | Entwine/Untwine | Entwine LGPL-2.1, Untwine GPL-3 (external only) |
+| EPT | R | W◐ | yes (hierarchy) | yes | binary/zstd/laz | yes (`ept.json`) | flexible schema | scaled int/float | yes | Entwine | Entwine LGPL-2.1; PDAL/Untwine EPT write unconfirmed |
 | Potree 1.x (`cloud.js`) | R | W◐ | yes (octree) | hierarchy | gzip/brotli | optional | Potree attributes | scaled int | yes | PotreeConverter | PotreeConverter BSD-2 |
-| Potree 2.0 (`metadata.json`) | R | W◐ | yes | hierarchy | per node | optional/metadata | same | scaled int | yes | converter (pin version) | verify converter release at integration |
-| 3D Tiles point cloud (pnts) | ✗ (viewer) / R◐ via Cesium | W◐ | yes | tile hierarchy | Draco/quantization | ECEF tileset/region | per-point attrs in pnts | quantized | CesiumJS only | py3dtiles/3d-tiles-tools | Apache-2.0 tooling; georeferencing required |
+| Potree 2.0 (`metadata.json`) | R | W◐ | yes | hierarchy | per node | optional/metadata | same | scaled int | yes | PotreeConverter 2.1.5 | Apache-2.0 LASzip statically linked → notices |
+| 3D Tiles point cloud (pnts) | ✗ (viewer) / R◐ via Cesium | W◐ | yes | tile hierarchy | Draco/quantization | ECEF tileset/region | POSITION/RGB/NORMAL/BATCH_ID only; GPS time/intensity/class usually dropped | quantized | CesiumJS only | py3dtiles/3d-tiles-tools | Apache-2.0 tooling; georeferencing required |
 
 ## 2. Raster / imagery
 

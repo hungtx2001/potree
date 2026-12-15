@@ -48,7 +48,7 @@ Rules:
 |---|---|---|
 | CRS parse | `projinfo`/GDAL; compare `crs.output` | exact match |
 | Bounds | recompute from output; compare to manifest | within 1 mm + CRS tolerance |
-| Point count | source vs output | exact unless a filter is declared |
+| Point count | source vs output | exact unless a filter or Potree Poisson sampling is declared |
 | Control points | ≥ 5 known points spanning the dataset | horizontal ≤ 1 mm same-CRS, ≤ 1 cm reprojected; vertical ≤ 1 mm same-datum, ≤ 2 cm with geoid |
 | Round-trip | source CRS → target → source | ≤ 1 mm horizontal, ≤ 1 mm vertical (same datum/grids) |
 | Attribute sample | N random points | exact for integer attrs; relative 1e-6 for floats |
@@ -108,6 +108,7 @@ the thresholds above for the CRS pair.
 | Orthometric treated as ellipsoidal | terrain floats/sinks by geoid | vertical CRS required for terrain |
 | Float32 at large coordinates | metre-scale jitter | keep double/scaled int until quantization |
 | Re-quantized LAS | millimetre-to-centimetre loss | preserve scale/offset; report max error |
+| PDAL writer defaults | `scale=0.01`, `offset=0` replaces source precision | always forward `scale,offset`; verify output header in validation |
 | Wrong unit (feet vs metres) | 3.28× scale error | declare units; validate bounds |
 | Reprojection grid missing | PROJ falls back silently or errors | pin grids; record versions; fail if missing |
 | 3D Tiles placement wrong | model offset/rotated | explicit placement + control points |

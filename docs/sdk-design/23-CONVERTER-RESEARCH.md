@@ -13,7 +13,7 @@ must record the exact commit/container digest; upstream licenses can change betw
 | PROJ | MIT/X (`github.com/OSGeo/PROJ`) | C/C++ lib + CLI | CRS transformation, datum/geoid pipelines | n/a | linked lib (GDAL/PDAL already use it) | must not bypass; used for every CRS op |
 | PotreeConverter | BSD-2-Clause (`github.com/potree/PotreeConverter`) | C++ CLI | LAS/LAZ → Potree octree (`cloud.js` / `metadata.json`) | out-of-core, tile generation | subprocess | pin version; output layout differs by release |
 | Entwine | LGPL-2.1 (`github.com/Connormanning/entwine`, LICENSE text "LGPL2") | C++ CLI | LAS/LAZ → EPT | out-of-core | subprocess/container | LGPL: linking/bundling review needed |
-| Untwine | GPL-3.0 (`github.com/hobuinc/untwine`) | C++ CLI | LAS/LAZ → EPT, faster | out-of-core | subprocess/container only | **do not link** into SDK; GPL |
+| Untwine | GPL-3.0 (`github.com/hobuinc/untwine`) | C++ CLI | LAS/LAZ → COPC (EPT unconfirmed), faster | out-of-core | subprocess/container only | **do not link** into SDK; GPL |
 | LASzip | Apache-2.0 (`github.com/LASzip/LASzip`) | C++ lib + CLI | LAZ codec | streaming | linked/subprocess | used by PDAL |
 | laz-perf | Apache-2.0 (`github.com/hobuinc/laz-perf`) | C++/JS/WASM + npm `laz-perf` | LAZ decode/encode in browser/worker | per-chunk | WASM bundle | already inlined in current viewer workers |
 | Open3D | MIT (`github.com/isl-org/Open3D`) | C++/Python lib | mesh/point processing, registration, normals, PLY/OBJ/STL | in-memory | subprocess (Python) | not a tiling tool |
@@ -57,10 +57,10 @@ Rules:
 
 | Job | Default | Alternatives |
 |---|---|---|
-| LAS/LAZ → COPC | PDAL `writers.copc` | Entwine |
-| LAS/LAZ → EPT | Entwine (LGPL) | Untwine (GPL, faster) only if the license review accepts container distribution |
-| LAS/LAZ → Potree | PotreeConverter | none mature |
-| LAS/LAZ → 3D Tiles | py3dtiles | 3d-tiles-tools |
+| LAS/LAZ → COPC | PDAL `writers.copc` (not streamable) for medium; Untwine (GPL-3) for very large | Entwine → EPT |
+| LAS/LAZ → EPT | Entwine (LGPL-2.1) | Untwine EPT output unconfirmed |
+| LAS/LAZ → Potree | PotreeConverter 2.1.5 (BSD-2, statically links LASzip) | none mature |
+| LAS/LAZ → 3D Tiles | py3dtiles (in-memory) | 3d-tiles-tools (no LAS/LAZ input) |
 | E57 → LAS/LAZ | PDAL + libE57Format | none mature |
 | PLY/PCD/XYZ/PTS → LAS/LAZ | PDAL | Open3D |
 | CRS/reprojection | PROJ via PDAL/GDAL | pyproj (Python) |
@@ -83,14 +83,21 @@ Rules:
 - Version changes that alter output structure (Potree metadata, EPT schema) require a manifest
   `converter.version` bump and a regression fixture.
 
-## 5. Research gaps to close before implementation
+## 5. Supporting research and remaining gaps
 
-1. Exact PotreeConverter release/output contract for Potree 2.0 `metadata.json` (pin commit).
-2. PDAL E57 writer availability and multi-scan semantics.
-3. py3dtiles LAS/LAZ support and georeferencing requirements at pin.
-4. CTB maintenance status and Windows build availability.
-5. GDAL build flags: whether the DXF driver (libdxfrw-derived) is present; its license must be
-   resolved before distribution.
-6. Whether Entwine or another EPT writer can be made the default without LGPL distribution
-   concerns (subprocess-only is acceptable, container needs source offer for LGPL? Confirm
-   with counsel).
+Detailed research notes:
+- `research/pointcloud-conversion.md` — 15 tools, versions/maintenance, loss profiles, PDAL
+  scale/COPC caveats, PotreeConverter 2.1.5 (BSD-2 + static LASzip).
+- `research/gis-conversion.md` — raster/terrain/vector tool matrix, GDAL/CTB/tin-terrain
+  findings, vertical datum/CRS pitfalls.
+- `research/processing-pipeline.md` — queue, sandbox defaults, manifest/adapter protocol.
+
+Resolved by research: PotreeConverter 2.1.5 output contract; py3dtiles LAS/LAZ input (alpha,
+in-memory); CTB last commit 2018 and tin-terrain archived; PDAL has no EPT writer.
+
+Remaining gaps before implementation:
+1. Legal: GDAL build flags (DXF/libdxfrw, ECW/MrSID) and GEOS (LGPL-2.1) obligations in a
+   distributed image.
+2. Legal: shipping any container that includes Untwine (GPL-3) or CloudCompare (GPL-2).
+3. Runtime: measured memory of py3dtiles/Open3D on 10⁸+ points (currently unverified).
+4. Pinned versions for every container digest and a regression fixture per output format.

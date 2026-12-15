@@ -15,7 +15,7 @@ None of these commands run in the viewer's hot path; all run in CLI or backend j
 
 ## 2. Pipelines
 
-### LAS/LAZ → COPC (recommended for large LAS)
+### LAS/LAZ → COPC (recommended for medium/large LAS)
 
 ```json
 {
@@ -25,20 +25,27 @@ None of these commands run in the viewer's hot path; all run in CLI or backend j
     {
       "type": "writers.copc",
       "filename": "output.copc.laz",
-      "forward": "all"
+      "forward": "scale,offset,vlr"
     }
   ]
 }
 ```
 
 Notes:
-- Keep `scale_x/scale_y/scale_z` from the source; do not let a writer choose coarser scales.
+- **PDAL assumes `scale = 0.01`, `offset = 0` if not forwarded.** Always forward the source
+  scale/offset (or set `scale_x/y/z` and `offset_x/y/z` explicitly) and verify the written
+  header; otherwise a 1 cm grid silently replaces the source precision.
+- `writers.copc` is **not** streamable: it holds/grids points before writing. For very large
+  inputs use a streamable path (Untwine → COPC, GPL-3, subprocess/container only) or Entwine →
+  EPT (LGPL-2.1).
 - Preserve GPS time, RGB, intensity, classification, return number, normals and extra bytes.
-- COPC requires LAZ; verify `laszip`/`laz-perf` availability in the PDAL build.
+- COPC requires LAZ and LAS PDRF 6/7/8; LAS 1.0–1.3 formats 0–5 must be migrated.
+- Verify `laszip`/`laz-perf` availability in the PDAL build.
 
 ### LAS/LAZ → EPT
 
-Use Entwine (`entwine build -i input.laz -o ept/`) or Untwine (GPL, external only).
+Use Entwine (`entwine build -i input.laz -o ept/`). PDAL has no EPT writer. Untwine's primary
+output is COPC (EPT output unconfirmed), and it is GPL-3.0 — external process/container only.
 - EPT schema must be checked after build: attribute names/types, bounds, `srs`.
 - Modern names (`classification`, `intensity`, `return number`, `NormalX/Y/Z`) must be
   normalized consistently with the VisoraQ attribute mapping in `src/core/loader/attributeMapping.ts`.
@@ -88,9 +95,12 @@ pdal translate input.pcd output.las
 
 ### → 3D Tiles (point cloud)
 
-- py3dtiles or 3d-tiles-tools; both need explicit georeferencing (ECEF placement).
+- py3dtiles (LAS/LAZ input, in-memory tiling; large-scale behavior unverified) or
+  3d-tiles-tools (no LAS/LAZ ingestion); both need explicit georeferencing (ECEF placement).
 - Output is `pnts` with quantized positions; precision is limited by tile quantization.
-- Attribute support is limited to what the tile format and consumer can read; record drops.
+- `pnts` carries POSITION, RGB/RGBA, NORMAL and BATCH_ID only. GPS time, intensity and
+  classification are dropped unless encoded in a batch table (per-tile, not per-point) — record
+  this loss explicitly.
 - This is not a replacement for COPC/EPT in VisoraQ; it is for Cesium/map delivery.
 
 ## 3. Attribute preservation matrix
@@ -120,7 +130,10 @@ pdal translate input.pcd output.las
 ## 5. Validation gates
 
 Run after every point-cloud conversion:
-1. Point count: source vs output (allow explicit filter counts).
+1. Point count: source vs output (allow explicit filter counts). Potree 2.0 applies Poisson-disk
+   sampling by default (`-m poisson`), so counts and point identity legitimately change; for
+   Potree output validate bounds/CRS/attribute distributions instead of exact counts. Exact
+   counts apply to 1:1 pipelines (LAS→COPC/EPT, COPC/EPT→LAS).
 2. Bounds: output bounds inside source bounds + tolerance; report the delta.
 3. CRS: output SRS equals the requested SRS; metadata present.
 4. Attributes: for each preserved attribute, sample N points and compare values; record
@@ -135,7 +148,7 @@ Run after every point-cloud conversion:
 |---|---|---|
 | < 5 M points | browser/WASM preview possible | no tiling; quick attribute/format inspection |
 | 5–100 M | CLI or backend | COPC/EPT/Potree conversion; RAM depends on tool |
-| 100 M–1 B+ | backend, out-of-core | PDAL/Entwine/PotreeConverter; disk-bound, monitor temp space |
+| 100 M–1 B+ | backend, out-of-core | Entwine/PotreeConverter or Untwine (GPL) for COPC; PDAL `writers.copc` buffers before writing; disk-bound, monitor temp space |
 | Multi-TB | sharded jobs | split by tile/bounds; manifest per shard + merged manifest |
 
 Streaming/out-of-core is mandatory above the browser tier; never load the full dataset into

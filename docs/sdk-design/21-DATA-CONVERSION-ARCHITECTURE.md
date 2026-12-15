@@ -70,7 +70,9 @@ Planes:
    explicit options recorded in the manifest. A conversion that drops attributes must say so in
    its validation result.
 4. **Out-of-core by default.** Streaming/out-of-core for anything above browser limits; never
-   require the whole dataset in RAM.
+   require the whole dataset in RAM. Check the specific writer: PDAL `writers.copc` and
+   py3dtiles buffer before writing, so very large jobs use streamable tools (Untwine/Entwine)
+   and bounded resource limits.
 5. **License boundary is architectural.** GPL/AGPL/LGPL tools are never linked into the BSD-2
    viewer/SDK; they run as separate processes or containers, or are replaced. See
    `30-CONVERTER-LICENSE-AUDIT.md`.

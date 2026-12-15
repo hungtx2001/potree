@@ -11,12 +11,13 @@ executable and unacceptable as a statically linked, distributed dependency.
 | GDAL/OGR | MIT/X11 | `github.com/OSGeo/gdal` `LICENSE.TXT` | subprocess, linked, container; optional drivers may pull ECW/MrSID/DXF |
 | GEOS | LGPL-2.1 | `github.com/libgeos/geos` `COPYING` | linked into GDAL for MVT write/`-makevalid`; LGPL distribution obligations apply to the image |
 | PROJ | MIT/X11 | `github.com/OSGeo/PROJ` `COPYING` | linked (via GDAL/PDAL) |
-| PotreeConverter | BSD-2-Clause | `github.com/potree/PotreeConverter` (GitHub license API) | subprocess, container |
+| PotreeConverter | BSD-2-Clause + statically linked LASzip Apache-2.0 | `github.com/potree/PotreeConverter` `LICENSE`, `CMakeLists.txt`, `licenses/license_laszip.txt` | subprocess/container; ship LASzip license/notice with the binary |
 | Entwine | LGPL-2.1 | `github.com/Connormanning/entwine` `LICENSE` ("LGPL2") | subprocess preferred; container requires LGPL distribution compliance |
 | Untwine | GPL-3.0 | `github.com/hobuinc/untwine` (GitHub license API) | **subprocess/container only; never link/bundle into the SDK** |
 | LASzip | Apache-2.0 | `github.com/LASzip/LASzip` | linked/subprocess/WASM with notices |
 | laz-perf | Apache-2.0 | `github.com/hobuinc/laz-perf`, npm metadata | WASM/linked with notices |
 | Open3D | MIT | `github.com/isl-org/Open3D` `LICENSE` | subprocess (Python) |
+| CloudCompare | GPL-2.0-or-later | `github.com/CloudCompare/CloudCompare` `license.txt` | **do not bundle/link**; external tool only |
 | libE57Format | BSL-1.0 | `github.com/asmaloney/libE57Format` | linked into PDAL/subprocess |
 | Tippecanoe | BSD-2-Clause | `github.com/felt/tippecanoe` (formerly mapbox) | subprocess/container |
 | 3d-tiles-tools | Apache-2.0 | `github.com/CesiumGS/3d-tiles-tools` | Node subprocess |
