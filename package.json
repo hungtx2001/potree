@@ -55,7 +55,9 @@
     "!resources/models/**",
     "!resources/shapefiles/**",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE",
+    "AUTHORS"
   ],
   "sideEffects": [
     "**/*.css"

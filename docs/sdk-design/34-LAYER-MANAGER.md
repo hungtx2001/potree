@@ -95,7 +95,8 @@ export interface Layer {
 }
 
 export interface LayerCrs {
-  readonly output: string | null;       // EPSG code / PROJ string from manifest `crs.output`
+  readonly mode: 'local' | 'georeferenced'; // manifest `crs.output === 'local'` → local, see 31 §1
+  readonly output: string | null;       // EPSG code / PROJ string from manifest `crs.output`; null iff mode === 'local'
   readonly verticalDatum: string | null;
   readonly verticalUnit: string | null;
   readonly transform: string | null;    // manifest `crs.transform`; audit only
@@ -113,8 +114,8 @@ Rules:
 - `layerId` is minted once: manifest `id` when present, otherwise a generated ULID. A name is
   never an identifier; two layers may share a name.
 - `kind` is immutable. Replacing a point cloud with terrain is remove + add, not a mutation.
-- `bounds` are in `crs.output`, exactly as in the manifest; no reprojection happens in the
-  manager.
+- `bounds` are in `crs.output`, or in the declared linear unit when `crs.mode === 'local'`,
+  exactly as in the manifest; no reprojection happens in the manager.
 - `state` and `error` change only through the manager; consumers read them, never write them.
 - Mutable presentation (`visible`, `opacity`, `zIndex`) is the only writable surface, and it
   goes through methods so change events are emitted once.
@@ -180,7 +181,7 @@ The manifest is the only contract. The manager never reads converter-specific me
 | `id` | `layerId`, `source.manifestId` | required; duplicate id in one manager → `duplicate_layer` error |
 | `format` | `source.format`, `kind` | format→kind map; unknown format → `format_unsupported` |
 | `bounds` | `bounds` | required; copied verbatim, no recomputation |
-| `crs.output`, `crs.verticalDatum`, `crs.verticalUnit`, `crs.transform` | `crs` | `crs` absent → `crs_missing` error for kinds that place geometry |
+| `crs.output`, `crs.verticalDatum`, `crs.verticalUnit`, `crs.transform` | `crs` | `crs.output === 'local'` → valid local layer (31 §1); non-empty `crs.output` that cannot be resolved → `crs_unsupported`; `crs` absent → `crs_missing` for kinds that place geometry (declaration is mandatory, value may be `local`) |
 | `pointCount` / `featureCount` | `metadata` | informational, drives UI only |
 | `resolution` | `metadata` | informational |
 | `lod` | `metadata` | adapter chooses scheme; manager does not interpret it |
@@ -229,8 +230,14 @@ against scene A is not implicitly visible in scene B unless re-attached.
 
 ### CRS rule: no silent reprojection
 
-- Every geometry-contributing layer must declare `crs.output`. Missing CRS is an error
-  (`crs_missing`), not an inference from bounds or from the first asset.
+- Every geometry-contributing layer must **declare** its mode. `crs.output: 'local'` is a
+  first-class valid mode (`31-GEOSPATIAL-CORE.md` §1): the layer renders, measures and
+  profiles in declared linear units, and georeferenced operations refuse it with a typed
+  reason. A missing `crs` object is still an error (`crs_missing`) — local must be explicit,
+  never inferred from bounds or from the first asset.
+- A declared `crs.output` that cannot be resolved to a transform is a **defect**, not a local
+  layer: `crs_unsupported` with the offending string preserved verbatim. Never fall back to
+  local, never leave `mode` unset.
 - The manager may hold layers with different **horizontal** CRS only if each layer carries a
   declared transform and the adapter applies it once at load; the manager never projects per
   vertex, per node or per frame.
@@ -337,8 +344,8 @@ idle --add/load--> resolving --ok--> loading --ok--> ready
 | any | `remove` | disposed | abort, detach, dispose when refcount 0 |
 
 Error codes: `manifest_invalid`, `manifest_version_unsupported`, `dataset_invalid`,
-`duplicate_layer`, `format_unsupported`, `crs_missing`, `crs_vertical_mismatch`,
-`asset_missing`, `asset_hash_mismatch`, `network`, `aborted`.
+`duplicate_layer`, `format_unsupported`, `crs_missing`, `crs_unsupported`,
+`crs_vertical_mismatch`, `asset_missing`, `asset_hash_mismatch`, `network`, `aborted`.
 
 `unsupported` is not a stable layer state; unsupported input becomes an error with
 `format_unsupported` or `manifest_version_unsupported`. A separate sticky `unsupported` state
@@ -350,7 +357,9 @@ tempts callers to render nothing forever; an error has a retry path and a reason
 |---|---|
 | manifest v1 complete | layer `ready`, bounds/CRS equal to manifest |
 | unknown major version | `manifest_version_unsupported`, registry unchanged |
-| missing `crs.output` | `crs_missing` |
+| `crs.output: 'local'` + linear unit | layer `ready`, `crs.mode === 'local'`, geo operations refuse |
+| `crs.output: 'EPSG:999999'` (unresolvable) | `crs_unsupported`, registry unchanged |
+| `crs` object absent | `crs_missing` |
 | two layers, matching CRS | both render, order stable |
 | two layers, different vertical datum | second rejected `crs_vertical_mismatch` |
 | duplicate manifest `id` | `duplicate_layer`, first layer untouched |

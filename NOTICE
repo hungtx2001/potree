@@ -1,0 +1,27 @@
+Potree
+======
+
+Upstream project: Potree by Markus Schütz, TU Wien.
+Copyright (c) 2011-2020, Markus Schütz. All rights reserved.
+Licensed under BSD-2-Clause; see LICENSE.
+
+This repository is a fork. It is not the official Potree release and is not endorsed
+by the upstream authors. The Potree name and logo are not used as product branding.
+
+Third-party components bundled or inlined into the distributed artifacts:
+
+  three.js                       MIT  (peer dependency, not redistributed)
+  @tweenjs/tween.js              MIT  Copyright (c) 2010-2012 Tween.js authors
+  copc                           MIT
+  i18next                        MIT  Copyright (c) 2011-present i18next
+  json5                          MIT  Copyright (c) 2012-2018 Aseem Kishore, and others
+  proj4js                        MIT  See proj4 AUTHORS
+  shapefile                      BSD-3-Clause  Copyright (c) 2013-2016, Michael Bostock
+  laz-perf (WASM, inlined)       Apache-2.0  hobuinc/laz-perf
+  zstd-codec + zstd core         MIT wrapper / BSD-3-Clause zstd, inlined
+  Brotli decoder                 MIT  Google Brotli
+  resources/ (icons, textures)   see resources/LICENSE
+
+Full license texts are not yet vendored. Shipping them, plus a complete
+THIRD-PARTY-NOTICES.md, is a release gate (see docs/sdk-design/LICENSE-AUDIT.md,
+docs/upstream-sync.md).

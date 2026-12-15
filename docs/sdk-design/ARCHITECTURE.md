@@ -199,8 +199,11 @@ Boundaries:
 - `MapAdapter` capability flags are declared, not probed at runtime per frame. Unsupported
   combinations produce a typed state and a UI reason, never a crash or a silent no-op.
 - The Layer Manager emits no per-frame notifications; React subscribes with selectors.
-- Terrain alignment and globe placement are the only features that may refuse a
-  CRS-less dataset; viewing, measurement and local-coordinate workflows must keep working.
+- A `crs: 'local'` dataset is first-class: viewing, measurement, clipping, profiling and
+  local export keep working. Only operations that genuinely need georeferencing refuse it
+  with a typed `TransformError`: geographic reprojection, globe/Cesium placement, camera
+  synchronization, terrain alignment, and georeferenced analyses
+  (`31-GEOSPATIAL-CORE.md` §1).
 
 Root-cause status: `32-...` and `research/camera-sync-rootcause.md` record code-confirmed
 defects (radius = ellipsoidal height, `syncToCesium` height misuse, one global projection).
@@ -239,7 +242,7 @@ Approved 2026-12-15 (see `37-REPOSITORY-MIGRATION.md`, `38-COMMERCIAL-BOUNDARIES
 | Brand | VisoraQ for the whole ecosystem; Potree attribution kept |
 | Repository topology | hybrid monorepo: `visoraq-sdk`, `visoraq-pipeline`, `visoraq-platform` (later) |
 | Open-source publication | undecided; no publish in this phase; private repo does not change upstream licensing |
-| CRS policy | support local Cartesian **and** georeferenced; never infer; refuse only globe/reprojection/terrain/camera-sync operations |
+| CRS policy | support local Cartesian **and** georeferenced; never infer; local is explicit (`crs: 'local'`) and refuses only reprojection/globe/camera-sync/terrain/georeferenced-analysis operations; an unresolvable declared CRS is `crs_unsupported`, never downgraded to local |
 | Vertical datum | explicit field; mismatch is an error, never guessed |
 | GPL/LGPL | permissive first; subprocess/container is **not** automatic compliance; audit per delivery mode |
 | Pipeline packaging | local CLI, self-hosted service, Docker; local/self-hosted-first; never in the browser SDK |

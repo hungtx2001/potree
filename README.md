@@ -1,4 +1,5 @@
 # @hungtx2001/potree
+Based on Potree by Markus Schütz (BSD-2-Clause); this fork is not the official Potree release.
 
 Modern **ESM-only, TypeScript** point-cloud engine and WebGL 2 viewer for Potree 2.0, Potree 1.x, COPC, EPT, and LAS/LAZ datasets — with a headless core, React 19 UI suite, and optional Cesium camera synchronization.
 
