@@ -151,7 +151,29 @@ subsystems.
 4. Publish `@brand/potree` and `@brand/pro` together; keep subpath import compatibility.
 5. Consumer tests must compile/run against the tarball with and without `pro` installed.
 
-## 9. Open architecture questions (require approval)
+## 9. Data Conversion & Processing pillar
+
+The pipeline is a peer pillar, not a viewer feature. It owns raw → validated → optimized dataset
+plus manifest; the engine only consumes optimized formats.
+
+```
+@visoraq/convert        (Node): adapter registry, job runner, manifest writer
+@visoraq/convert-cli    local CLI/batch; @visoraq/convert-svc self-hosted Docker + job API
+external tools          PDAL, GDAL/PROJ, PotreeConverter, Entwine/Untwine, CTB, Tippecanoe,
+                        IfcOpenShell — subprocess/container, never linked into the BSD-2 SDK
+```
+
+Hard boundaries:
+- The open SDK (`@visoraq/potree`) has **zero** converter dependency and no Node requirement.
+- Conversion code never imports `three`, the viewer, React, or Cesium.
+- GPL/AGPL/LGPL tools are isolated by process/container; distribution obligations are per mode
+  (`30-CONVERTER-LICENSE-AUDIT.md`).
+- The only handoff to the Layer Manager is the validated Dataset Manifest
+  (`28-DATASET-MANIFEST.md`).
+
+Full design: `21-DATA-CONVERSION-ARCHITECTURE.md` through `30-CONVERTER-LICENSE-AUDIT.md`.
+
+## 10. Open architecture questions (require approval)
 
 - Final brand/scope name (blocks package rename, not code).
 - Which modules move to `pro` (see entitlement table; gating decisions are product decisions).

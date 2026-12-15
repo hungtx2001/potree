@@ -14,6 +14,10 @@ publish happens until the architecture is approved.
 | License server: SaaS, customer-hosted, air-gapped | ops/legal | activation design, enterprise scope |
 | CLA adoption | legal | contribution workflow |
 | Pricing/seat model | business | claims (`seats`, floating) |
+| CRS policy (never infer, vertical datum required) | product/geospatial | every conversion gate |
+| GPL/LGPL tool distribution policy | legal | CLI/image contents, EPT/IFC support |
+| Conversion pillar packaging (open CLI vs paid service) | product | `@visoraq/convert*` |
+| Canonical manifest ownership + schema versioning | engineering | Layer Manager contract |
 
 ## Phase 0 — Compliance & release hygiene (≈1 week)
 
@@ -109,6 +113,22 @@ verified; support runbook.
 - Marketing site/docs; deprecation notice for the alpha package.
 - Publish (only after explicit user approval) and tag.
 
+## Data pillar phases (D0–D6)
+
+| Phase | Deliverable | Exit criteria |
+|---|---|---|
+| D0 (≈2 w) | Manifest v1 + adapter protocol + synthetic fixtures; license decision for GPL/LGPL tools | schema validated; one fake adapter runs end-to-end; no production formats claimed |
+| D1 (≈4–6 w) | Point cloud: LAS/LAZ→COPC, →Potree; EPT via external Entwine/Untwine; E57/PLY/PCD/XYZ→LAS | control points, counts, attributes, precision pass; COPC/Potree load in viewer |
+| D2 (≈4–6 w) | Raster/terrain: GeoTIFF→COG, XYZ/TMS, MBTiles/PMTiles, DEM→quantized mesh + `layer.json` | CesiumJS self-hosted terrain loads; nodata/overviews/vertical datum validated |
+| D3 (≈2–3 w) | Vector: OGR conversions, GeoPackage, MVT/PMTiles; KML/DXF documented limits | feature/geometry/CRS/attribute checks pass; tiling losses recorded |
+| D4 (≈4–6 w) | Mesh/BIM: OBJ/FBX/STL/PLY→glTF, mesh→3D Tiles, IFC→glTF + property sidecar | glTF validator + tileset load; preservation matrix honest; IFC subprocess isolation proven |
+| D5 (≈4–6 w) | Self-hosted service: queue, sandbox, cgroups, storage, registry, cancellation/retry | untrusted upload fuzz suite passes; job survives restart; publish is atomic |
+| D6 (≈3 w) | Correctness matrix, camera/terrain alignment, benchmarks, docs | control-point suite green; per-pipeline acceptance from `29-...`; no open P0 |
+
+Ordering: D0 before any converter work. D1 and D2 can run in parallel after D0. D5 starts once
+D1 has a real adapter to exercise. D4 does not block viewer release. The open SDK release does
+not depend on D1–D5; the conversion product does.
+
 ## 1. Test plan summary
 
 | Layer | What | Gate |
@@ -119,6 +139,11 @@ verified; support runbook.
 | Consumer | tarball Vite/React/Webpack/Next with and without `pro` | required |
 | Performance | zero entitlement calls in 60-frame run; verifier ≤ 5 ms; bundle budgets | required |
 | Security | key never in bundle; tokens rejected before parse blowups; XSS-safe errors | required |
+| Conversion unit | manifest schema, adapter options, CRS policy, checksum, path safety | required |
+| Conversion integration | PDAL/GDAL/CTB commands on fixtures; publish/registry; cancel/retry | required |
+| Conversion correctness | control points, round-trip, bounds, attributes, vertical datum | required (`29-...`) |
+| Conversion security | untrusted upload/archive fuzz, argv injection, resource exhaustion | required |
+| Converter licenses | notices/SBOM per image; no GPL linked into SDK | required |
 
 Test keypairs live in test fixtures only; a CI check asserts no private key material is in
 `dist/`, `resources/`, or the tarball.
@@ -135,6 +160,11 @@ Test keypairs live in test fixtures only; a CI check asserts no private key mate
 | Browser Ed25519 support | verification failure | `@noble/ed25519`, not WebCrypto-only |
 | Token leak/sharing | revenue | domain binding, leases, revocation, audit |
 | Over-gating (per-feature micro-charging) | brand damage | narrow Pro list, no measurement/nav paywall |
+| Wrong CRS/datum in conversion | dataset placed wrong; safety defect | block on missing CRS; control-point gates |
+| GPL/LGPL tool distribution | license exposure | subprocess/container policy; permissive default image |
+| Converter output drift between versions | silent dataset changes | pin image digest; manifest converter version; regression fixtures |
+| Browser/backend capability mismatch | user expectations | explicit format matrix + per-environment limits |
+| Job sandbox escape / resource exhaustion | host compromise/DoS | rootless containers, cgroups, no network, argv arrays, archive limits |
 
 ## 3. Explicit non-goals for this phase
 

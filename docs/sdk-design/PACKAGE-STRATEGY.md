@@ -111,3 +111,20 @@ Adding `@brand/pro` must not change any of the above for consumers who never ins
 3. Whether GIS importers and Cesium stay open (adoption) or move to `pro` (revenue) — this is
    the single largest product decision; see `FEATURE-ENTITLEMENTS.md`.
 4. Enterprise: SaaS license server vs. customer-hosted; air-gapped requirement.
+
+## 10. Data Conversion & Processing packaging
+
+| Artifact | Visibility | Contents | Distribution |
+|---|---|---|---|
+| `@visoraq/convert` | private (commercial) | adapter registry, job runner, manifest writer | npm/tarball; never imported by the SDK |
+| `@visoraq/convert-cli` | licensed download | CLI wrapper, batch mode | tarball or private npm; external tool installation |
+| `@visoraq/convert-svc` | enterprise/self-hosted | Docker image + job API | registry image, pinned by digest |
+| `@visoraq/enterprise` | customer | on-prem deployment, SSO/audit, custom adapters | registry/tarball |
+
+Rules:
+- No converter binaries are bundled into `@visoraq/potree`; the viewer package stays converter-free.
+- Default service image contains permissive tools only (PDAL/GDAL/PotreeConverter/CTB/Tippecanoe/
+  3d-tiles-tools). A separate "GPL extras" image is opt-in and carries a source offer.
+- CLI/service share the adapter protocol and manifest writer, so a job behaves identically in both.
+- Converters and their licenses are not part of the SDK's public API; the public contract is the
+  job schema + manifest schema.

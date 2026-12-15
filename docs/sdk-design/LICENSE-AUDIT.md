@@ -104,6 +104,20 @@ with **no GPL/AGPL/LGPL** in the shipped graph.
    redistribution of those contributions.
 8. **No SBOM / license policy gate** in CI. A dependency can be added without review.
 
+## 5A. Reference implementations (provenance note)
+
+The fork contains a branch `origin/feature/webodm-sync` used as a **behavioral reference** during
+UI/measurement parity work (source comments cite its `Measure.js` and `SaveProject` behavior).
+That branch's `LICENSE` is the Potree BSD-2 text, and a grep for AGPL headers found only the
+substring `dragPlane` (false positive), not an AGPL notice.
+
+However, `OpenDroneMap/WebODM` itself is **AGPL-3.0** (`LICENSE.md`, verified). Therefore:
+- do not copy WebODM source into VisoraQ;
+- reimplement behavior independently and keep the existing "reference" comments as citations of
+  behavior, not code provenance;
+- if WebODM is ever run as part of a SaaS, treat AGPL network-source obligations as a legal
+  decision, separate from this SDK's BSD-2 code.
+
 ## 6. Commercialization verdict
 
 | Capability | Verdict | Condition |
