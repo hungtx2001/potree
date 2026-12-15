@@ -66,7 +66,7 @@ Rules:
 - Algorithm: Ed25519. Client library: `@noble/ed25519` (MIT, small, audited) — chosen because
   WebCrypto Ed25519 support is not uniform across target browsers. Use WebCrypto only as an
   optional fast path, not the only path.
-- Trust anchors: an embedded JSON key set in `@brand/pro`:
+- Trust anchors: an embedded JSON key set in `@visoraq/pro`:
   ```json
   [{ "kid": "2026-01", "alg": "Ed25519", "publicKey": "base64url..." }]
   ```

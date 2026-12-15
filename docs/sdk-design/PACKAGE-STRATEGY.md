@@ -1,5 +1,8 @@
 # Package & Distribution Strategy
 
+Brand: **VisoraQ** (approved). Package/repository names below are the approved targets;
+nothing is published or renamed in this phase (`37-REPOSITORY-MIGRATION.md`).
+
 Baseline facts: one ESM package, five subpath exports, peers for `three`/`react`/`cesium`,
 3.9 MB tarball, inlined worker WASM, resources shipped in-package, consumer matrix already
 proven for Vite, React 19, Webpack 5, Next.js client-only, subpath and CDN asset bases.
@@ -20,10 +23,11 @@ Four artifacts, two of them public:
 
 | Artifact | Visibility | Contents | License |
 |---|---|---|---|
-| `@brand/potree` | public npm | viewer facade, `/core`, `/react`, `/cesium`, `/css`, resources, workers | BSD-2 (open core) |
-| `@brand/pro` | private registry / signed tarball | capability provider + feature packs moved from the open package | Commercial EULA |
-| `@brand/enterprise` | customer registry / on-prem tarball | license service client, SSO/audit hooks, floating seats, white-label | Enterprise EULA |
-| `@brand/cli` (optional) | public or private | batch conversion/validation tooling | depends on tier |
+| `@visoraq/sdk` | private repo; publication scope undecided | viewer facade, `/core`, `/geospatial`, `/layers`, `/react`, `/cesium`, `/css`, resources, workers; adapter subpaths `/maplibre`, `/openlayers` when shipped | BSD-2 upstream obligations retained |
+| `@visoraq/pro` | private registry / signed tarball | capability provider + feature packs moved from the open package | Commercial EULA |
+| `@visoraq/platform` | customer registry / on-prem | license service client, SSO/audit hooks, floating seats, white-label, hosting | Enterprise EULA |
+| `@visoraq/schema` | published from the SDK repo | manifest JSON Schema, generated types, validator — no product logic | permissive |
+| `@visoraq/pipeline` + CLI/service | private / licensed download / Docker | conversion adapters, job runner, manifest writer | commercial; never imported by the SDK |
 
 Rationale:
 
@@ -40,8 +44,12 @@ Rationale:
 ## 3. Dependency policy
 
 - `three` stays a required peer with the current range `>=0.150.0 <0.190.0`. Never bundle it.
-- `react`, `react-dom` stay optional peers; `@brand/react` entry fails clearly if missing.
-- `cesium` stays an optional peer; the adapter must not import Cesium internals.
+- `react`, `react-dom` stay optional peers; `@visoraq/sdk/react` entry fails clearly if missing.
+- `cesium` stays an optional peer; the adapter must not import Cesium internals. The same rule
+  will apply to MapLibre/OpenLayers: adapters live behind their own subpath entries, and
+  `/core` must not import any of them.
+- `@visoraq/schema` has no runtime peers and is the only shared artifact between the SDK and
+  the pipeline.
 - `@ngageoint/geopackage` / `sql.js` become **pro** peers if the GIS importers move to
   `pro`, so community installs stay lean.
 - New runtime dependencies need license policy approval (see `LICENSE-AUDIT.md`) and a bundle
@@ -49,7 +57,7 @@ Rationale:
 
 ## 4. Tree shaking and bundle budget
 
-- `@brand/potree/core` must remain importable without React/Cesium/DOM code. The current
+- `@visoraq/sdk/core` must remain importable without React/Cesium/DOM code. The current
   root-entry side-effect removal work must be preserved; pro registration is an explicit call,
   not a side effect.
 - Budgets to enforce in CI:
@@ -57,12 +65,12 @@ Rationale:
   - `/core` entry must not grow by more than 5 % for entitlement plumbing;
   - no React re-render on camera frames (existing regression test must stay green).
 - Pro packs are separate entry points; consumers opt in with a single explicit import:
-  `import { installPro } from '@brand/pro'`.
+  `import { installPro } from '@visoraq/pro'`.
 
 ## 5. Assets
 
-- Core resources stay in `@brand/potree/resources`, resolved through `resolveResourceUrl`.
-- Pro assets, if any, ship under `@brand/pro/resources` and register their own base URL; do not
+- Core resources stay in `@visoraq/sdk/resources`, resolved through `resolveResourceUrl`.
+- Pro assets, if any, ship under `@visoraq/pro/resources` and register their own base URL; do not
   mix asset roots.
 - Custom CDN/subpath support must be tested for pro assets too (existing asset spec pattern).
 - `files` must exclude test fixtures, `.cache/cesium`, consumer workspaces, and any dataset.
@@ -72,7 +80,7 @@ Rationale:
 | Concern | Rule |
 |---|---|
 | Core version | semver 2.x; breaking changes require major |
-| Pro version | lockstep major/minor with core; `peerDependencies: { "@brand/potree": "^2.x" }` |
+| Pro version | lockstep major/minor with core; `peerDependencies: { "@visoraq/sdk": "^2.x" }` |
 | License feature version | token claim `fv`; SDK declares a supported minimum so new tokens don't unlock removed features |
 | Dist-tags | `alpha`, `beta`, `latest`; no `latest` until GPU acceptance on Windows |
 | Provenance | publish with `--provenance`; signed license tarballs for pro/enterprise |
@@ -91,7 +99,7 @@ Already proven by `tests/consumer` and must remain true:
 - TypeScript declarations with `moduleResolution: bundler` and `node16`;
 - no 404 for required resources; optional resources documented.
 
-Adding `@brand/pro` must not change any of the above for consumers who never install it.
+Adding `@visoraq/pro` must not change any of the above for consumers who never install it.
 
 ## 8. Rejected alternatives (why)
 
@@ -106,13 +114,31 @@ Adding `@brand/pro` must not change any of the above for consumers who never ins
 
 ## 9. Decision gates
 
-1. Brand and npm scope (blocks rename; no code dependency).
-2. Whether `pro` is distributed via private npm, signed tarball, or both.
-3. Whether GIS importers and Cesium stay open (adoption) or move to `pro` (revenue) — this is
-   the single largest product decision; see `FEATURE-ENTITLEMENTS.md`.
-4. Enterprise: SaaS license server vs. customer-hosted; air-gapped requirement.
+Decided 2026-12-15: brand VisoraQ, hybrid three-repo topology, pipeline packaged as local
+CLI / self-hosted service / Docker, license server self-hosted direction.
 
-## 10. Data Conversion & Processing packaging
+Still open:
+
+1. npm scope and package rename timing (blocks migration step 8 only).
+2. Whether `pro` is distributed via private npm, signed tarball, or both.
+3. Whether GIS importers and Cesium stay open (adoption) or move to `pro` (revenue) — the
+   largest product decision; see `FEATURE-ENTITLEMENTS.md`.
+4. Open-source publication scope of `visoraq-sdk`.
+5. Pricing, tiers and trial policy — all tier tables remain PROPOSED.
+
+## 10. Adapter packaging
+
+| Entry | Peer | Content |
+|---|---|---|
+| `/cesium` | `cesium` (optional) | Cesium camera adapter + overlay |
+| `/maplibre` | `maplibre-gl` (optional, planned) | planar adapter, no 3D globe assumptions |
+| `/openlayers` | `ol` (optional, planned) | planar adapter |
+
+Rules: one adapter per entry; no adapter code in `/core`; a missing peer fails at the entry
+with a clear error, never at import of `/core`. Adapter interface and capability matrix:
+`33-MAP-ADAPTER-ARCHITECTURE.md`.
+
+## 11. Data Conversion & Processing packaging
 
 | Artifact | Visibility | Contents | Distribution |
 |---|---|---|---|

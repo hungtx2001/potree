@@ -1,5 +1,10 @@
 # Feature Entitlements
 
+Status: **PROPOSED**. Pricing and tier assignment are not approved (2026-12-15: "chưa chốt
+pricing hoặc feature tiers; không mặc định Community bao gồm toàn bộ Viewer"). This document
+is the candidate matrix; commercial reasoning and the anti-gating rules are in
+`38-COMMERCIAL-BOUNDARIES.md`. Nothing here is implemented.
+
 Input: the 71-row functional coverage matrix (`docs/functional-audit/tool-coverage-matrix.md`,
 70 PASS / 1 PARTIAL at this baseline) plus non-tool capabilities that already exist in the
 public API (exporters, imagery, GIS loaders, animation, Cesium adapter).
@@ -41,7 +46,7 @@ Registry rules:
 |---|---|---|
 | Viewer API | `Viewer.setQuality('hq')`, renderer selection | `render.hq` |
 | Viewer API | `saveProject` / `loadProject` | `project.persistence` |
-| Viewer API | `viewer.attachCesium(...)` / `@brand/potree/cesium` bootstrap | `camera.cesium` |
+| Viewer API | `viewer.attachCesium(...)` / `@visoraq/sdk/cesium` bootstrap | `camera.cesium` |
 | Tools | tool activation (`startTool`, toolbar handler) | tool's capability, if any |
 | Exporters | `Exporters.*` and profile export call | `analysis.export.*` |
 | Loaders | `loadPointCloud` when URL/format is a pro format | `io.*` |
@@ -53,7 +58,7 @@ camera frames.
 
 ## 3. Tier assignment (proposal — requires product approval)
 
-### Community (open, BSD-2) — everything currently verified
+### Community (PROPOSED) — everything currently verified
 
 | Domain | IDs |
 |---|---|
@@ -69,7 +74,7 @@ camera frames.
 Rationale: this is the evaluated baseline and the migration path for existing Potree users.
 Charging for measurement or clipping would make the free tier non-credible.
 
-### Professional (licensed)
+### Professional (PROPOSED, licensed)
 
 | Capability | IDs / API | Why paid |
 |---|---|---|
@@ -89,7 +94,7 @@ tool and cheap to run); gate **export** and **project persistence** instead. Thi
 "view-only cripple" while still reserving production output for Pro. Final split is a product
 decision; the matrix must be updated before implementation.
 
-### Enterprise
+### Enterprise (PROPOSED)
 
 Not part of the 71-tool matrix; these are services and deployment controls:
 
@@ -138,3 +143,7 @@ Not part of the 71-tool matrix; these are services and deployment controls:
    Cesium, GIS importers, and POV.
 2. Confirm trial length and whether evaluation watermark is DOM-based.
 3. Confirm the capability id namespace and that ids are stable public contract.
+4. Decide whether map adapters are entitled at all. Candidate ids
+   (`map.adapter.cesium`, `map.adapter.maplibre`, `map.adapter.openlayers`) are PROPOSED and
+   must not be added to the registry before this decision; gating an adapter that a consumer
+   already installed is a breaking change.

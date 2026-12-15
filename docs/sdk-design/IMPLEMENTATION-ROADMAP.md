@@ -3,21 +3,30 @@
 Everything below is **design-stage**. No production code, package rename, license change, or
 publish happens until the architecture is approved.
 
-## 0. Approval gates (must resolve before Phase 1)
+## 0. Approval gates
 
-| Gate | Decision | Blocks |
-|---|---|---|
-| Brand + npm scope + repo names | marketing/legal | packaging, metadata, rename |
-| Pro feature list | product | module moves, entitlement ids |
-| Profile policy | product | whether P01–P03 stay Community and only export is paid |
-| Cesium/GIS importers open or paid | product | peer graph, adoption strategy |
-| License server: SaaS, customer-hosted, air-gapped | ops/legal | activation design, enterprise scope |
-| CLA adoption | legal | contribution workflow |
-| Pricing/seat model | business | claims (`seats`, floating) |
-| CRS policy (never infer, vertical datum required) | product/geospatial | every conversion gate |
-| GPL/LGPL tool distribution policy | legal | CLI/image contents, EPT/IFC support |
-| Conversion pillar packaging (open CLI vs paid service) | product | `@visoraq/convert*` |
-| Canonical manifest ownership + schema versioning | engineering | Layer Manager contract |
+Approved 2026-12-15:
+
+| Gate | Decision |
+|---|---|
+| Brand | VisoraQ for the whole ecosystem; Potree attribution kept |
+| Repository topology | hybrid monorepo: `visoraq-sdk`, `visoraq-pipeline`, `visoraq-platform` |
+| CRS policy | local Cartesian **and** georeferenced; never infer; refuse only geo-required operations |
+| Vertical datum | explicit; mismatch is an error |
+| GPL/LGPL | permissive first; per-delivery-mode audit; subprocess ≠ compliance |
+| Pipeline packaging | local CLI / self-hosted service / Docker; local-first; never in the SDK |
+| License server | self-hosted direction; not implemented |
+
+Still open (blocks only the listed work):
+
+| Gate | Blocks |
+|---|---|
+| npm scope + package rename | migration step 8, publish |
+| Pro feature list / pricing / tiers | module moves, entitlement ids, `38-...` finalisation |
+| Open-source scope of `visoraq-sdk` | publication only, not architecture |
+| Profile policy (P01–P03 free vs paid) | entitlement table |
+| CLA adoption | external contributions |
+| License server deployment details | Phase 2/4 activation design |
 
 ## Phase 0 — Compliance & release hygiene (≈1 week)
 
@@ -129,6 +138,27 @@ Ordering: D0 before any converter work. D1 and D2 can run in parallel after D0. 
 D1 has a real adapter to exercise. D4 does not block viewer release. The open SDK release does
 not depend on D1–D5; the conversion product does.
 
+## Geospatial foundation phases (G0–G5)
+
+These come **before** any paid-feature extraction, because camera/CRS correctness is a
+release-blocking quality issue, not a commercial one. Design: `31-...` to `36-...`.
+
+| Phase | Deliverable | Exit criteria |
+|---|---|---|
+| G0 (≈1 w) | `CrsRegistry`, immutable `SpatialFrame`, `CoordinateTransform` in `core/geospatial`; adapter shim wrapping today's `CesiumProjection` | unit control points (EPSG:32632, axis order, units); no per-frame proj4; existing camera tests still green |
+| G1 (≈1 w) | Explicit camera pivot; radius = `|eye − pivot|`; delete `_syncedRadius/_syncedPose`; heights through `SpatialFrame` | `32-...` U1–U4, B1–B3 pass; georeferenced fixture at 500 m anchor |
+| G2 (≈1 w) | Per-cloud frame selection + `syncState` (`single-crs`/`multi-crs`/`local`) + `camera_sync_degraded` | multi-zone fixture; typed refusal for local scenes |
+| G3 (≈2 w) | `Layer`/`LayerManager` store, manifest v1 handoff, per-layer opacity/visibility/order, selector API | `34-...` test matrix; 60-frame camera run emits zero subscription callbacks |
+| G4 (≈2 w) | `MapAdapter` interface extracted from Cesium; input-ownership lease; `requestRender(reason)` | camera-cesium spec passes through the interface; no adapter import in `/core` |
+| G5 (≈2–3 w) | Multi-view (split, ortho+perspective) with refcounted resources | `36-...` acceptance; no duplicate GPU upload for a shared dataset |
+
+Deliberately deferred: second adapter (MapLibre/OpenLayers) — G4 only proves the seam; terrain
+and 3D Tiles renderers wait for the pipeline's terrain output.
+
+Ordering: G0–G2 are a correctness fix and must ship before any "camera sync is CRS-correct"
+claim. G3–G5 can overlap with the conversion D-phases; neither blocks the other. G-phases
+do not depend on the entitlement seam (Phase 1) and must not be delayed by pricing decisions.
+
 ## 1. Test plan summary
 
 | Layer | What | Gate |
@@ -160,7 +190,11 @@ Test keypairs live in test fixtures only; a CI check asserts no private key mate
 | Browser Ed25519 support | verification failure | `@noble/ed25519`, not WebCrypto-only |
 | Token leak/sharing | revenue | domain binding, leases, revocation, audit |
 | Over-gating (per-feature micro-charging) | brand damage | narrow Pro list, no measurement/nav paywall |
-| Wrong CRS/datum in conversion | dataset placed wrong; safety defect | block on missing CRS; control-point gates |
+| Wrong CRS/datum in conversion | dataset placed wrong; safety defect | explicit CRS/vertical fields; refuse only geo-required ops (`31-...`) |
+| Camera sync radius/height conflation | wrong orbit pivot, wrong Cesium altitude on every georeferenced dataset | G0–G1 pivot + `SpatialFrame`; `32-...` acceptance gate |
+| One global projection for N clouds | silent camera mismatch across zones/CRS | G2 per-cloud frame + `camera_sync_degraded` |
+| Silent per-frame proj4 / alloc in camera path | FPS regression | G0 cache contract; allocation + proj4 spy tests |
+| Multi-view duplicates GPU uploads | VRAM growth | G5 refcount by dataset digest |
 | GPL/LGPL tool distribution | license exposure | subprocess/container policy; permissive default image |
 | Converter output drift between versions | silent dataset changes | pin image digest; manifest converter version; regression fixtures |
 | Browser/backend capability mismatch | user expectations | explicit format matrix + per-environment limits |
@@ -170,13 +204,18 @@ Test keypairs live in test fixtures only; a CI check asserts no private key mate
 
 - No production code changes, package rename, license change, or publish.
 - No engine refactor or renderer rewrite.
+- No repository migration, package rename or npm publish.
+- No second map adapter implementation before G4 proves the `MapAdapter` seam.
 - No change to the verified 70/71 functional status or the consumer matrix.
 - No new documentation system; extend `docs/sdk-design/` only.
 
-## 4. Recommended order of decisions
+## 4. Recommended order
 
-1. Brand/scope (cheap, unblocks naming).
-2. Pro feature list + profile policy (drives code moves).
-3. License server deployment model (drives activation design).
-4. CLA and EULA text (legal, can run in parallel).
-5. Then Phase 0 → 1 implementation.
+1. Phase 0 (compliance hygiene) — independent of everything.
+2. G0 → G1 → G2 (geospatial + camera correctness) — quality gate, no product dependency.
+3. G3 (Layer Manager) → G4 (adapter seam) → G5 (multi-view), overlapping Phase 1.
+4. Phase 1 (entitlement seam) once the pro list is approved.
+5. Phase 2 (license verification) after the deployment model is fixed.
+6. D0–D1 for the conversion pillar in parallel with G3–G5.
+7. Phase 3 (pro extraction) only after pricing/tiers and G4 are settled.
+8. Phase 4/5 (enterprise, launch) last; physical-GPU acceptance is a hard gate.
