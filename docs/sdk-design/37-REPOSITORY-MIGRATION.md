@@ -81,7 +81,7 @@ Ordered. Every step is reversible until the publish step; no step rewrites histo
 | 11 | Move commercial features into the private repo per the approved pro list (`FEATURE-ENTITLEMENTS.md` §3) | open package contains no pro implementation; community behaviour unchanged | high: must not gate already-verified features |
 | 12 | First coordinated release: `@visoraq/schema`, sdk, then platform/pipeline bump | sdk consumer matrix runs against the published tarball; SBOM + notices present | medium: version skew across repos |
 
-Steps 8–12 are gated by the decisions in `ARCHITECTURE.md` §10 and `IMPLEMENTATION-ROADMAP.md`
+Steps 8–12 are gated by the decisions in `ARCHITECTURE.md` §11 and `IMPLEMENTATION-ROADMAP.md`
 §0. Steps 1–7 are mechanically safe and can run while decisions are pending.
 
 ### History preservation

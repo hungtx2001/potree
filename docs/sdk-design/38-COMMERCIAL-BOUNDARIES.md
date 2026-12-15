@@ -163,7 +163,7 @@ feature list (`IMPLEMENTATION-ROADMAP.md` §0), not repository visibility.
 | Over-gating | community abandonment | keep the verified baseline free; no micro-gating |
 | Under-gating | no commercial differentiation | pick boundaries that can be enforced (server-side, deployment) rather than browser flags |
 | Licence token leak/sharing | revenue | short leases, domain binding, revocation, floating seats (`LICENSE-SYSTEM.md` §5, §7) |
-| Conversion licence exposure | legal | per-mode audit; permissive default image; separate GPL image with source offer (`PACKAGE-STRATEGY.md` §10) |
+| Conversion licence exposure | legal | per-mode audit; permissive default image; separate GPL image with source offer (`PACKAGE-STRATEGY.md` §11) |
 
 ## 9. Open questions (owner: product/legal)
 
