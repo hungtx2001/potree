@@ -9,7 +9,7 @@ must record the exact commit/container digest; upstream licenses can change betw
 | Tool | License | Interface | Primary use | Scale / streaming | Integration class | Notes |
 |---|---|---|---|---|---|---|
 | PDAL | BSD-3-Clause (`github.com/PDAL/PDAL`, `LICENSE.txt`) | C++ library + CLI + JSON pipelines | LAS/LAZ/COPC/EPT/E57/PLY/PCD/XYZ, filters, writers | out-of-core for many pipelines; no browser | subprocess or linked lib | default point-cloud workhorse |
-| GDAL/OGR | MIT/X (`github.com/OSGeo/gdal`, `LICENSE.TXT`) | C/C++ lib + CLI | raster + vector + terrain inputs, COG, tiles, reprojection | yes (COG/overviews, OGR streaming) | subprocess or linked lib | optional drivers may pull extra licenses (DXF) |
+| GDAL/OGR | MIT/X (`github.com/OSGeo/gdal`, `LICENSE.TXT`) | C/C++ lib + CLI | raster + vector + terrain inputs, COG, tiles, reprojection | yes (COG/overviews, OGR streaming) | subprocess or linked lib | optional drivers may pull extra licenses (DXF, ECW/MrSID); MVT write and `-makevalid` need GEOS (LGPL-2.1) |
 | PROJ | MIT/X (`github.com/OSGeo/PROJ`) | C/C++ lib + CLI | CRS transformation, datum/geoid pipelines | n/a | linked lib (GDAL/PDAL already use it) | must not bypass; used for every CRS op |
 | PotreeConverter | BSD-2-Clause (`github.com/potree/PotreeConverter`) | C++ CLI | LAS/LAZ → Potree octree (`cloud.js` / `metadata.json`) | out-of-core, tile generation | subprocess | pin version; output layout differs by release |
 | Entwine | LGPL-2.1 (`github.com/Connormanning/entwine`, LICENSE text "LGPL2") | C++ CLI | LAS/LAZ → EPT | out-of-core | subprocess/container | LGPL: linking/bundling review needed |
@@ -18,7 +18,7 @@ must record the exact commit/container digest; upstream licenses can change betw
 | laz-perf | Apache-2.0 (`github.com/hobuinc/laz-perf`) | C++/JS/WASM + npm `laz-perf` | LAZ decode/encode in browser/worker | per-chunk | WASM bundle | already inlined in current viewer workers |
 | Open3D | MIT (`github.com/isl-org/Open3D`) | C++/Python lib | mesh/point processing, registration, normals, PLY/OBJ/STL | in-memory | subprocess (Python) | not a tiling tool |
 | libE57Format | BSL-1.0 (`github.com/asmaloney/libE57Format`) | C++ lib | E57 read; PDAL E57 plugin dependency | in-memory stream | linked into PDAL | E57 writer from PDAL not guaranteed |
-| Tippecanoe | BSD-2-Clause (`github.com/mapbox/tippecanoe`) | C++ CLI | GeoJSON/CSV → MVT/PMTiles/MBTiles | out-of-core | subprocess | vector tiling/simplification |
+| Tippecanoe | BSD-2-Clause (`github.com/felt/tippecanoe`, formerly mapbox) | C++ CLI | GeoJSON/CSV → MVT/PMTiles/MBTiles | out-of-core | subprocess | vector tiling/simplification; PMTiles output 2.17+ |
 | 3d-tiles-tools | Apache-2.0 (`github.com/CesiumGS/3d-tiles-tools`) | Node CLI/lib | glTF/OBJ → 3D Tiles, tileset validation | file-based | subprocess/Node | georeferencing must be supplied |
 | py3dtiles | Apache-2.0 (GitLab `py3dtiles/py3dtiles`) | Python lib/CLI | point cloud/mesh → 3D Tiles | out-of-core | subprocess | verify LAS/LAZ support at pin |
 | glTF-Transform | MIT (`github.com/donmccurdy/glTF-Transform`) | JS library/CLI | glTF/GLB optimization, Draco/meshopt, textures | file-based | Node | good for asset pipeline |
@@ -66,7 +66,7 @@ Rules:
 | CRS/reprojection | PROJ via PDAL/GDAL | pyproj (Python) |
 | GeoTIFF → COG | GDAL `gdal_translate -of COG` | rio-cogeo |
 | Orthophoto tiling | GDAL `gdal2tiles`/`gdal_retile` | tile servers |
-| DEM → quantized mesh | CTB | tin-terrain |
+| DEM → quantized mesh | own tiler: `gdalwarp` + `pymartini`/`pydelatin` + `quantized-mesh-encoder` | CTB (stale reference), tin-terrain (archived) |
 | Vector → MVT/PMTiles | Tippecanoe | GDAL + tippecanoe |
 | Vector format conversion | GDAL/OGR | — |
 | Mesh → glTF | glTF-Transform + Assimp | Open3D |

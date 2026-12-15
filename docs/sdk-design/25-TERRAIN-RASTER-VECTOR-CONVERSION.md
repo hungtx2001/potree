@@ -20,6 +20,10 @@ gdal_translate -of COG \
   `-a_nodata` overwrite an existing mask.
 - COG enables HTTP range reads; verify with a range request in the browser fixture.
 
+> Note: GDAL's PMTiles driver is **vector-only**. Raster → PMTiles goes through MBTiles
+> (`pmtiles convert`) or a raster-specific tool (e.g. rio-pmtiles); do not expect
+> `gdal_translate -of PMTILES` for imagery.
+
 ### 1.2 Raster → XYZ/TMS tiles
 
 ```
@@ -29,6 +33,8 @@ gdal2tiles.py --profile=mercator --xyz --zoom=0-20 --resampling=bilinear \
 
 - `gdal2tiles` is Web-Mercator/geodetic/raster-profile oriented; for a non-Mercator product choose
   the geodetic profile or keep a COG and reproject at read time.
+- Input is clamped to Byte for standard tile output; never feed Int16/float DEM data directly.
+  Convert DEMs with an explicit scale/offset, or keep them as COG/terrain rather than imagery tiles.
 - Reprojection is an explicit operation (`-s_srs`/`-t_srs` or pre-warp with `gdalwarp`); record
   source and target CRS.
 - Nodata: use `--srcnodata`/`--dstnodata` and verify alpha/mask behavior; a transparent tile is
@@ -78,17 +84,25 @@ pmtiles convert out.mbtiles out.pmtiles
 
 ### 2.2 DEM → Quantized Mesh (CesiumJS, self-hosted)
 
-Recommended: cesium-terrain-builder (CTB, Apache-2.0) or tin-terrain (MIT).
+**GDAL has no quantized-mesh writer.** The recommended path is an owned tiler:
+`gdalwarp` to EPSG:4326 → 65×65 (or 33×33) tile mesher (`pymartini`/`pydelatin`) →
+`quantized-mesh-encoder` → `layer.json`. This is a small, active, permissively licensed stack
+(MIT) and avoids dependency on stale tools.
+
+Legacy/reference tools:
+- cesium-terrain-builder (Apache-2.0): last commit 2018, effectively unmaintained; first band only,
+  does not handle NoData. Reference only.
+- tin-terrain (MIT): archived/no longer maintained (last commit 2023); reference/benchmark only.
 
 ```
-# indicative; verify flags at pinned version
+# indicative; own tiler, not a shipped tool
 gdalwarp -t_srs EPSG:4326 -r cubic input_dem.tif dem_4326.tif
-ctb-tile -f Mesh -C -o terrain/ dem_4326.tif
-ctb-info -o terrain/layer.json   # layer metadata
+# tile + mesh + encode (adapter-specific)
 ```
 
 - Output must include `layer.json`: tiling scheme, `format: quantized-mesh-1.0`, bounds,
-  available zoom levels, `extensions` (normals/water mask/octree).
+  available zoom levels, `extensions` (normals/water mask/octree), and `parentUrl` for the global
+  fallback layer.
 - If only regional coverage exists, provide a global fallback layer (low-resolution or ellipsoid
   tiles) and declare it; Cesium should not 404 outside the region.
 - Multi-resolution: build levels from the same source with consistent vertical datum; do not mix

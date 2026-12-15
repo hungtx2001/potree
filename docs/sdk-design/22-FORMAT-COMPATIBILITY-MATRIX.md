@@ -60,7 +60,7 @@ adapter. No cell claims lossless conversion unless the target can represent the 
 |---|---|---|---|---|---|
 | GeoTIFF DEM/DSM/DTM | R◐ | W◐ | partial | horizontal + vertical if declared | role (DSM/DTM) is semantic, not encoded |
 | Heightmap (PNG/RAW/TIFF) | ✗ | W◐ | no | usually none | lossy, explicit scale/offset required |
-| Quantized Mesh | R◐ via Cesium | W◐ (CTB/tin-terrain) | yes | geodetic, ellipsoid heights | `layer.json`, tiling scheme, bounding volumes required |
+| Quantized Mesh | R◐ via Cesium | W◐ (own tiler: GDAL + quantized-mesh-encoder; CTB/tin-terrain stale) | yes | geodetic, **ellipsoidal** heights | `layer.json`, tiling scheme, bounding volumes, `parentUrl` fallback |
 | 3D Tiles terrain | R◐ via Cesium | W◐ (3d-tiles-tools) | yes | ECEF / region | not the same as quantized-mesh terrain |
 | Point cloud → DSM/DTM | — | W◐ (PDAL) | — | inherits source CRS | classification/ground filter must be explicit |
 | Point cloud → TIN | — | W◐ (PDAL/Open3D) | — | source or target CRS | mesh simplification loss |

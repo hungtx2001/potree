@@ -8,7 +8,8 @@ executable and unacceptable as a statically linked, distributed dependency.
 | Tool | SPDX | Evidence | Integration allowed |
 |---|---|---|---|
 | PDAL | BSD-3-Clause | `github.com/PDAL/PDAL` `LICENSE.txt` (3-clause text) | subprocess, linked, container |
-| GDAL/OGR | MIT/X11 | `github.com/OSGeo/gdal` `LICENSE.TXT` | subprocess, linked, container |
+| GDAL/OGR | MIT/X11 | `github.com/OSGeo/gdal` `LICENSE.TXT` | subprocess, linked, container; optional drivers may pull ECW/MrSID/DXF |
+| GEOS | LGPL-2.1 | `github.com/libgeos/geos` `COPYING` | linked into GDAL for MVT write/`-makevalid`; LGPL distribution obligations apply to the image |
 | PROJ | MIT/X11 | `github.com/OSGeo/PROJ` `COPYING` | linked (via GDAL/PDAL) |
 | PotreeConverter | BSD-2-Clause | `github.com/potree/PotreeConverter` (GitHub license API) | subprocess, container |
 | Entwine | LGPL-2.1 | `github.com/Connormanning/entwine` `LICENSE` ("LGPL2") | subprocess preferred; container requires LGPL distribution compliance |
@@ -17,15 +18,15 @@ executable and unacceptable as a statically linked, distributed dependency.
 | laz-perf | Apache-2.0 | `github.com/hobuinc/laz-perf`, npm metadata | WASM/linked with notices |
 | Open3D | MIT | `github.com/isl-org/Open3D` `LICENSE` | subprocess (Python) |
 | libE57Format | BSL-1.0 | `github.com/asmaloney/libE57Format` | linked into PDAL/subprocess |
-| Tippecanoe | BSD-2-Clause | `github.com/mapbox/tippecanoe` | subprocess/container |
+| Tippecanoe | BSD-2-Clause | `github.com/felt/tippecanoe` (formerly mapbox) | subprocess/container |
 | 3d-tiles-tools | Apache-2.0 | `github.com/CesiumGS/3d-tiles-tools` | Node subprocess |
 | py3dtiles | Apache-2.0 | GitLab `py3dtiles/py3dtiles` `LICENSE` | subprocess |
 | glTF-Transform | MIT | `github.com/donmccurdy/glTF-Transform` | Node subprocess/library |
 | Assimp | BSD-3-Clause | `github.com/assimp/assimp` (`LICENSE`) | subprocess/library |
 | IfcOpenShell | LGPL-3.0 | `github.com/IfcOpenShell/IfcOpenShell` (GitHub license API) | **subprocess/container; dynamic link only with relink rights; never static/WASM bundle** |
 | web-ifc | MPL-2.0 | `github.com/ThatOpen/engine_web-ifc` | WASM/JS; publish modifications to MPL files |
-| cesium-terrain-builder | Apache-2.0 | `github.com/geo-data/cesium-terrain-builder` `LICENSE.md` | subprocess/container |
-| tin-terrain | MIT | `github.com/heremaps/tin-terrain` | subprocess |
+| cesium-terrain-builder | Apache-2.0 | `github.com/geo-data/cesium-terrain-builder` `LICENSE.md` | reference only; last commit 2018, unmaintained |
+| tin-terrain | MIT | `github.com/heremaps/tin-terrain` | reference only; archived (last commit 2023) |
 | quantized-mesh-encoder | MIT | `github.com/kylebarron/quantized-mesh-encoder` | subprocess/library |
 | PMTiles tools | BSD-3 (reference impl); spec CC0 | `github.com/protomaps/PMTiles` `LICENSE` | subprocess/static |
 | Cesium ion | commercial | vendor terms | not used; self-hosted requirement |
