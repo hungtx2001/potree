@@ -35,6 +35,26 @@ Every value below was read from this checkout, not from documentation.
 - `master` from upstream is not fetched into this checkout; do not claim upstream parity beyond the
   SHA above.
 
+## Product repository (created 2026-12-15)
+
+| Fact | Value |
+|---|---|
+| Repository | `https://github.com/hungtx2001/visoraq-sdk` |
+| Visibility | `PRIVATE` (verified with `gh repo view --json isPrivate,visibility` after creation) |
+| Default branch | `main` |
+| Branches mirrored | `main` (from fork `refactor/npm-package`), `refactor/npm-package` |
+| Remote HEAD at verification | `dace32a97077a6a92f156c26410749cbcda47a7d` = local HEAD |
+| History | 1684 commits, root commit `c9b16cc4` present, 64 author identities — identical to the source |
+| `LICENSE` on mirror | blob `a1e6a6e3` = local `HEAD:LICENSE` (byte-identical) |
+
+`main` on the product repository is a fast-forward of the fork's `main` (`5636cd47` is an
+ancestor, 114 commits behind at migration time). No commit was rewritten, no ref was forced.
+The fork keeps its original history and stays the upstream-synced copy.
+
+Local remote layout after migration: `origin` → fork, `upstream` → `potree/potree` with pushes
+disabled (`no-push-disabled`). The product repository is not configured as a local remote; pushes
+are explicit URLs until the fork is retired.
+
 ## Known compliance gaps at baseline
 
 These are open items, not claims of compliance (`LICENSE-AUDIT.md` §3):

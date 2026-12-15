@@ -1,7 +1,10 @@
 # 37 — Repository Migration
 
-Status: design. Nothing here is executed in this phase. The repository stays
-`github.com/hungtx2001/potree` on `refactor/npm-package` (HEAD `c066786d`) with one ESM package
+Status: design, with steps 1–3 executed on 2026-12-15. The fork stays
+`github.com/hungtx2001/potree` on `refactor/npm-package` and keeps the source of truth for now;
+the product repository `visoraq-sdk` exists as a private mirror at HEAD `dace32a970`. Steps 4–12
+are not executed. See "Execution log" at the end of this document and
+`docs/upstream-sync.md` for verified values. One ESM package
 (`package.json:2-3`, five subpath exports at `package.json:21-46`, published file set at
 `package.json:47-61`).
 
@@ -95,6 +98,22 @@ Steps 8–12 are gated by the decisions in `ARCHITECTURE.md` §11 and `IMPLEMENT
   behavioural reference (`LICENSE-AUDIT.md` §5A).
 - Do not copy the 64-author history (`LICENSE-AUDIT.md` §1) into the other two repos; they
   start empty. Their provenance is their own.
+
+### Execution log
+
+| # | State | Evidence |
+|---|---|---|
+| 1 | done | `docs/upstream-sync.md`: HEAD `dace32a970`, 1684 commits, 64 author identities, `LICENSE` sha256 `e90db66e…` equal to upstream `master` |
+| 2 | done for `visoraq-sdk` | private repo created with `gh repo create --private`; branches `main` and `refactor/npm-package` pushed at `dace32a970`; no force, no rewrite; `main` is a fast-forward of fork `main` (`5636cd47`) |
+| 3 | done, CLA pending | `NOTICE`, `AUTHORS`, `CONTRIBUTING.md` added; `LICENSE` untouched (blob `a1e6a6e3` unchanged); README line 2 carries the attribution; `NOTICE`/`AUTHORS` added to `files` |
+| 4–12 | not executed | blocked by the open decisions in `ARCHITECTURE.md` §11 (open-source scope, tiers, licence server) |
+
+Step 3 caveat: `CONTRIBUTING.md` records that no CLA is in force, so contributions remain
+BSD-2-Clause-only until legal review. That is the honest state; a CLA text must not be invented
+in a migration step.
+
+`visoraq-pipeline` and `visoraq-platform` were deliberately not created: they have no content and
+step 4 requires placeholder packages and CI, which is design work, not migration.
 
 ## 4. Why hybrid monorepo
 
